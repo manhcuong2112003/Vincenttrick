@@ -78,7 +78,7 @@ function renderRedeemHtml(token) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mở khóa phiên cài đặt Shadowrocket</title>
+<title>Mở khóa Cổng Cài Đặt Shadowrocket &amp; VIP Modules</title>
 <style>
   body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0b0f19;color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,sans-serif;padding:20px}
   .box{max-width:380px;width:100%;background:#131a2a;border:1px solid #24304a;border-radius:18px;padding:26px 22px;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,.45)}
@@ -90,12 +90,12 @@ function renderRedeemHtml(token) {
 </head>
 <body>
   <div class="box">
-    <div class="ico">📱</div>
-    <h1>Link cài đặt Shadowrocket</h1>
-    <p>Link này chỉ dùng <b>1 lần duy nhất</b> và có hiệu lực trong phiên tải 15 phút trên trình duyệt Safari hiện tại.</p>
+    <div class="ico">🚀</div>
+    <h1>Cổng Cài Đặt Shadowrocket &amp; VIP Modules</h1>
+    <p>Link này chỉ dùng <b>1 lần duy nhất</b> và mở trọn bộ cài đặt <b>Shadowrocket + DNS + VIP Modules</b> trong 15 phút trên trình duyệt Safari hiện tại.</p>
     <form method="POST" action="/api/redeem">
       <input type="hidden" name="token" value="${token}">
-      <button type="submit">🔓 Bắt đầu cài đặt Shadowrocket</button>
+      <button type="submit">🔓 Mở cổng cài đặt ngay</button>
     </form>
   </div>
 ${ANTI_INSPECT_SCRIPT}
@@ -108,10 +108,13 @@ export async function onRequest(context) {
     const url = new URL(request.url);
     const path = url.pathname;
 
-    // 1. Luôn mở các endpoint chạy nền của Shadowrocket/DNS & assets tĩnh (không chứa API key)
+    // 1. Luôn mở trực tiếp các file .module, script chạy nền của Shadowrocket/DNS & assets tĩnh (không dùng link 1-lần cho module)
     if (
         path === "/dns-query" ||
         path.startsWith("/assets/") ||
+        path === "/locket.module" ||
+        path === "/combo.module" ||
+        path === "/youtube.module" ||
         path === "/revenuecat_gold.js" ||
         path === "/locket_gold_30s.js" ||
         path === "/deleteHeader.js" ||
@@ -132,55 +135,7 @@ export async function onRequest(context) {
     const secret = (env.LINK_SECRET || "vincenttrick-ephemeral-gate").trim();
     const ua = request.headers.get("user-agent") || "";
 
-    // 2. Tải Module 1-lần: /m/<token>/(locket|combo|youtube).module
-    const modMatch = path.match(/^\/m\/([a-f0-9]{24,64})\/(locket|combo|youtube)\.module$/i);
-    if (modMatch) {
-        const token = modMatch[1];
-        const modName = modMatch[2].toLowerCase();
-        // Không để bot preview (Telegram/Zalo) làm cháy link 1-lần
-        if (LINK_PREVIEW_BOTS.test(ua)) {
-            return new Response("Vincenttrick One-Time Module Link", {
-                status: 200,
-                headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }
-            });
-        }
-        const raw = await env.ONE_TIME_LINKS.get(`tok:${token}`);
-        if (!raw) {
-            return new Response(
-                renderBlockedHtml("Link Module đã hết hạn", "Link tải module này đã quá 1 tiếng hoặc đã được sử dụng. Vui lòng liên hệ <b>@cuonghym</b> để xin link mới."),
-                { status: 403, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } }
-            );
-        }
-        let meta = {};
-        try { meta = JSON.parse(raw); } catch {}
-        if (meta.scope !== `module:${modName}`) {
-            return new Response(
-                renderBlockedHtml("Sai loại Module", "Token này không áp dụng cho module bạn vừa mở. Vui lòng liên hệ <b>@cuonghym</b>."),
-                { status: 403, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } }
-            );
-        }
-        // Xóa ngay token sau lần tải đầu tiên (không thể tái sử dụng)
-        await env.ONE_TIME_LINKS.delete(`tok:${token}`);
-        const assetResp = await env.ASSETS.fetch(new Request(new URL(`/${modName}.module`, url.origin)));
-        return new Response(assetResp.body, {
-            status: assetResp.status,
-            headers: {
-                "Content-Type": "text/plain; charset=utf-8",
-                "Cache-Control": "no-store, no-cache, must-revalidate",
-                "Content-Disposition": `inline; filename="${modName}.module"`
-            }
-        });
-    }
-
-    // Chặn truy cập trực tiếp file .module không có token
-    if (path === "/locket.module" || path === "/combo.module" || path === "/youtube.module") {
-        return new Response(
-            renderBlockedHtml("Truy cập bị giới hạn", "Vui lòng liên hệ <b>@cuonghym</b> trên Telegram để nhận link tải Module dùng 1 lần."),
-            { status: 403, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } }
-        );
-    }
-
-    // 3. Xác nhận tiêu hủy token Shadowrocket Portal (POST /api/redeem) -> cấp cookie tạm 15 phút
+    // 2. Xác nhận tiêu hủy token Portal All-in-One (POST /api/redeem) -> cấp cookie tạm 15 phút
     if (path === "/api/redeem" && request.method === "POST") {
         const form = await request.formData();
         const token = String(form.get("token") || "").trim();
@@ -269,7 +224,7 @@ export async function onRequest(context) {
         );
     }
 
-    // Khi trả index.html hoặc links_cache.json cho phiên hợp lệ: gắn chữ ký 15p cho shadowrocket-3u.plist & ẩn tab Module (tách rõ Shadowrocket vs Module)
+    // Khi trả index.html hoặc links_cache.json cho phiên hợp lệ: gắn chữ ký 15p cho shadowrocket-3u.plist & giữ đầy đủ cả tab Shadowrocket lẫn VIP Modules
     if (path === "/" || path === "/index.html" || path === "/links_cache.json") {
         const resp = await next();
         let text = await resp.text();
@@ -285,7 +240,6 @@ export async function onRequest(context) {
             signedPlist
         );
         if (path === "/" || path === "/index.html") {
-            text = text.replace("</head>", "<style>#tab-btn-locket,#tab-content-locket{display:none!important}</style></head>");
             text = text.replace("</body>", `${ANTI_INSPECT_SCRIPT}</body>`);
         }
         const hdrs = new Headers(resp.headers);

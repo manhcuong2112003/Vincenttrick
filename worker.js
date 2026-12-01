@@ -156,8 +156,7 @@ async function createOneTimeToken(env, scope) {
 
 const MAIN_REPLY_KEYBOARD = {
     keyboard: [
-        [{ text: "📱 Link Shadowrocket" }, { text: "👑 Module Locket" }],
-        [{ text: "🌟 Module Combo" }, { text: "🎬 Module YouTube" }],
+        [{ text: "🔗 Tạo Link Cài Đặt (All-in-One)" }, { text: "📦 Link Module Gốc" }],
         [{ text: "📊 Status" }, { text: "⚡ Ping Server" }, { text: "🧾 Last Log" }]
     ],
     resize_keyboard: true,
@@ -165,26 +164,22 @@ const MAIN_REPLY_KEYBOARD = {
     input_field_placeholder: "Chọn nút bên dưới hoặc gõ lệnh..."
 };
 
-async function sendOneTimeLink(env, pagesBase, scope) {
-    const tok = await createOneTimeToken(env, scope);
-    if (scope === "sdrk") {
-        const link = `${pagesBase}/?t=${tok}`;
-        await sendTelegram(
-            env,
-            `📱 <b>Link cài đặt Shadowrocket (Chỉ dùng 1 lần • Hạn 1 tiếng):</b>\n<code>${link}</code>\n\n• Chỉ mở phần cài Shadowrocket &amp; DNS (đã tách riêng, không lộ Module).\n• Không lưu thông tin người dùng hay IP.`,
-            MAIN_REPLY_KEYBOARD
-        );
-    } else if (scope.startsWith("module:")) {
-        const modName = scope.split(":")[1];
-        const modUrl = `${pagesBase}/m/${tok}/${modName}.module`;
-        const srLink = `shadowrocket://install?module=${encodeURIComponent(modUrl)}`;
-        const labels = { locket: "Locket Gold", combo: "Combo 2-in-1", youtube: "YouTube Premium" };
-        await sendTelegram(
-            env,
-            `🧩 <b>Link Module ${labels[modName] || modName} (Chỉ dùng 1 lần • Hạn 1 tiếng):</b>\n\n🔗 <b>URL Module (dán vào Shadowrocket → Modules):</b>\n<code>${modUrl}</code>\n\n⚡ <b>Link mở thẳng trong Shadowrocket:</b>\n<code>${srLink}</code>\n\n• Tự hủy ngay sau 1 lần tải hoặc sau 60 phút.`,
-            MAIN_REPLY_KEYBOARD
-        );
-    }
+async function sendOneTimeLink(env, pagesBase) {
+    const tok = await createOneTimeToken(env, "sdrk");
+    const link = `${pagesBase}/?t=${tok}`;
+    await sendTelegram(
+        env,
+        `🚀 <b>Link Cài Đặt Trọn Bộ Shadowrocket &amp; VIP Modules (Dùng 1 lần • Hạn 1 tiếng):</b>\n<code>${link}</code>\n\n• Bao gồm đầy đủ cả <b>Cài đặt Shadowrocket + DNS + VIP Modules (Combo / Locket / YouTube)</b> trong 1 trang duy nhất.\n• Các file <code>.module</code> dùng link cố định để bấm Update trên Shadowrocket không bị hết hạn.`,
+        MAIN_REPLY_KEYBOARD
+    );
+}
+
+async function sendDirectModuleLinks(env, pagesBase) {
+    await sendTelegram(
+        env,
+        `📦 <b>Danh sách Link Module cố định (không giới hạn lượt tải):</b>\n\n🌟 <b>Combo 2-in-1 (Locket + YouTube):</b>\n<code>${pagesBase}/combo.module</code>\n\n👑 <b>Locket Gold &amp; 30s:</b>\n<code>${pagesBase}/locket.module</code>\n\n🎬 <b>YouTube Premium:</b>\n<code>${pagesBase}/youtube.module</code>`,
+        MAIN_REPLY_KEYBOARD
+    );
 }
 
 const GEN_MENU_MARKUP = MAIN_REPLY_KEYBOARD;
@@ -792,8 +787,13 @@ export default {
                     if (cbChatId && (!allowedChatId || cbChatId === allowedChatId) && data.startsWith("gen:")) {
                         const scope = data.slice(4);
                         try {
-                            await answerTelegramCallback(env, cb.id, "Đã tạo link 1-lần (1 giờ)!");
-                            await sendOneTimeLink(env, pagesBase, scope);
+                            if (scope.startsWith("module:")) {
+                                await answerTelegramCallback(env, cb.id, "Đã gửi danh sách Module gốc!");
+                                await sendDirectModuleLinks(env, pagesBase);
+                            } else {
+                                await answerTelegramCallback(env, cb.id, "Đã tạo link 1-lần (1 giờ)!");
+                                await sendOneTimeLink(env, pagesBase);
+                            }
                         } catch (err) {
                             await answerTelegramCallback(env, cb.id, "Lỗi tạo link");
                             await sendTelegram(env, `❌ <b>Không tạo được link:</b> <code>${err.message}</code>`, MAIN_REPLY_KEYBOARD);
@@ -810,22 +810,29 @@ export default {
 
                 if (chatId && (!allowedChatId || chatId === allowedChatId)) {
                     const serverUrl = getPhotoboothServerUrl(env);
-                    const quickScopeMap = {
-                        "📱 Link Shadowrocket": "sdrk",
-                        "👑 Module Locket": "module:locket",
-                        "🌟 Module Combo": "module:combo",
-                        "🎬 Module YouTube": "module:youtube"
-                    };
-                    if (quickScopeMap[text]) {
+                    if (
+                        text === "🔗 Tạo Link Cài Đặt (All-in-One)" ||
+                        text === "📱 Link Shadowrocket" ||
+                        text.startsWith("/gen") ||
+                        text.startsWith("/link")
+                    ) {
                         try {
-                            await sendOneTimeLink(env, pagesBase, quickScopeMap[text]);
+                            await sendOneTimeLink(env, pagesBase);
                         } catch (err) {
                             await sendTelegram(env, `❌ <b>Không tạo được link:</b> <code>${err.message}</code>`, MAIN_REPLY_KEYBOARD);
                         }
-                    } else if (text.startsWith("/gen") || text.startsWith("/menu") || text.startsWith("/link")) {
+                    } else if (
+                        text === "📦 Link Module Gốc" ||
+                        text === "👑 Module Locket" ||
+                        text === "🌟 Module Combo" ||
+                        text === "🎬 Module YouTube" ||
+                        text.startsWith("/module")
+                    ) {
+                        await sendDirectModuleLinks(env, pagesBase);
+                    } else if (text.startsWith("/menu")) {
                         await sendTelegram(
                             env,
-                            "🔐 <b>Bảng Điều Khiển Tạo Link 1-Lần (Hạn 1 tiếng • Không lưu dữ liệu)</b>\nBấm trực tiếp các nút trên bàn phím bên dưới:",
+                            "🔐 <b>Bảng Điều Khiển Nhanh</b>\nBấm trực tiếp các nút trên bàn phím bên dưới:",
                             MAIN_REPLY_KEYBOARD
                         );
                     } else if (text.startsWith("/ping") || text === "⚡ Ping Server") {
