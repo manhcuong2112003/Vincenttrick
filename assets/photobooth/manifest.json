@@ -1210,234 +1210,6 @@
         }
       ]
     },
-    "photobooth_color_cl1": {
-      "id": "photobooth_color_cl1",
-      "title": "photobooth_color_cl1",
-      "category": "color_meitu",
-      "shots": 1,
-      "tone": "cl1",
-      "no_frame": true,
-      "frame_file": "frames/photobooth_color_cl1.png",
-      "icon_file": "icons/icon_photobooth_color_cl1.png",
-      "slots": [
-        {
-          "x": 0,
-          "y": 0,
-          "w": 2048,
-          "h": 2048,
-          "radius": 0
-        }
-      ]
-    },
-    "photobooth_color_cr2": {
-      "id": "photobooth_color_cr2",
-      "title": "photobooth_color_cr2",
-      "category": "color_meitu",
-      "shots": 1,
-      "tone": "cr2",
-      "no_frame": true,
-      "frame_file": "frames/photobooth_color_cr2.png",
-      "icon_file": "icons/icon_photobooth_color_cr2.png",
-      "slots": [
-        {
-          "x": 0,
-          "y": 0,
-          "w": 2048,
-          "h": 2048,
-          "radius": 0
-        }
-      ]
-    },
-    "photobooth_color_pk3": {
-      "id": "photobooth_color_pk3",
-      "title": "photobooth_color_pk3",
-      "category": "color_meitu",
-      "shots": 1,
-      "tone": "pk3",
-      "no_frame": true,
-      "frame_file": "frames/photobooth_color_pk3.png",
-      "icon_file": "icons/icon_photobooth_color_pk3.png",
-      "slots": [
-        {
-          "x": 0,
-          "y": 0,
-          "w": 2048,
-          "h": 2048,
-          "radius": 0
-        }
-      ]
-    },
-    "photobooth_color_mt4": {
-      "id": "photobooth_color_mt4",
-      "title": "photobooth_color_mt4",
-      "category": "color_meitu",
-      "shots": 1,
-      "tone": "mt4",
-      "no_frame": true,
-      "frame_file": "frames/photobooth_color_mt4.png",
-      "icon_file": "icons/icon_photobooth_color_mt4.png",
-      "slots": [
-        {
-          "x": 0,
-          "y": 0,
-          "w": 2048,
-          "h": 2048,
-          "radius": 0
-        }
-      ]
-    },
-    "photobooth_color_ccd": {
-      "id": "photobooth_color_ccd",
-      "title": "photobooth_color_ccd",
-      "category": "color_ccd",
-      "shots": 1,
-      "tone": "ccd",
-      "no_frame": true,
-      "frame_file": "frames/photobooth_color_ccd.png",
-      "icon_file": "icons/icon_photobooth_color_ccd.png",
-      "slots": [
-        {
-          "x": 0,
-          "y": 0,
-          "w": 2048,
-          "h": 2048,
-          "radius": 0
-        }
-      ]
-    },
-    "photobooth_color_fj1": {
-      "id": "photobooth_color_fj1",
-      "title": "photobooth_color_fj1",
-      "category": "color_ccd",
-      "shots": 1,
-      "tone": "fj1",
-      "no_frame": true,
-      "frame_file": "frames/photobooth_color_fj1.png",
-      "icon_file": "icons/icon_photobooth_color_fj1.png",
-      "slots": [
-        {
-          "x": 0,
-          "y": 0,
-          "w": 2048,
-          "h": 2048,
-          "radius": 0
-        }
-      ]
-    },
-    "photobooth_color_ab2": {
-      "id": "photobooth_color_ab2",
-      "title": "photobooth_color_ab2",
-      "category": "color_ccd",
-      "shots": 1,
-      "tone": "ab2",
-      "no_frame": true,
-      "frame_file": "frames/photobooth_color_ab2.png",
-      "icon_file": "icons/icon_photobooth_color_ab2.png",
-      "slots": [
-        {
-          "x": 0,
-          "y": 0,
-          "w": 2048,
-          "h": 2048,
-          "radius": 0
-        }
-      ]
-    },
-    "photobooth_color_kg3": {
-      "id": "photobooth_color_kg3",
-      "title": "photobooth_color_kg3",
-      "category": "color_ccd",
-      "shots": 1,
-      "tone": "kg3",
-      "no_frame": true,
-      "frame_file": "frames/photobooth_color_kg3.png",
-      "icon_file": "icons/icon_photobooth_color_kg3.png",
-      "slots": [
-        {
-          "x": 0,
-          "y": 0,
-          "w": 2048,
-          "h": 2048,
-          "radius": 0
-        }
-      ]
-    },
-    "photobooth_color_hk9": {
-      "id": "photobooth_color_hk9",
-      "title": "photobooth_color_hk9",
-      "category": "color_mood",
-      "shots": 1,
-      "tone": "hk9",
-      "no_frame": true,
-      "frame_file": "frames/photobooth_color_hk9.png",
-      "icon_file": "icons/icon_photobooth_color_hk9.png",
-      "slots": [
-        {
-          "x": 0,
-          "y": 0,
-          "w": 2048,
-          "h": 2048,
-          "radius": 0
-        }
-      ]
-    },
-    "photobooth_color_ss1": {
-      "id": "photobooth_color_ss1",
-      "title": "photobooth_color_ss1",
-      "category": "color_mood",
-      "shots": 1,
-      "tone": "ss1",
-      "no_frame": true,
-      "frame_file": "frames/photobooth_color_ss1.png",
-      "icon_file": "icons/icon_photobooth_color_ss1.png",
-      "slots": [
-        {
-          "x": 0,
-          "y": 0,
-          "w": 2048,
-          "h": 2048,
-          "radius": 0
-        }
-      ]
-    },
-    "photobooth_color_bh2": {
-      "id": "photobooth_color_bh2",
-      "title": "photobooth_color_bh2",
-      "category": "color_mood",
-      "shots": 1,
-      "tone": "bh2",
-      "no_frame": true,
-      "frame_file": "frames/photobooth_color_bh2.png",
-      "icon_file": "icons/icon_photobooth_color_bh2.png",
-      "slots": [
-        {
-          "x": 0,
-          "y": 0,
-          "w": 2048,
-          "h": 2048,
-          "radius": 0
-        }
-      ]
-    },
-    "photobooth_color_mf3": {
-      "id": "photobooth_color_mf3",
-      "title": "photobooth_color_mf3",
-      "category": "color_mood",
-      "shots": 1,
-      "tone": "mf3",
-      "no_frame": true,
-      "frame_file": "frames/photobooth_color_mf3.png",
-      "icon_file": "icons/icon_photobooth_color_mf3.png",
-      "slots": [
-        {
-          "x": 0,
-          "y": 0,
-          "w": 2048,
-          "h": 2048,
-          "radius": 0
-        }
-      ]
-    },
     "photobooth_xmas_candy_4cut": {
       "id": "photobooth_xmas_candy_4cut",
       "title": "MERRY CHRISTMAS",
@@ -1571,6 +1343,296 @@
           "w": 516,
           "h": 515,
           "radius": 28
+        }
+      ]
+    },
+    "photobooth_atsh_quanghung": {
+      "id": "photobooth_atsh_quanghung",
+      "title": "QUANG HÙNG MASTERD",
+      "category": "4-cut",
+      "shots": 4,
+      "tone": "normal",
+      "no_frame": false,
+      "frame_file": "frames/photobooth_atsh_quanghung.png",
+      "icon_file": "icons/icon_photobooth_atsh_quanghung.png",
+      "slots": [
+        {
+          "x": 634,
+          "y": 170,
+          "w": 780,
+          "h": 392,
+          "radius": 18
+        },
+        {
+          "x": 634,
+          "y": 598,
+          "w": 780,
+          "h": 392,
+          "radius": 18
+        },
+        {
+          "x": 634,
+          "y": 1026,
+          "w": 780,
+          "h": 392,
+          "radius": 18
+        },
+        {
+          "x": 634,
+          "y": 1454,
+          "w": 780,
+          "h": 392,
+          "radius": 18
+        }
+      ]
+    },
+    "photobooth_atsh_hieuthuhai": {
+      "id": "photobooth_atsh_hieuthuhai",
+      "title": "HIEUTHUHAI",
+      "category": "4-cut",
+      "shots": 4,
+      "tone": "normal",
+      "no_frame": false,
+      "frame_file": "frames/photobooth_atsh_hieuthuhai.png",
+      "icon_file": "icons/icon_photobooth_atsh_hieuthuhai.png",
+      "slots": [
+        {
+          "x": 634,
+          "y": 170,
+          "w": 780,
+          "h": 392,
+          "radius": 18
+        },
+        {
+          "x": 634,
+          "y": 598,
+          "w": 780,
+          "h": 392,
+          "radius": 18
+        },
+        {
+          "x": 634,
+          "y": 1026,
+          "w": 780,
+          "h": 392,
+          "radius": 18
+        },
+        {
+          "x": 634,
+          "y": 1454,
+          "w": 780,
+          "h": 392,
+          "radius": 18
+        }
+      ]
+    },
+    "photobooth_atsh_rhyder": {
+      "id": "photobooth_atsh_rhyder",
+      "title": "RHYDER",
+      "category": "4-cut",
+      "shots": 4,
+      "tone": "normal",
+      "no_frame": false,
+      "frame_file": "frames/photobooth_atsh_rhyder.png",
+      "icon_file": "icons/icon_photobooth_atsh_rhyder.png",
+      "slots": [
+        {
+          "x": 634,
+          "y": 170,
+          "w": 780,
+          "h": 392,
+          "radius": 18
+        },
+        {
+          "x": 634,
+          "y": 598,
+          "w": 780,
+          "h": 392,
+          "radius": 18
+        },
+        {
+          "x": 634,
+          "y": 1026,
+          "w": 780,
+          "h": 392,
+          "radius": 18
+        },
+        {
+          "x": 634,
+          "y": 1454,
+          "w": 780,
+          "h": 392,
+          "radius": 18
+        }
+      ]
+    },
+    "photobooth_atsh_duongdomic": {
+      "id": "photobooth_atsh_duongdomic",
+      "title": "DƯƠNG DOMIC",
+      "category": "4-cut",
+      "shots": 4,
+      "tone": "normal",
+      "no_frame": false,
+      "frame_file": "frames/photobooth_atsh_duongdomic.png",
+      "icon_file": "icons/icon_photobooth_atsh_duongdomic.png",
+      "slots": [
+        {
+          "x": 634,
+          "y": 170,
+          "w": 780,
+          "h": 392,
+          "radius": 18
+        },
+        {
+          "x": 634,
+          "y": 598,
+          "w": 780,
+          "h": 392,
+          "radius": 18
+        },
+        {
+          "x": 634,
+          "y": 1026,
+          "w": 780,
+          "h": 392,
+          "radius": 18
+        },
+        {
+          "x": 634,
+          "y": 1454,
+          "w": 780,
+          "h": 392,
+          "radius": 18
+        }
+      ]
+    },
+    "photobooth_atsh_isaac": {
+      "id": "photobooth_atsh_isaac",
+      "title": "ISAAC",
+      "category": "4-cut",
+      "shots": 4,
+      "tone": "normal",
+      "no_frame": false,
+      "frame_file": "frames/photobooth_atsh_isaac.png",
+      "icon_file": "icons/icon_photobooth_atsh_isaac.png",
+      "slots": [
+        {
+          "x": 634,
+          "y": 170,
+          "w": 780,
+          "h": 392,
+          "radius": 18
+        },
+        {
+          "x": 634,
+          "y": 598,
+          "w": 780,
+          "h": 392,
+          "radius": 18
+        },
+        {
+          "x": 634,
+          "y": 1026,
+          "w": 780,
+          "h": 392,
+          "radius": 18
+        },
+        {
+          "x": 634,
+          "y": 1454,
+          "w": 780,
+          "h": 392,
+          "radius": 18
+        }
+      ]
+    },
+    "photobooth_2cut_truoc_sau": {
+      "id": "photobooth_2cut_truoc_sau",
+      "title": "TRƯỚC & SAU",
+      "category": "2-cut",
+      "shots": 2,
+      "tone": "normal",
+      "no_frame": false,
+      "frame_file": "frames/photobooth_2cut_truoc_sau.png",
+      "icon_file": "icons/icon_photobooth_2cut_truoc_sau.png",
+      "slots": [
+        {
+          "x": 144,
+          "y": 140,
+          "w": 1760,
+          "h": 840,
+          "radius": 32
+        },
+        {
+          "x": 144,
+          "y": 1068,
+          "w": 1760,
+          "h": 840,
+          "radius": 32
+        }
+      ]
+    },
+    "photobooth_2cut_khen_che": {
+      "id": "photobooth_2cut_khen_che",
+      "title": "KHEN & CHÊ",
+      "category": "2-cut",
+      "shots": 2,
+      "tone": "normal",
+      "no_frame": false,
+      "frame_file": "frames/photobooth_2cut_khen_che.png",
+      "icon_file": "icons/icon_photobooth_2cut_khen_che.png",
+      "slots": [
+        {
+          "x": 960,
+          "y": 140,
+          "w": 960,
+          "h": 850,
+          "radius": 28
+        },
+        {
+          "x": 960,
+          "y": 1058,
+          "w": 960,
+          "h": 850,
+          "radius": 28
+        }
+      ]
+    },
+    "photobooth_1cut_hai_cau": {
+      "id": "photobooth_1cut_hai_cau",
+      "title": "HẢI CẨU ĐÁNG YÊU",
+      "category": "1-cut",
+      "shots": 1,
+      "tone": "normal",
+      "no_frame": false,
+      "frame_file": "frames/photobooth_1cut_hai_cau.png",
+      "icon_file": "icons/icon_photobooth_1cut_hai_cau.png",
+      "slots": [
+        {
+          "x": 168,
+          "y": 168,
+          "w": 1712,
+          "h": 1640,
+          "radius": 48
+        }
+      ]
+    },
+    "photobooth_1cut_kitty_hong": {
+      "id": "photobooth_1cut_kitty_hong",
+      "title": "HELLO KITTY HỒNG",
+      "category": "1-cut",
+      "shots": 1,
+      "tone": "pink",
+      "no_frame": false,
+      "frame_file": "frames/photobooth_1cut_kitty_hong.png",
+      "icon_file": "icons/icon_photobooth_1cut_kitty_hong.png",
+      "slots": [
+        {
+          "x": 168,
+          "y": 210,
+          "w": 1712,
+          "h": 1600,
+          "radius": 48
         }
       ]
     }
