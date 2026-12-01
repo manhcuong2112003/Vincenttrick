@@ -62,6 +62,13 @@ function main() {
   if (!liveSec || !Array.isArray(liveSec.items) || liveSec.items.length < 4) {
     throw new Error("Missing static LIVE Tin nóng section in overlay_items");
   }
+  const cdSec = ovItems.find(s => s.section && s.section.includes("Đếm Ngược"));
+  if (!cdSec || !Array.isArray(cdSec.items) || cdSec.items.length < 7) {
+    throw new Error("Missing dynamic Countdown Captions section in overlay_items");
+  }
+  if (fbBody.entries.camera_viewfinder_controls !== "true") {
+    throw new Error("Missing camera_viewfinder_controls flag for CameraTimer");
+  }
   const quotes = JSON.parse(fbBody.entries.quote_caption_options || "[]");
   if (quotes.length < 10) throw new Error("Too few quote_caption_options");
 

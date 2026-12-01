@@ -40,6 +40,130 @@
             RAW_ENTRIES.celebrity_camera_filter_config = JSON.stringify(cel);
         }
 
+        // 4. Bộ Caption Đếm Ngược Sự Kiện Động (tự tính ngày/giờ thực tế theo múi giờ Việt Nam UTC+7)
+        (function injectCountdownCaptions() {
+            const vnDate = new Date(nowMs + 7 * 3600 * 1000);
+            const y = vnDate.getUTCFullYear(), m = vnDate.getUTCMonth(), d = vnDate.getUTCDate();
+            const hr = vnDate.getUTCHours(), dow = vnDate.getUTCDay();
+            const todayMs = Date.UTC(y, m, d);
+
+            function untilSolar(mon, day) {
+                let t = Date.UTC(y, mon - 1, day);
+                let ty = y;
+                if (t < todayMs) { ty = y + 1; t = Date.UTC(ty, mon - 1, day); }
+                return { days: Math.round((t - todayMs) / 86400000), year: ty };
+            }
+
+            const tetDates = [[2026,2,17],[2027,2,6],[2028,1,26],[2029,2,13],[2030,2,3],[2031,1,23]];
+            let tetInfo = { days: 60, year: y + 1 };
+            for (let i = 0; i < tetDates.length; i++) {
+                const td = Date.UTC(tetDates[i][0], tetDates[i][1] - 1, tetDates[i][2]);
+                if (td >= todayMs) {
+                    tetInfo = { days: Math.round((td - todayMs) / 86400000), year: tetDates[i][0] };
+                    break;
+                }
+            }
+
+            const xmas = untilSolar(12, 25);
+            const newYear = untilSolar(1, 1);
+            const val = untilSolar(2, 14);
+            const exam = untilSolar(6, 26);
+
+            const holidays = [
+                {
+                    days: xmas.days,
+                    id: "caption:cd_xmas",
+                    emoji: "🎄",
+                    colors: ["#15803D", "#DC2626"],
+                    text: xmas.days === 0 ? "Giáng Sinh An Lành • Merry Christmas!" : ("Còn " + xmas.days + " ngày tới Giáng Sinh")
+                },
+                {
+                    days: newYear.days,
+                    id: "caption:cd_newyear",
+                    emoji: "🎆",
+                    colors: ["#4F46E5", "#9333EA"],
+                    text: newYear.days === 0 ? ("Happy New Year " + newYear.year + "!") : ("Đếm ngược " + newYear.days + " ngày sang năm " + newYear.year)
+                },
+                {
+                    days: tetInfo.days,
+                    id: "caption:cd_tet",
+                    emoji: "🧧",
+                    colors: ["#DC2626", "#D97706"],
+                    text: tetInfo.days === 0 ? "Chúc Mừng Năm Mới • Vạn Sự Như Ý!" : ("Còn " + tetInfo.days + " ngày nữa tới Tết Nguyên Đán")
+                },
+                {
+                    days: val.days,
+                    id: "caption:cd_valentine",
+                    emoji: "💘",
+                    colors: ["#E11D48", "#FB7185"],
+                    text: val.days === 0 ? "Happy Valentine's Day 14/2!" : ("Còn " + val.days + " ngày tới Valentine 14/2")
+                },
+                {
+                    days: exam.days,
+                    id: "caption:cd_thpt",
+                    emoji: "📚",
+                    colors: ["#1D4ED8", "#0284C7"],
+                    text: exam.days === 0 ? "Bình tĩnh tự tin • Thi tốt nhé!" : ("Đếm ngược " + exam.days + " ngày thi THPT")
+                }
+            ].sort(function (a, b) { return a.days - b.days; });
+
+            const cdItems = [];
+            // Luôn có 2 mục đếm ngược hằng ngày (Hết ngày + Cuối tuần)
+            cdItems.push({
+                overlay_id: "caption:cd_hours_left",
+                source: "local",
+                caption: {
+                    type: "static_content",
+                    text: "Còn " + Math.max(1, 24 - hr) + "h nữa hết ngày hôm nay",
+                    text_color: "#FFFFFF",
+                    max_lines: 1,
+                    background: { colors: ["#18181B", "#3F3F46"] },
+                    icon: { type: "emoji", data: "⏳" }
+                }
+            });
+            cdItems.push({
+                overlay_id: "caption:cd_weekend",
+                source: "local",
+                caption: {
+                    type: "static_content",
+                    text: (dow === 0 || dow === 6) ? "Cuối tuần xả hơi thôi!" : ("Còn " + (6 - dow) + " ngày tới cuối tuần"),
+                    text_color: "#FFFFFF",
+                    max_lines: 1,
+                    background: { colors: ["#0D9488", "#059669"] },
+                    icon: { type: "emoji", data: "🥂" }
+                }
+            });
+            for (let i = 0; i < holidays.length; i++) {
+                const h = holidays[i];
+                cdItems.push({
+                    overlay_id: h.id,
+                    source: "local",
+                    caption: {
+                        type: "static_content",
+                        text: h.text,
+                        text_color: "#FFFFFF",
+                        max_lines: 1,
+                        background: { colors: h.colors },
+                        icon: { type: "emoji", data: h.emoji }
+                    }
+                });
+            }
+
+            const cdSection = { section: "⏳ Đếm Ngược Sự Kiện", items: cdItems };
+            const ovKeys = ["overlay_items", "overlay_holiday_captions"];
+            for (let k = 0; k < ovKeys.length; k++) {
+                const key = ovKeys[k];
+                if (!RAW_ENTRIES[key]) continue;
+                try {
+                    const arr = JSON.parse(RAW_ENTRIES[key]).filter(function (s) {
+                        return !(s && s.section && s.section.includes("Đếm Ngược"));
+                    });
+                    arr.splice(1, 0, cdSection);
+                    RAW_ENTRIES[key] = JSON.stringify(arr);
+                } catch (e) {}
+            }
+        })();
+
             let obj = {};
             try { obj = JSON.parse(body); } catch (e) { obj = {}; }
             obj.entries = Object.assign(obj.entries || {}, RAW_ENTRIES);
