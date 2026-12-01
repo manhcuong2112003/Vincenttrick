@@ -2275,6 +2275,86 @@
           "radius": 0
         }
       ]
+    },
+    "photobooth_atsh_negav": {
+      "id": "photobooth_atsh_negav",
+      "title": "NEGAV (4 Dọc)",
+      "category": "atsh",
+      "shots": 4,
+      "tone": "normal",
+      "no_frame": false,
+      "frame_file": "frames/photobooth_atsh_negav.png",
+      "icon_file": "icons/icon_photobooth_atsh_negav.png",
+      "slots": [
+        {
+          "x": 727,
+          "y": 50,
+          "w": 595,
+          "h": 435,
+          "radius": 0
+        },
+        {
+          "x": 727,
+          "y": 523,
+          "w": 595,
+          "h": 437,
+          "radius": 0
+        },
+        {
+          "x": 727,
+          "y": 998,
+          "w": 595,
+          "h": 436,
+          "radius": 0
+        },
+        {
+          "x": 727,
+          "y": 1471,
+          "w": 595,
+          "h": 435,
+          "radius": 0
+        }
+      ]
+    },
+    "photobooth_atsh_negav_2x2": {
+      "id": "photobooth_atsh_negav_2x2",
+      "title": "NEGAV (2×2)",
+      "category": "atsh",
+      "shots": 4,
+      "tone": "normal",
+      "no_frame": false,
+      "frame_file": "frames/photobooth_atsh_negav_2x2.png",
+      "icon_file": "icons/icon_photobooth_atsh_negav_2x2.png",
+      "slots": [
+        {
+          "x": 82,
+          "y": 140,
+          "w": 908,
+          "h": 664,
+          "radius": 0
+        },
+        {
+          "x": 1058,
+          "y": 140,
+          "w": 908,
+          "h": 664,
+          "radius": 0
+        },
+        {
+          "x": 82,
+          "y": 872,
+          "w": 908,
+          "h": 664,
+          "radius": 0
+        },
+        {
+          "x": 1058,
+          "y": 872,
+          "w": 908,
+          "h": 664,
+          "radius": 0
+        }
+      ]
     }
   }
 }
