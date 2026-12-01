@@ -284,46 +284,6 @@
         }
       ]
     },
-    "photobooth_4cut_cortis": {
-      "id": "photobooth_4cut_cortis",
-      "title": "CORTIS PHOTOBOOTH",
-      "category": "4-cut",
-      "shots": 4,
-      "tone": "normal",
-      "no_frame": false,
-      "frame_file": "frames/photobooth_4cut_cortis.png",
-      "icon_file": "icons/icon_photobooth_4cut_cortis.png",
-      "slots": [
-        {
-          "x": 84,
-          "y": 114,
-          "w": 910,
-          "h": 910,
-          "radius": 44
-        },
-        {
-          "x": 1054,
-          "y": 114,
-          "w": 910,
-          "h": 910,
-          "radius": 44
-        },
-        {
-          "x": 84,
-          "y": 1064,
-          "w": 910,
-          "h": 910,
-          "radius": 44
-        },
-        {
-          "x": 1054,
-          "y": 1064,
-          "w": 910,
-          "h": 910,
-          "radius": 44
-        }
-      ]
-    },
     "photobooth_strip_classic": {
       "id": "photobooth_strip_classic",
       "title": "LOCKET PHOTOBOOTH",
@@ -1348,8 +1308,8 @@
     },
     "photobooth_atsh_quanghung": {
       "id": "photobooth_atsh_quanghung",
-      "title": "QUANG HÙNG MASTERD (4 DỌC)",
-      "category": "4-cut",
+      "title": "Quang Hùng (4 Dọc)",
+      "category": "atsh",
       "shots": 4,
       "tone": "normal",
       "no_frame": false,
@@ -1357,32 +1317,32 @@
       "icon_file": "icons/icon_photobooth_atsh_quanghung.png",
       "slots": [
         {
-          "x": 634,
-          "y": 170,
-          "w": 780,
-          "h": 392,
-          "radius": 18
+          "x": 730,
+          "y": 47,
+          "w": 589,
+          "h": 430,
+          "radius": 0
         },
         {
-          "x": 634,
-          "y": 598,
-          "w": 780,
-          "h": 392,
-          "radius": 18
+          "x": 730,
+          "y": 526,
+          "w": 588,
+          "h": 430,
+          "radius": 0
         },
         {
-          "x": 634,
-          "y": 1026,
-          "w": 780,
-          "h": 392,
-          "radius": 18
+          "x": 730,
+          "y": 998,
+          "w": 588,
+          "h": 430,
+          "radius": 0
         },
         {
-          "x": 634,
-          "y": 1454,
-          "w": 780,
-          "h": 392,
-          "radius": 18
+          "x": 730,
+          "y": 1478,
+          "w": 589,
+          "h": 430,
+          "radius": 0
         }
       ]
     },
@@ -1478,8 +1438,8 @@
     },
     "photobooth_atsh_quanghung_2x2": {
       "id": "photobooth_atsh_quanghung_2x2",
-      "title": "QUANG HÙNG MASTERD (2x2)",
-      "category": "4-cut",
+      "title": "Quang Hùng (2×2)",
+      "category": "atsh",
       "shots": 4,
       "tone": "normal",
       "no_frame": false,
@@ -1487,32 +1447,832 @@
       "icon_file": "icons/icon_photobooth_atsh_quanghung_2x2.png",
       "slots": [
         {
-          "x": 84,
-          "y": 130,
-          "w": 910,
-          "h": 870,
-          "radius": 36
+          "x": 82,
+          "y": 140,
+          "w": 908,
+          "h": 664,
+          "radius": 0
         },
         {
-          "x": 1054,
-          "y": 130,
-          "w": 910,
-          "h": 870,
-          "radius": 36
+          "x": 1058,
+          "y": 140,
+          "w": 908,
+          "h": 664,
+          "radius": 0
         },
         {
-          "x": 84,
-          "y": 1044,
-          "w": 910,
-          "h": 870,
-          "radius": 36
+          "x": 82,
+          "y": 872,
+          "w": 908,
+          "h": 664,
+          "radius": 0
         },
         {
-          "x": 1054,
-          "y": 1044,
-          "w": 910,
-          "h": 870,
-          "radius": 36
+          "x": 1058,
+          "y": 872,
+          "w": 908,
+          "h": 664,
+          "radius": 0
+        }
+      ]
+    },
+    "photobooth_cortis_martin_1x4": {
+      "id": "photobooth_cortis_martin_1x4",
+      "title": "Martin • Cortis",
+      "category": "cortis",
+      "shots": 4,
+      "tone": "normal",
+      "no_frame": false,
+      "frame_file": "frames/photobooth_cortis_martin_1x4.png",
+      "icon_file": "icons/icon_photobooth_cortis_martin_1x4.png",
+      "slots": [
+        {
+          "x": 727,
+          "y": 50,
+          "w": 595,
+          "h": 435,
+          "radius": 0
+        },
+        {
+          "x": 727,
+          "y": 523,
+          "w": 595,
+          "h": 437,
+          "radius": 0
+        },
+        {
+          "x": 727,
+          "y": 998,
+          "w": 595,
+          "h": 436,
+          "radius": 0
+        },
+        {
+          "x": 727,
+          "y": 1471,
+          "w": 595,
+          "h": 435,
+          "radius": 0
+        }
+      ]
+    },
+    "photobooth_cortis_martin_2x2": {
+      "id": "photobooth_cortis_martin_2x2",
+      "title": "Martin (2×2)",
+      "category": "cortis",
+      "shots": 4,
+      "tone": "normal",
+      "no_frame": false,
+      "frame_file": "frames/photobooth_cortis_martin_2x2.png",
+      "icon_file": "icons/icon_photobooth_cortis_martin_2x2.png",
+      "slots": [
+        {
+          "x": 82,
+          "y": 140,
+          "w": 908,
+          "h": 664,
+          "radius": 0
+        },
+        {
+          "x": 1058,
+          "y": 140,
+          "w": 908,
+          "h": 664,
+          "radius": 0
+        },
+        {
+          "x": 82,
+          "y": 872,
+          "w": 908,
+          "h": 664,
+          "radius": 0
+        },
+        {
+          "x": 1058,
+          "y": 872,
+          "w": 908,
+          "h": 664,
+          "radius": 0
+        }
+      ]
+    },
+    "photobooth_cortis_keonho_1x4": {
+      "id": "photobooth_cortis_keonho_1x4",
+      "title": "Keonho • Cortis",
+      "category": "cortis",
+      "shots": 4,
+      "tone": "normal",
+      "no_frame": false,
+      "frame_file": "frames/photobooth_cortis_keonho_1x4.png",
+      "icon_file": "icons/icon_photobooth_cortis_keonho_1x4.png",
+      "slots": [
+        {
+          "x": 727,
+          "y": 50,
+          "w": 595,
+          "h": 435,
+          "radius": 0
+        },
+        {
+          "x": 727,
+          "y": 523,
+          "w": 595,
+          "h": 437,
+          "radius": 0
+        },
+        {
+          "x": 727,
+          "y": 998,
+          "w": 595,
+          "h": 436,
+          "radius": 0
+        },
+        {
+          "x": 727,
+          "y": 1471,
+          "w": 595,
+          "h": 435,
+          "radius": 0
+        }
+      ]
+    },
+    "photobooth_cortis_keonho_2x2": {
+      "id": "photobooth_cortis_keonho_2x2",
+      "title": "Keonho (2×2)",
+      "category": "cortis",
+      "shots": 4,
+      "tone": "normal",
+      "no_frame": false,
+      "frame_file": "frames/photobooth_cortis_keonho_2x2.png",
+      "icon_file": "icons/icon_photobooth_cortis_keonho_2x2.png",
+      "slots": [
+        {
+          "x": 82,
+          "y": 140,
+          "w": 908,
+          "h": 664,
+          "radius": 0
+        },
+        {
+          "x": 1058,
+          "y": 140,
+          "w": 908,
+          "h": 664,
+          "radius": 0
+        },
+        {
+          "x": 82,
+          "y": 872,
+          "w": 908,
+          "h": 664,
+          "radius": 0
+        },
+        {
+          "x": 1058,
+          "y": 872,
+          "w": 908,
+          "h": 664,
+          "radius": 0
+        }
+      ]
+    },
+    "photobooth_cortis_seonghyeon_1x4": {
+      "id": "photobooth_cortis_seonghyeon_1x4",
+      "title": "Seonghyeon • Cortis",
+      "category": "cortis",
+      "shots": 4,
+      "tone": "normal",
+      "no_frame": false,
+      "frame_file": "frames/photobooth_cortis_seonghyeon_1x4.png",
+      "icon_file": "icons/icon_photobooth_cortis_seonghyeon_1x4.png",
+      "slots": [
+        {
+          "x": 727,
+          "y": 50,
+          "w": 595,
+          "h": 435,
+          "radius": 0
+        },
+        {
+          "x": 727,
+          "y": 523,
+          "w": 595,
+          "h": 437,
+          "radius": 0
+        },
+        {
+          "x": 727,
+          "y": 998,
+          "w": 595,
+          "h": 436,
+          "radius": 0
+        },
+        {
+          "x": 727,
+          "y": 1471,
+          "w": 595,
+          "h": 435,
+          "radius": 0
+        }
+      ]
+    },
+    "photobooth_cortis_seonghyeon_2x2": {
+      "id": "photobooth_cortis_seonghyeon_2x2",
+      "title": "Seonghyeon (2×2)",
+      "category": "cortis",
+      "shots": 4,
+      "tone": "normal",
+      "no_frame": false,
+      "frame_file": "frames/photobooth_cortis_seonghyeon_2x2.png",
+      "icon_file": "icons/icon_photobooth_cortis_seonghyeon_2x2.png",
+      "slots": [
+        {
+          "x": 82,
+          "y": 140,
+          "w": 908,
+          "h": 664,
+          "radius": 0
+        },
+        {
+          "x": 1058,
+          "y": 140,
+          "w": 908,
+          "h": 664,
+          "radius": 0
+        },
+        {
+          "x": 82,
+          "y": 872,
+          "w": 908,
+          "h": 664,
+          "radius": 0
+        },
+        {
+          "x": 1058,
+          "y": 872,
+          "w": 908,
+          "h": 664,
+          "radius": 0
+        }
+      ]
+    },
+    "photobooth_cortis_juhoon_1x4": {
+      "id": "photobooth_cortis_juhoon_1x4",
+      "title": "Juhoon • Cortis",
+      "category": "cortis",
+      "shots": 4,
+      "tone": "normal",
+      "no_frame": false,
+      "frame_file": "frames/photobooth_cortis_juhoon_1x4.png",
+      "icon_file": "icons/icon_photobooth_cortis_juhoon_1x4.png",
+      "slots": [
+        {
+          "x": 733,
+          "y": 63,
+          "w": 580,
+          "h": 431,
+          "radius": 0
+        },
+        {
+          "x": 733,
+          "y": 535,
+          "w": 580,
+          "h": 431,
+          "radius": 0
+        },
+        {
+          "x": 733,
+          "y": 1008,
+          "w": 580,
+          "h": 431,
+          "radius": 0
+        },
+        {
+          "x": 734,
+          "y": 1478,
+          "w": 579,
+          "h": 431,
+          "radius": 0
+        }
+      ]
+    },
+    "photobooth_cortis_juhoon_2x2": {
+      "id": "photobooth_cortis_juhoon_2x2",
+      "title": "Juhoon (2×2)",
+      "category": "cortis",
+      "shots": 4,
+      "tone": "normal",
+      "no_frame": false,
+      "frame_file": "frames/photobooth_cortis_juhoon_2x2.png",
+      "icon_file": "icons/icon_photobooth_cortis_juhoon_2x2.png",
+      "slots": [
+        {
+          "x": 82,
+          "y": 140,
+          "w": 908,
+          "h": 675,
+          "radius": 0
+        },
+        {
+          "x": 1058,
+          "y": 140,
+          "w": 908,
+          "h": 675,
+          "radius": 0
+        },
+        {
+          "x": 82,
+          "y": 883,
+          "w": 908,
+          "h": 675,
+          "radius": 0
+        },
+        {
+          "x": 1058,
+          "y": 883,
+          "w": 908,
+          "h": 675,
+          "radius": 0
+        }
+      ]
+    },
+    "photobooth_cortis_james_1x4": {
+      "id": "photobooth_cortis_james_1x4",
+      "title": "James • Cortis",
+      "category": "cortis",
+      "shots": 4,
+      "tone": "normal",
+      "no_frame": false,
+      "frame_file": "frames/photobooth_cortis_james_1x4.png",
+      "icon_file": "icons/icon_photobooth_cortis_james_1x4.png",
+      "slots": [
+        {
+          "x": 733,
+          "y": 63,
+          "w": 580,
+          "h": 431,
+          "radius": 0
+        },
+        {
+          "x": 733,
+          "y": 535,
+          "w": 580,
+          "h": 431,
+          "radius": 0
+        },
+        {
+          "x": 733,
+          "y": 1008,
+          "w": 580,
+          "h": 431,
+          "radius": 0
+        },
+        {
+          "x": 734,
+          "y": 1478,
+          "w": 579,
+          "h": 431,
+          "radius": 0
+        }
+      ]
+    },
+    "photobooth_cortis_james_2x2": {
+      "id": "photobooth_cortis_james_2x2",
+      "title": "James (2×2)",
+      "category": "cortis",
+      "shots": 4,
+      "tone": "normal",
+      "no_frame": false,
+      "frame_file": "frames/photobooth_cortis_james_2x2.png",
+      "icon_file": "icons/icon_photobooth_cortis_james_2x2.png",
+      "slots": [
+        {
+          "x": 82,
+          "y": 140,
+          "w": 908,
+          "h": 675,
+          "radius": 0
+        },
+        {
+          "x": 1058,
+          "y": 140,
+          "w": 908,
+          "h": 675,
+          "radius": 0
+        },
+        {
+          "x": 82,
+          "y": 883,
+          "w": 908,
+          "h": 675,
+          "radius": 0
+        },
+        {
+          "x": 1058,
+          "y": 883,
+          "w": 908,
+          "h": 675,
+          "radius": 0
+        }
+      ]
+    },
+    "photobooth_atsh_hieuthuhai": {
+      "id": "photobooth_atsh_hieuthuhai",
+      "title": "HIEUTHUHAI (4 Dọc)",
+      "category": "atsh",
+      "shots": 4,
+      "tone": "normal",
+      "no_frame": false,
+      "frame_file": "frames/photobooth_atsh_hieuthuhai.png",
+      "icon_file": "icons/icon_photobooth_atsh_hieuthuhai.png",
+      "slots": [
+        {
+          "x": 727,
+          "y": 50,
+          "w": 595,
+          "h": 435,
+          "radius": 0
+        },
+        {
+          "x": 727,
+          "y": 523,
+          "w": 595,
+          "h": 437,
+          "radius": 0
+        },
+        {
+          "x": 727,
+          "y": 998,
+          "w": 595,
+          "h": 436,
+          "radius": 0
+        },
+        {
+          "x": 727,
+          "y": 1471,
+          "w": 595,
+          "h": 435,
+          "radius": 0
+        }
+      ]
+    },
+    "photobooth_atsh_hieuthuhai_2x2": {
+      "id": "photobooth_atsh_hieuthuhai_2x2",
+      "title": "HIEUTHUHAI (2×2)",
+      "category": "atsh",
+      "shots": 4,
+      "tone": "normal",
+      "no_frame": false,
+      "frame_file": "frames/photobooth_atsh_hieuthuhai_2x2.png",
+      "icon_file": "icons/icon_photobooth_atsh_hieuthuhai_2x2.png",
+      "slots": [
+        {
+          "x": 82,
+          "y": 140,
+          "w": 908,
+          "h": 664,
+          "radius": 0
+        },
+        {
+          "x": 1058,
+          "y": 140,
+          "w": 908,
+          "h": 664,
+          "radius": 0
+        },
+        {
+          "x": 82,
+          "y": 872,
+          "w": 908,
+          "h": 664,
+          "radius": 0
+        },
+        {
+          "x": 1058,
+          "y": 872,
+          "w": 908,
+          "h": 664,
+          "radius": 0
+        }
+      ]
+    },
+    "photobooth_atsh_rhyder": {
+      "id": "photobooth_atsh_rhyder",
+      "title": "RHYDER (4 Dọc)",
+      "category": "atsh",
+      "shots": 4,
+      "tone": "normal",
+      "no_frame": false,
+      "frame_file": "frames/photobooth_atsh_rhyder.png",
+      "icon_file": "icons/icon_photobooth_atsh_rhyder.png",
+      "slots": [
+        {
+          "x": 727,
+          "y": 50,
+          "w": 595,
+          "h": 435,
+          "radius": 0
+        },
+        {
+          "x": 727,
+          "y": 523,
+          "w": 595,
+          "h": 437,
+          "radius": 0
+        },
+        {
+          "x": 727,
+          "y": 998,
+          "w": 595,
+          "h": 436,
+          "radius": 0
+        },
+        {
+          "x": 727,
+          "y": 1471,
+          "w": 595,
+          "h": 435,
+          "radius": 0
+        }
+      ]
+    },
+    "photobooth_atsh_rhyder_2x2": {
+      "id": "photobooth_atsh_rhyder_2x2",
+      "title": "RHYDER (2×2)",
+      "category": "atsh",
+      "shots": 4,
+      "tone": "normal",
+      "no_frame": false,
+      "frame_file": "frames/photobooth_atsh_rhyder_2x2.png",
+      "icon_file": "icons/icon_photobooth_atsh_rhyder_2x2.png",
+      "slots": [
+        {
+          "x": 82,
+          "y": 140,
+          "w": 908,
+          "h": 664,
+          "radius": 0
+        },
+        {
+          "x": 1058,
+          "y": 140,
+          "w": 908,
+          "h": 664,
+          "radius": 0
+        },
+        {
+          "x": 82,
+          "y": 872,
+          "w": 908,
+          "h": 664,
+          "radius": 0
+        },
+        {
+          "x": 1058,
+          "y": 872,
+          "w": 908,
+          "h": 664,
+          "radius": 0
+        }
+      ]
+    },
+    "photobooth_atsh_duongdomic": {
+      "id": "photobooth_atsh_duongdomic",
+      "title": "Dương Domic (4 Dọc)",
+      "category": "atsh",
+      "shots": 4,
+      "tone": "normal",
+      "no_frame": false,
+      "frame_file": "frames/photobooth_atsh_duongdomic.png",
+      "icon_file": "icons/icon_photobooth_atsh_duongdomic.png",
+      "slots": [
+        {
+          "x": 727,
+          "y": 50,
+          "w": 595,
+          "h": 435,
+          "radius": 0
+        },
+        {
+          "x": 727,
+          "y": 523,
+          "w": 595,
+          "h": 437,
+          "radius": 0
+        },
+        {
+          "x": 727,
+          "y": 998,
+          "w": 595,
+          "h": 436,
+          "radius": 0
+        },
+        {
+          "x": 727,
+          "y": 1471,
+          "w": 595,
+          "h": 435,
+          "radius": 0
+        }
+      ]
+    },
+    "photobooth_atsh_duongdomic_2x2": {
+      "id": "photobooth_atsh_duongdomic_2x2",
+      "title": "Dương Domic (2×2)",
+      "category": "atsh",
+      "shots": 4,
+      "tone": "normal",
+      "no_frame": false,
+      "frame_file": "frames/photobooth_atsh_duongdomic_2x2.png",
+      "icon_file": "icons/icon_photobooth_atsh_duongdomic_2x2.png",
+      "slots": [
+        {
+          "x": 82,
+          "y": 140,
+          "w": 908,
+          "h": 664,
+          "radius": 0
+        },
+        {
+          "x": 1058,
+          "y": 140,
+          "w": 908,
+          "h": 664,
+          "radius": 0
+        },
+        {
+          "x": 82,
+          "y": 872,
+          "w": 908,
+          "h": 664,
+          "radius": 0
+        },
+        {
+          "x": 1058,
+          "y": 872,
+          "w": 908,
+          "h": 664,
+          "radius": 0
+        }
+      ]
+    },
+    "photobooth_atsh_quanap": {
+      "id": "photobooth_atsh_quanap",
+      "title": "Quân A.P (4 Dọc)",
+      "category": "atsh",
+      "shots": 4,
+      "tone": "normal",
+      "no_frame": false,
+      "frame_file": "frames/photobooth_atsh_quanap.png",
+      "icon_file": "icons/icon_photobooth_atsh_quanap.png",
+      "slots": [
+        {
+          "x": 727,
+          "y": 50,
+          "w": 595,
+          "h": 435,
+          "radius": 0
+        },
+        {
+          "x": 727,
+          "y": 523,
+          "w": 595,
+          "h": 437,
+          "radius": 0
+        },
+        {
+          "x": 727,
+          "y": 998,
+          "w": 595,
+          "h": 436,
+          "radius": 0
+        },
+        {
+          "x": 727,
+          "y": 1471,
+          "w": 595,
+          "h": 435,
+          "radius": 0
+        }
+      ]
+    },
+    "photobooth_atsh_quanap_2x2": {
+      "id": "photobooth_atsh_quanap_2x2",
+      "title": "Quân A.P (2×2)",
+      "category": "atsh",
+      "shots": 4,
+      "tone": "normal",
+      "no_frame": false,
+      "frame_file": "frames/photobooth_atsh_quanap_2x2.png",
+      "icon_file": "icons/icon_photobooth_atsh_quanap_2x2.png",
+      "slots": [
+        {
+          "x": 82,
+          "y": 140,
+          "w": 908,
+          "h": 664,
+          "radius": 0
+        },
+        {
+          "x": 1058,
+          "y": 140,
+          "w": 908,
+          "h": 664,
+          "radius": 0
+        },
+        {
+          "x": 82,
+          "y": 872,
+          "w": 908,
+          "h": 664,
+          "radius": 0
+        },
+        {
+          "x": 1058,
+          "y": 872,
+          "w": 908,
+          "h": 664,
+          "radius": 0
+        }
+      ]
+    },
+    "photobooth_atsh_isaac": {
+      "id": "photobooth_atsh_isaac",
+      "title": "ISAAC (4 Dọc)",
+      "category": "atsh",
+      "shots": 4,
+      "tone": "normal",
+      "no_frame": false,
+      "frame_file": "frames/photobooth_atsh_isaac.png",
+      "icon_file": "icons/icon_photobooth_atsh_isaac.png",
+      "slots": [
+        {
+          "x": 727,
+          "y": 50,
+          "w": 595,
+          "h": 435,
+          "radius": 0
+        },
+        {
+          "x": 727,
+          "y": 523,
+          "w": 595,
+          "h": 437,
+          "radius": 0
+        },
+        {
+          "x": 727,
+          "y": 998,
+          "w": 595,
+          "h": 436,
+          "radius": 0
+        },
+        {
+          "x": 727,
+          "y": 1471,
+          "w": 595,
+          "h": 435,
+          "radius": 0
+        }
+      ]
+    },
+    "photobooth_atsh_isaac_2x2": {
+      "id": "photobooth_atsh_isaac_2x2",
+      "title": "ISAAC (2×2)",
+      "category": "atsh",
+      "shots": 4,
+      "tone": "normal",
+      "no_frame": false,
+      "frame_file": "frames/photobooth_atsh_isaac_2x2.png",
+      "icon_file": "icons/icon_photobooth_atsh_isaac_2x2.png",
+      "slots": [
+        {
+          "x": 82,
+          "y": 140,
+          "w": 908,
+          "h": 664,
+          "radius": 0
+        },
+        {
+          "x": 1058,
+          "y": 140,
+          "w": 908,
+          "h": 664,
+          "radius": 0
+        },
+        {
+          "x": 82,
+          "y": 872,
+          "w": 908,
+          "h": 664,
+          "radius": 0
+        },
+        {
+          "x": 1058,
+          "y": 872,
+          "w": 908,
+          "h": 664,
+          "radius": 0
         }
       ]
     }
