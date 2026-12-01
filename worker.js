@@ -163,7 +163,7 @@ const MAIN_REPLY_KEYBOARD = {
     keyboard: [
         [{ text: "🔗 Tạo Link Cài Đặt (All-in-One)" }, { text: "📦 Link Module Gốc" }],
         [{ text: "📊 Status" }, { text: "⚡ Ping Server" }],
-        [{ text: "🧾 Last Log" }, { text: "🏷️ Version Module" }]
+        [{ text: "🧾 Last Log" }, { text: `🏷️ Module v${MODULE_VERSION}` }]
     ],
     resize_keyboard: true,
     is_persistent: true,
@@ -863,7 +863,7 @@ export default {
                         const st = await loadMonitorState();
                         const helpNote = `\n\n📌 <b>Bàn phím nhanh đã mở bên dưới</b> — bấm 1 chạm để tạo link 1-lần hoặc quản trị server.`;
                         await sendTelegram(env, buildStatusMessage(st, serverUrl) + helpNote, MAIN_REPLY_KEYBOARD);
-                    } else if (text.startsWith("/version") || text === "🏷️ Version Module") {
+                    } else if (text.startsWith("/version") || text === "🏷️ Version Module" || text.startsWith("🏷️ Module v")) {
                         await sendModuleVersion(env);
                     } else if (text.startsWith("/last") || text === "🧾 Last Log") {
                         let resData = lastDebugInfo.lastResult;
