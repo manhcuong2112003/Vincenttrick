@@ -66,8 +66,8 @@ function main() {
   if (!cdSec || !Array.isArray(cdSec.items) || cdSec.items.length < 7) {
     throw new Error("Missing dynamic Countdown Captions section in overlay_items");
   }
-  if (fbBody.entries.camera_viewfinder_controls !== "true") {
-    throw new Error("Missing camera_viewfinder_controls flag for CameraTimer");
+  if (fbBody.entries.camera_viewfinder_controls === "true" || fbBody.entries.camera_viewfinder_shop_button_hidden === "true") {
+    throw new Error("camera_viewfinder_controls / shop_button_hidden hides FilterPickerView!");
   }
   const quotes = JSON.parse(fbBody.entries.quote_caption_options || "[]");
   if (quotes.length < 10) throw new Error("Too few quote_caption_options");
