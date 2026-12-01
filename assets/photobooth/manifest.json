@@ -1348,173 +1348,13 @@
     },
     "photobooth_atsh_quanghung": {
       "id": "photobooth_atsh_quanghung",
-      "title": "QUANG HÙNG MASTERD",
+      "title": "QUANG HÙNG MASTERD (4 DỌC)",
       "category": "4-cut",
       "shots": 4,
       "tone": "normal",
       "no_frame": false,
       "frame_file": "frames/photobooth_atsh_quanghung.png",
       "icon_file": "icons/icon_photobooth_atsh_quanghung.png",
-      "slots": [
-        {
-          "x": 634,
-          "y": 170,
-          "w": 780,
-          "h": 392,
-          "radius": 18
-        },
-        {
-          "x": 634,
-          "y": 598,
-          "w": 780,
-          "h": 392,
-          "radius": 18
-        },
-        {
-          "x": 634,
-          "y": 1026,
-          "w": 780,
-          "h": 392,
-          "radius": 18
-        },
-        {
-          "x": 634,
-          "y": 1454,
-          "w": 780,
-          "h": 392,
-          "radius": 18
-        }
-      ]
-    },
-    "photobooth_atsh_hieuthuhai": {
-      "id": "photobooth_atsh_hieuthuhai",
-      "title": "HIEUTHUHAI",
-      "category": "4-cut",
-      "shots": 4,
-      "tone": "normal",
-      "no_frame": false,
-      "frame_file": "frames/photobooth_atsh_hieuthuhai.png",
-      "icon_file": "icons/icon_photobooth_atsh_hieuthuhai.png",
-      "slots": [
-        {
-          "x": 634,
-          "y": 170,
-          "w": 780,
-          "h": 392,
-          "radius": 18
-        },
-        {
-          "x": 634,
-          "y": 598,
-          "w": 780,
-          "h": 392,
-          "radius": 18
-        },
-        {
-          "x": 634,
-          "y": 1026,
-          "w": 780,
-          "h": 392,
-          "radius": 18
-        },
-        {
-          "x": 634,
-          "y": 1454,
-          "w": 780,
-          "h": 392,
-          "radius": 18
-        }
-      ]
-    },
-    "photobooth_atsh_rhyder": {
-      "id": "photobooth_atsh_rhyder",
-      "title": "RHYDER",
-      "category": "4-cut",
-      "shots": 4,
-      "tone": "normal",
-      "no_frame": false,
-      "frame_file": "frames/photobooth_atsh_rhyder.png",
-      "icon_file": "icons/icon_photobooth_atsh_rhyder.png",
-      "slots": [
-        {
-          "x": 634,
-          "y": 170,
-          "w": 780,
-          "h": 392,
-          "radius": 18
-        },
-        {
-          "x": 634,
-          "y": 598,
-          "w": 780,
-          "h": 392,
-          "radius": 18
-        },
-        {
-          "x": 634,
-          "y": 1026,
-          "w": 780,
-          "h": 392,
-          "radius": 18
-        },
-        {
-          "x": 634,
-          "y": 1454,
-          "w": 780,
-          "h": 392,
-          "radius": 18
-        }
-      ]
-    },
-    "photobooth_atsh_duongdomic": {
-      "id": "photobooth_atsh_duongdomic",
-      "title": "DƯƠNG DOMIC",
-      "category": "4-cut",
-      "shots": 4,
-      "tone": "normal",
-      "no_frame": false,
-      "frame_file": "frames/photobooth_atsh_duongdomic.png",
-      "icon_file": "icons/icon_photobooth_atsh_duongdomic.png",
-      "slots": [
-        {
-          "x": 634,
-          "y": 170,
-          "w": 780,
-          "h": 392,
-          "radius": 18
-        },
-        {
-          "x": 634,
-          "y": 598,
-          "w": 780,
-          "h": 392,
-          "radius": 18
-        },
-        {
-          "x": 634,
-          "y": 1026,
-          "w": 780,
-          "h": 392,
-          "radius": 18
-        },
-        {
-          "x": 634,
-          "y": 1454,
-          "w": 780,
-          "h": 392,
-          "radius": 18
-        }
-      ]
-    },
-    "photobooth_atsh_isaac": {
-      "id": "photobooth_atsh_isaac",
-      "title": "ISAAC",
-      "category": "4-cut",
-      "shots": 4,
-      "tone": "normal",
-      "no_frame": false,
-      "frame_file": "frames/photobooth_atsh_isaac.png",
-      "icon_file": "icons/icon_photobooth_atsh_isaac.png",
       "slots": [
         {
           "x": 634,
@@ -1557,18 +1397,18 @@
       "icon_file": "icons/icon_photobooth_2cut_truoc_sau.png",
       "slots": [
         {
-          "x": 144,
-          "y": 140,
-          "w": 1760,
-          "h": 840,
-          "radius": 32
+          "x": 868,
+          "y": 8,
+          "w": 1172,
+          "h": 996,
+          "radius": 0
         },
         {
-          "x": 144,
-          "y": 1068,
-          "w": 1760,
-          "h": 840,
-          "radius": 32
+          "x": 868,
+          "y": 1036,
+          "w": 1172,
+          "h": 1004,
+          "radius": 0
         }
       ]
     },
@@ -1583,18 +1423,18 @@
       "icon_file": "icons/icon_photobooth_2cut_khen_che.png",
       "slots": [
         {
-          "x": 960,
-          "y": 140,
-          "w": 960,
-          "h": 850,
-          "radius": 28
+          "x": 1026,
+          "y": 0,
+          "w": 1022,
+          "h": 1016,
+          "radius": 0
         },
         {
-          "x": 960,
-          "y": 1058,
-          "w": 960,
-          "h": 850,
-          "radius": 28
+          "x": 1026,
+          "y": 1032,
+          "w": 1022,
+          "h": 1016,
+          "radius": 0
         }
       ]
     },
@@ -1633,6 +1473,46 @@
           "w": 1712,
           "h": 1600,
           "radius": 48
+        }
+      ]
+    },
+    "photobooth_atsh_quanghung_2x2": {
+      "id": "photobooth_atsh_quanghung_2x2",
+      "title": "QUANG HÙNG MASTERD (2x2)",
+      "category": "4-cut",
+      "shots": 4,
+      "tone": "normal",
+      "no_frame": false,
+      "frame_file": "frames/photobooth_atsh_quanghung_2x2.png",
+      "icon_file": "icons/icon_photobooth_atsh_quanghung_2x2.png",
+      "slots": [
+        {
+          "x": 84,
+          "y": 130,
+          "w": 910,
+          "h": 870,
+          "radius": 36
+        },
+        {
+          "x": 1054,
+          "y": 130,
+          "w": 910,
+          "h": 870,
+          "radius": 36
+        },
+        {
+          "x": 84,
+          "y": 1044,
+          "w": 910,
+          "h": 870,
+          "radius": 36
+        },
+        {
+          "x": 1054,
+          "y": 1044,
+          "w": 910,
+          "h": 870,
+          "radius": 36
         }
       ]
     }
