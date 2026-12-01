@@ -6,3 +6,10 @@ __pycache__/
 *.pyc
 .DS_Store
 exaample
+# Không bao giờ đẩy khóa SSH, chứng chỉ TLS, token hoặc thư mục triển khai VPS lên GitHub
+vps-deploy/
+*.key
+*.pem
+*.crt
+.env
+photobooth_v2_review/

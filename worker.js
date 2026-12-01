@@ -21,7 +21,7 @@ let monitorState = {
 };
 
 const MONITOR_CACHE_URL = "https://monitor.cache.local/v1/photobooth-state";
-const DEFAULT_PHOTOBOOTH_SERVER_URL = "https://locket-photobooth-server.onrender.com";
+const DEFAULT_PHOTOBOOTH_SERVER_URL = "https://vincent-dns.duckdns.org:9999";
 
 async function syncDebugToRender(env, payload) {
     const pbServerUrl = getPhotoboothServerUrl(env);
