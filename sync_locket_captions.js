@@ -83,13 +83,16 @@ function main() {
     }
   }
 
-  // 5. Kiểm tra đồng bộ cache-buster ?v= trong locket.module & combo.module
+  // 5. Kiểm tra đồng bộ cache-buster ?v= trong locket.module, combo.module & MODULE_VERSION trong worker.js
   const locketMod = fs.readFileSync(locketModPath, "utf8");
   const comboMod = fs.readFileSync(comboModPath, "utf8");
+  const workerJs = fs.readFileSync(path.join(ROOT, "worker.js"), "utf8");
   const vL = [...locketMod.matchAll(/\?v=([0-9a-z]+)/g)].map(m => m[1]);
   const vC = [...comboMod.matchAll(/\?v=([0-9a-z]+)/g)].map(m => m[1]);
-  if (new Set([...vL, ...vC]).size !== 1) {
-    throw new Error(`Cache-buster mismatch: locket=${vL.join(",")} combo=${vC.join(",")}`);
+  const wMatch = workerJs.match(/const\s+MODULE_VERSION\s*=\s*"([0-9a-z]+)"/);
+  const vW = wMatch ? wMatch[1] : null;
+  if (new Set([...vL, ...vC, vW]).size !== 1 || !vW) {
+    throw new Error(`Version mismatch: locket=${vL.join(",")} combo=${vC.join(",")} worker=${vW}`);
   }
 
   console.log("SYNC_AND_4_PILLAR_PASS:", {

@@ -23,6 +23,11 @@ let monitorState = {
 const MONITOR_CACHE_URL = "https://monitor.cache.local/v1/photobooth-state";
 const DEFAULT_PHOTOBOOTH_SERVER_URL = "https://vincent-dns.duckdns.org:9999";
 
+// Phiên bản Module đồng bộ cứng mỗi lần update locket.module / combo.module (kiểm tra bởi sync_locket_captions.js)
+const MODULE_VERSION = "20261201g";
+const MODULE_UPDATED_AT = "01/12/2026";
+const MODULE_CHANGELOG = "Thêm 2 khung NEGAV (4 Dọc & 2×2), nâng tổng lên 75 khung Photobooth + chuyển backend lên VPS 24/7.";
+
 async function syncDebugToRender(env, payload) {
     const pbServerUrl = getPhotoboothServerUrl(env);
     if (!pbServerUrl) return;
@@ -157,12 +162,28 @@ async function createOneTimeToken(env, scope) {
 const MAIN_REPLY_KEYBOARD = {
     keyboard: [
         [{ text: "🔗 Tạo Link Cài Đặt (All-in-One)" }, { text: "📦 Link Module Gốc" }],
-        [{ text: "📊 Status" }, { text: "⚡ Ping Server" }, { text: "🧾 Last Log" }]
+        [{ text: "📊 Status" }, { text: "⚡ Ping Server" }],
+        [{ text: "🧾 Last Log" }, { text: "🏷️ Version Module" }]
     ],
     resize_keyboard: true,
     is_persistent: true,
     input_field_placeholder: "Chọn nút bên dưới hoặc gõ lệnh..."
 };
+
+async function sendModuleVersion(env) {
+    await sendTelegram(
+        env,
+        [
+            `🏷️ <b>PHIÊN BẢN MODULE HIỆN TẠI</b>`,
+            `• Phiên bản: <code>v${MODULE_VERSION}</code>`,
+            `• Ngày cập nhật: <code>${MODULE_UPDATED_AT}</code>`,
+            `• Nội dung mới: ${MODULE_CHANGELOG}`,
+            ``,
+            `💡 Mở <b>Shadowrocket ➔ Module ➔ Cập nhật (Update)</b> rồi vuốt tắt Locket mở lại 2 lần để nhận bản mới nhất.`
+        ].join("\n"),
+        MAIN_REPLY_KEYBOARD
+    );
+}
 
 async function sendOneTimeLink(env, pagesBase) {
     const tok = await createOneTimeToken(env, "sdrk");
@@ -842,6 +863,8 @@ export default {
                         const st = await loadMonitorState();
                         const helpNote = `\n\n📌 <b>Bàn phím nhanh đã mở bên dưới</b> — bấm 1 chạm để tạo link 1-lần hoặc quản trị server.`;
                         await sendTelegram(env, buildStatusMessage(st, serverUrl) + helpNote, MAIN_REPLY_KEYBOARD);
+                    } else if (text.startsWith("/version") || text === "🏷️ Version Module") {
+                        await sendModuleVersion(env);
                     } else if (text.startsWith("/last") || text === "🧾 Last Log") {
                         let resData = lastDebugInfo.lastResult;
                         if (!resData) {
