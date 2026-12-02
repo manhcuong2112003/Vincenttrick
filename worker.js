@@ -24,9 +24,9 @@ const MONITOR_CACHE_URL = "https://monitor.cache.local/v1/photobooth-state";
 const DEFAULT_PHOTOBOOTH_SERVER_URL = "https://vincent-dns.duckdns.org:9999";
 
 // Phiên bản Module đồng bộ cứng mỗi lần update locket.module / combo.module (kiểm tra bởi sync_locket_captions.js)
-const MODULE_VERSION = "20261202b";
+const MODULE_VERSION = "20261202c";
 const MODULE_UPDATED_AT = "02/12/2026";
-const MODULE_CHANGELOG = "Nâng cấp ghép Idol & Tokuda trên VPS giữ 100% mặt thật & dáng ngồi (<0.5s); đổi icon 4 áo khoác Tài xế công nghệ & chỉ ghép áo (không mũ).";
+const MODULE_CHANGELOG = "Nâng cấp Ghép Selfie Idol/Tokuda công nghệ Hybrid 2 bước (VPS định vị mặt + FLUX hòa sáng tự nhiên, hết dán sticker 2D) & chuẩn hóa Prompt riêng 4 hãng áo Tài xế công nghệ khớp mẫu.";
 
 async function syncDebugToRender(env, payload) {
     const pbServerUrl = getPhotoboothServerUrl(env);
@@ -494,13 +494,36 @@ const FILTER_PROMPTS = {
     ai_driver_shopeefood: "Show the person in the photo with the exact same face, pose and background, wearing a realistic bright orange-red food delivery zip-up motorbike windbreaker jacket with white sporty stripes on the sleeves and a matching bright orange-red open-face motorbike helmet on their head"
 };
 
-const JACKET_ONLY_PROMPT = "Edit image 0: Keep the person in image 0 with the exact same face, hair, head, sitting pose, hands, and background. Do NOT add any helmet, hat, or headwear. Only replace their shirt or top clothing with the exact zip-up windbreaker jacket shown in image 1, fitting naturally on their shoulders and torso with realistic fabric folds and matching the exact lighting of image 0.";
+const HYBRID_SELFIE_HARMONIZE_PROMPT = "Edit image 0: Seamlessly blend the two people in image 0 into one real candid smartphone selfie taken together in the same room. Remove any cutout edges and naturally harmonize the lighting, shadows, skin tone, and shoulder contact between the left person and the right person. Keep the left person's exact face, pose, clothes, and background unchanged. Keep the right person's exact face from image 1.";
+
+const AI_SELFIE_REFS = {
+    ai_selfie_chutich: "https://vincenttrick.pages.dev/assets/ai_refs/ai_selfie_chutich.jpg",
+    ai_selfie_quanghung: "https://vincenttrick.pages.dev/assets/ai_refs/ai_selfie_quanghung.jpg",
+    ai_selfie_hieuthuhai: "https://vincenttrick.pages.dev/assets/ai_refs/ai_selfie_hieuthuhai.jpg",
+    ai_selfie_rhyder: "https://vincenttrick.pages.dev/assets/ai_refs/ai_selfie_rhyder.jpg",
+    ai_selfie_duongdomic: "https://vincenttrick.pages.dev/assets/ai_refs/ai_selfie_duongdomic.jpg",
+    ai_selfie_isaac: "https://vincenttrick.pages.dev/assets/ai_refs/ai_selfie_isaac.jpg",
+    ai_selfie_quanap: "https://vincenttrick.pages.dev/assets/ai_refs/ai_selfie_quanap.jpg",
+    ai_selfie_negav: "https://vincenttrick.pages.dev/assets/ai_refs/ai_selfie_negav.jpg"
+};
 
 const REFERENCE_IMAGE_FILTERS = {
-    ai_driver_grab: { refUrl: "https://vincenttrick.pages.dev/assets/ai_refs/jacket_grab.jpg", prompt: JACKET_ONLY_PROMPT },
-    ai_driver_be: { refUrl: "https://vincenttrick.pages.dev/assets/ai_refs/jacket_be.jpg", prompt: JACKET_ONLY_PROMPT },
-    ai_driver_xanhsm: { refUrl: "https://vincenttrick.pages.dev/assets/ai_refs/jacket_xanhsm.jpg", prompt: JACKET_ONLY_PROMPT },
-    ai_driver_shopeefood: { refUrl: "https://vincenttrick.pages.dev/assets/ai_refs/jacket_shopeefood.jpg", prompt: JACKET_ONLY_PROMPT }
+    ai_driver_grab: {
+        refUrl: "https://vincenttrick.pages.dev/assets/ai_refs/jacket_grab.jpg",
+        prompt: "Show the person in image 0 with the exact same face, hair, head, pose, and background, wearing the exact bright green and black zip-up windbreaker jacket from image 1 with a crisp white horizontal stripe across the front, black shoulder panels, and front zipper, matching image 0 lighting. Do NOT add any helmet or hat."
+    },
+    ai_driver_be: {
+        refUrl: "https://vincenttrick.pages.dev/assets/ai_refs/jacket_be.jpg",
+        prompt: "Edit image 0: Keep the person in image 0 with the exact same face, hair, head, pose, hands, and background. Do NOT add any helmet, cap, or headwear. Only replace their shirt or top clothing with the exact two-tone golden yellow and dark navy blue zip-up windbreaker jacket from image 1: bright golden yellow upper chest and sleeves, dark navy blue lower torso and standing collar, small yellow-and-black 'be' logo badge on the left chest, fitting naturally with realistic folds and matching image 0 lighting."
+    },
+    ai_driver_xanhsm: {
+        refUrl: "https://vincenttrick.pages.dev/assets/ai_refs/jacket_xanhsm.jpg",
+        prompt: "Edit image 0: Keep the person in image 0 with the exact same face, hair, head, pose, hands, and background. Do NOT add any helmet, cap, or headwear. Only replace their shirt or top clothing with the exact cyan turquoise zip-up windbreaker jacket from image 1: bright cyan turquoise body and sleeves, dark navy-teal standing collar and cuffs, white 'Xanh SM' logo on the left chest, and front zipper, fitting naturally with realistic folds and matching image 0 lighting."
+    },
+    ai_driver_shopeefood: {
+        refUrl: "https://vincenttrick.pages.dev/assets/ai_refs/jacket_shopeefood.jpg",
+        prompt: "Edit image 0: Keep the person in image 0 with the exact same face, hair, head, pose, and background. Do NOT add any helmet or hat. Only replace their top clothing with the exact bright orange-red zip-up sporty windbreaker jacket from image 1 with white collar and cuff trim and black front zipper, matching image 0 lighting."
+    }
 };
 
 function extractSafeRequestSchema(obj, prefix = "", depth = 0) {
@@ -556,6 +579,7 @@ function findImageUrl(obj) {
         if (obj.imageUrl && typeof obj.imageUrl === "string") return findImageUrl(obj.imageUrl);
         if (obj.url && typeof obj.url === "string") return findImageUrl(obj.url);
         for (const key of Object.keys(obj)) {
+            if (key === "referenceImageUrl" || key === "referenceImageBase64") continue;
             const found = findImageUrl(obj[key]);
             if (found) return found;
         }
@@ -1125,7 +1149,8 @@ export default {
                         });
                     }
 
-                    // Chuyển tiếp riêng Ghép Selfie Idol / Tokuda sang VPS để giữ 100% mặt thật & dáng ngồi
+                    // Hybrid 2-step Ghép Selfie Idol / Tokuda:
+                    // Bước 1: VPS định vị mặt & dáng 100% chính xác -> Bước 2: FLUX.2 Klein 4B hòa sáng, xóa viền cắt ghép, giữ 99% mặt thật
                     if (filterId.startsWith("ai_selfie_") && pbServerUrl) {
                         const sbHeaders = { "Content-Type": "application/json" };
                         if (env?.PHOTOBOOTH_SECRET) {
@@ -1149,31 +1174,42 @@ export default {
                         if (!sbJson?.outputUrl) {
                             throw new Error("Selfie Blend Server did not return outputUrl");
                         }
-                        const finalPayload = {
-                            result: {
+
+                        // Chuyển tiếp sang Bước 2 (FLUX.2 Klein 4B) nếu có AI binding, ngược lại trả ảnh VPS
+                        const selfieRefUrl = AI_SELFIE_REFS[filterId] || AI_SELFIE_REFS[filterId.toLowerCase()];
+                        if (env?.AI && typeof env.AI.run === "function" && selfieRefUrl) {
+                            foundImageUrl = sbJson.outputUrl;
+                            imageBase64 = null;
+                            referenceImageUrl = selfieRefUrl;
+                            referenceImageBase64 = null;
+                            promptText = HYBRID_SELFIE_HARMONIZE_PROMPT;
+                        } else {
+                            const finalPayload = {
+                                result: {
+                                    status: 200,
+                                    data: { outputUrl: sbJson.outputUrl },
+                                    outputUrl: sbJson.outputUrl,
+                                    errors: []
+                                }
+                            };
+                            lastDebugInfo.lastResult = {
+                                status: "ok",
+                                mode: "vps-selfie-blend",
+                                filterId,
+                                renderMs: sbJson.renderMs,
+                                totalMs: Date.now() - startTime,
+                                outputBytes: sbJson.outputBytes,
+                                outputUrl: sbJson.outputUrl
+                            };
+                            ctx.waitUntil(syncDebugToRender(env, lastDebugInfo));
+                            return new Response(JSON.stringify(finalPayload), {
                                 status: 200,
-                                data: { outputUrl: sbJson.outputUrl },
-                                outputUrl: sbJson.outputUrl,
-                                errors: []
-                            }
-                        };
-                        lastDebugInfo.lastResult = {
-                            status: "ok",
-                            mode: "vps-selfie-blend",
-                            filterId,
-                            renderMs: sbJson.renderMs,
-                            totalMs: Date.now() - startTime,
-                            outputBytes: sbJson.outputBytes,
-                            outputUrl: sbJson.outputUrl
-                        };
-                        ctx.waitUntil(syncDebugToRender(env, lastDebugInfo));
-                        return new Response(JSON.stringify(finalPayload), {
-                            status: 200,
-                            headers: {
-                                "Content-Type": "application/json; charset=utf-8",
-                                "Access-Control-Allow-Origin": "*"
-                            }
-                        });
+                                headers: {
+                                    "Content-Type": "application/json; charset=utf-8",
+                                    "Access-Control-Allow-Origin": "*"
+                                }
+                            });
+                        }
                     }
 
                     // Chuyển tiếp riêng Depth Text (chữ sau chủ thể) sang Server Python
@@ -1230,9 +1266,11 @@ export default {
                         });
                     }
 
-                    // Ưu tiên tuyệt đối Multi-Image Reference Filters (Ghép Selfie cùng Idol/Nhân vật 0đ)
+                    // Ưu tiên tuyệt đối Multi-Image Reference Filters (giữ nguyên promptText nếu Hybrid Selfie đã thiết lập)
                     const refCfg = REFERENCE_IMAGE_FILTERS[filterId] || REFERENCE_IMAGE_FILTERS[filterId.toLowerCase()];
-                    if (refCfg) {
+                    if (promptText) {
+                        // Đã thiết lập sẵn từ Hybrid 2-step (VPS + FLUX)
+                    } else if (refCfg) {
                         if (!referenceImageUrl && !referenceImageBase64) referenceImageUrl = refCfg.refUrl;
                         promptText = refCfg.prompt;
                     } else if (FILTER_PROMPTS[filterId]) {
@@ -1406,9 +1444,20 @@ export default {
                     finalPhotoBytes = await runFluxWithPrompt(promptText);
                 } catch (firstAiErr) {
                     console.warn(`First AI run failed for ${filterId} (${firstAiErr.message}), retrying with safe prompt...`);
-                    finalPhotoBytes = await runFluxWithPrompt(
-                        "Show the person in the photo with the exact same pose and background, with a vibrant festive aesthetic camera filter"
-                    );
+                    const safeFallbackPrompt = filterId.startsWith("ai_selfie_")
+                        ? "Edit image 0: Naturally harmonize the lighting, shadows, skin tones, and camera grain between both people in image 0 so they look photographed together in the same room."
+                        : (refPhotoBytes
+                            ? "Show the person in image 0 with the exact same face, hair, pose, and background, wearing the jacket from image 1"
+                            : "Show the person in the photo with the exact same pose and background, with a vibrant festive aesthetic camera filter");
+                    try {
+                        finalPhotoBytes = await runFluxWithPrompt(safeFallbackPrompt);
+                    } catch (secondAiErr) {
+                        if (filterId.startsWith("ai_selfie_") && rawPhotoBytes) {
+                            finalPhotoBytes = rawPhotoBytes;
+                        } else {
+                            throw secondAiErr;
+                        }
+                    }
                 }
                 aiMs = Date.now() - aiStartedAt;
 
