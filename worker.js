@@ -494,7 +494,7 @@ const FILTER_PROMPTS = {
     ai_driver_shopeefood: "Show the person in the photo with the exact same face, pose and background, wearing a realistic bright orange-red food delivery zip-up motorbike windbreaker jacket with white sporty stripes on the sleeves and a matching bright orange-red open-face motorbike helmet on their head"
 };
 
-const HYBRID_SELFIE_HARMONIZE_PROMPT = "Edit image 0: Seamlessly blend the two people in image 0 into one real candid smartphone selfie taken together in the same room. Remove any cutout edges and naturally harmonize the lighting, shadows, skin tone, and shoulder contact between the left person and the right person. Keep the left person's exact face, pose, clothes, and background unchanged. Keep the right person's exact face from image 1.";
+const PURE_SELFIE_ANCHOR_PROMPT = "Edit image 0: Keep the person in image 0 on the left with their exact same face, expression, hair, pose, outfit, and background unchanged. Place the person from image 1 right beside them on the right side leaning in close shoulder-to-shoulder looking naturally toward the camera for a genuine candid two-person smartphone selfie, matching the exact lighting, shadows, color tone, and camera grain of image 0. Keep the right person's exact face and identity from image 1.";
 
 const AI_SELFIE_REFS = {
     ai_selfie_chutich: "https://vincenttrick.pages.dev/assets/ai_refs/ai_selfie_chutich.jpg",
@@ -1149,67 +1149,12 @@ export default {
                         });
                     }
 
-                    // Hybrid 2-step Ghép Selfie Idol / Tokuda:
-                    // Bước 1: VPS định vị mặt & dáng 100% chính xác -> Bước 2: FLUX.2 Klein 4B hòa sáng, xóa viền cắt ghép, giữ 99% mặt thật
-                    if (filterId.startsWith("ai_selfie_") && pbServerUrl) {
-                        const sbHeaders = { "Content-Type": "application/json" };
-                        if (env?.PHOTOBOOTH_SECRET) {
-                            sbHeaders["X-API-Secret"] = env.PHOTOBOOTH_SECRET;
-                        }
-                        const sbResp = await fetch(`${pbServerUrl}/selfie-blend`, {
-                            method: "POST",
-                            headers: sbHeaders,
-                            body: JSON.stringify({
-                                filterId,
-                                imageUrl: foundImageUrl,
-                                imageBase64,
-                                authorization: request.headers.get("authorization") || "",
-                                returnPreviewBase64: true
-                            })
-                        });
-                        if (!sbResp.ok) {
-                            const errTxt = await sbResp.text();
-                            throw new Error(`Selfie Blend Server HTTP ${sbResp.status}: ${errTxt.slice(0, 160)}`);
-                        }
-                        const sbJson = await sbResp.json();
-                        if (!sbJson?.outputUrl) {
-                            throw new Error("Selfie Blend Server did not return outputUrl");
-                        }
-
-                        // Chuyển tiếp sang Bước 2 (FLUX.2 Klein 4B) với ảnh 512px previewBase64 trực tiếp từ VPS
+                    // Pure FLUX Anchored cho toàn bộ Ghép Selfie Idol / Tokuda (góc nhìn thẳng tự nhiên, không cảm giác dán sticker)
+                    if (filterId.startsWith("ai_selfie_")) {
                         const selfieRefUrl = AI_SELFIE_REFS[filterId] || AI_SELFIE_REFS[filterId.toLowerCase()];
-                        if (env?.AI && typeof env.AI.run === "function" && selfieRefUrl && sbJson.previewBase64) {
-                            foundImageUrl = "";
-                            imageBase64 = sbJson.previewBase64;
-                            referenceImageUrl = selfieRefUrl;
-                            referenceImageBase64 = "";
-                            promptText = HYBRID_SELFIE_HARMONIZE_PROMPT;
-                        } else {
-                            const finalPayload = {
-                                result: {
-                                    status: 200,
-                                    data: { outputUrl: sbJson.outputUrl },
-                                    outputUrl: sbJson.outputUrl,
-                                    errors: []
-                                }
-                            };
-                            lastDebugInfo.lastResult = {
-                                status: "ok",
-                                mode: "vps-selfie-blend",
-                                filterId,
-                                renderMs: sbJson.renderMs,
-                                totalMs: Date.now() - startTime,
-                                outputBytes: sbJson.outputBytes,
-                                outputUrl: sbJson.outputUrl
-                            };
-                            ctx.waitUntil(syncDebugToRender(env, lastDebugInfo));
-                            return new Response(JSON.stringify(finalPayload), {
-                                status: 200,
-                                headers: {
-                                    "Content-Type": "application/json; charset=utf-8",
-                                    "Access-Control-Allow-Origin": "*"
-                                }
-                            });
+                        if (selfieRefUrl) {
+                            if (!referenceImageUrl && !referenceImageBase64) referenceImageUrl = selfieRefUrl;
+                            promptText = PURE_SELFIE_ANCHOR_PROMPT;
                         }
                     }
 
@@ -1446,19 +1391,11 @@ export default {
                 } catch (firstAiErr) {
                     console.warn(`First AI run failed for ${filterId} (${firstAiErr.message}), retrying with safe prompt...`);
                     const safeFallbackPrompt = filterId.startsWith("ai_selfie_")
-                        ? "Edit image 0: Naturally harmonize the lighting, shadows, skin tones, and camera grain between both people in image 0 so they look photographed together in the same room."
+                        ? "Edit image 0: Keep the person in image 0 unchanged on the left. Add the person from image 1 smiling naturally beside them on the right in a candid two-person selfie matching the lighting of image 0."
                         : (refPhotoBytes
                             ? "Show the person in image 0 with the exact same face, hair, pose, and background, wearing the jacket from image 1"
                             : "Show the person in the photo with the exact same pose and background, with a vibrant festive aesthetic camera filter");
-                    try {
-                        finalPhotoBytes = await runFluxWithPrompt(safeFallbackPrompt, !filterId.startsWith("ai_selfie_"));
-                    } catch (secondAiErr) {
-                        if (filterId.startsWith("ai_selfie_") && rawPhotoBytes) {
-                            finalPhotoBytes = rawPhotoBytes;
-                        } else {
-                            throw secondAiErr;
-                        }
-                    }
+                    finalPhotoBytes = await runFluxWithPrompt(safeFallbackPrompt, true);
                 }
                 aiMs = Date.now() - aiStartedAt;
 
