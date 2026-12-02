@@ -494,7 +494,7 @@ const FILTER_PROMPTS = {
     ai_driver_shopeefood: "Show the person in the photo with the exact same face, pose and background, wearing a realistic bright orange-red food delivery zip-up motorbike windbreaker jacket with white sporty stripes on the sleeves and a matching bright orange-red open-face motorbike helmet on their head"
 };
 
-const PURE_SELFIE_ANCHOR_PROMPT = "Edit image 0: Keep the person in image 0 on the left with their exact same face, expression, hair, pose, outfit, and background unchanged. Place the person from image 1 right beside them on the right side leaning in close shoulder-to-shoulder looking naturally toward the camera for a genuine candid two-person smartphone selfie, matching the exact lighting, shadows, color tone, and camera grain of image 0. Keep the right person's exact face and identity from image 1.";
+const PURE_SELFIE_ANCHOR_PROMPT = "Edit image 0: Keep the person in image 0 on the left with their exact same face, expression, hair, pose, outfit, and background unchanged. Place the person from image 1 right beside them on the right side wearing a simple casual black t-shirt, matching the exact same head size and eye level as the person in image 0, leaning in close shoulder-to-shoulder smiling naturally at the camera for a candid two-person smartphone selfie matching the exact lighting, shadows, and camera grain of image 0.";
 
 const AI_SELFIE_REFS = {
     ai_selfie_chutich: "https://vincenttrick.pages.dev/assets/ai_refs/ai_selfie_chutich.jpg",
