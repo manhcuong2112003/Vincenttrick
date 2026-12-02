@@ -24,9 +24,9 @@ const MONITOR_CACHE_URL = "https://monitor.cache.local/v1/photobooth-state";
 const DEFAULT_PHOTOBOOTH_SERVER_URL = "https://vincent-dns.duckdns.org:9999";
 
 // Phiên bản Module đồng bộ cứng mỗi lần update locket.module / combo.module (kiểm tra bởi sync_locket_captions.js)
-const MODULE_VERSION = "20261201g";
-const MODULE_UPDATED_AT = "01/12/2026";
-const MODULE_CHANGELOG = "Thêm 2 khung NEGAV (4 Dọc & 2×2), nâng tổng lên 75 khung Photobooth + chuyển backend lên VPS 24/7.";
+const MODULE_VERSION = "20261202a";
+const MODULE_UPDATED_AT = "02/12/2026";
+const MODULE_CHANGELOG = "Thêm 4 Filter AI Tài Xế Công Nghệ (0đ), 8 Filter AI Ghép Selfie Idol (0đ), mở lại Rep bằng ảnh, sửa Caption Đếm Ngược & thêm /vertex-ai.";
 
 async function syncDebugToRender(env, payload) {
     const pbServerUrl = getPhotoboothServerUrl(env);
@@ -481,7 +481,33 @@ const FILTER_PROMPTS = {
     stk_christmas_bell: "Show the person in the photo with the exact same pose and background, wearing a festive Christmas Santa hat with golden jingle bells and warm holiday lights",
     stk_tet_mai: "Show the person in the photo with the exact same pose and background, surrounded by blooming yellow Lunar New Year apricot blossoms and festive red lucky envelopes",
     stk_halloween_pumpkin: "Show the person in the photo with the exact same pose and background, with glowing jack-o-lantern Halloween pumpkins and spooky purple candlelight around them",
-    stk_midautumn_rabbit: "Show the person in the photo with the exact same pose and background, with glowing colorful Mid-Autumn lanterns and a cute white jade rabbit on their shoulder"
+    stk_midautumn_rabbit: "Show the person in the photo with the exact same pose and background, with glowing colorful Mid-Autumn lanterns and a cute white jade rabbit on their shoulder",
+
+    // Weather AI (tinh chỉnh tự nhiên, không bị lố)
+    ai_blizzard_snow: "Show the person in the photo with the exact same face, pose and background, with gentle realistic winter snowflakes softly falling through the air and cool crisp winter lighting",
+    ai_scorching_sun: "Show the person in the photo with the exact same face, pose and background, bathed in warm natural golden afternoon sunlight with soft summer lens flare",
+
+    // Bộ 4 Tài Xế Công Nghệ (0đ trên FLUX.2 Klein 4B — đã tinh chỉnh né từ khóa bị chặn)
+    ai_driver_grab: "Show the person in the photo with the exact same face, pose and background, wearing a realistic vibrant green and black zip-up motorbike courier windbreaker jacket with white stripes on the sleeves and a matching vibrant green open-face motorbike helmet on their head",
+    ai_driver_be: "Show the person in the photo with the exact same face, pose and background, wearing a realistic bright yellow and dark navy blue zip-up motorbike driver windbreaker jacket with 'be' logo on the chest and a bright yellow open-face motorbike helmet on their head",
+    ai_driver_xanhsm: "Show the person in the photo with the exact same face, pose and background, wearing a realistic cyan turquoise zip-up motorbike driver windbreaker jacket with white 'Xanh SM' text on the chest and a cyan turquoise open-face motorbike helmet on their head",
+    ai_driver_shopeefood: "Show the person in the photo with the exact same face, pose and background, wearing a realistic bright orange-red food delivery zip-up motorbike windbreaker jacket with white sporty stripes on the sleeves and a matching bright orange-red open-face motorbike helmet on their head"
+};
+
+const MULTI_SELFIE_PROMPT = "A realistic close-up candid smartphone selfie of the person from image 0 on the left and the smiling person from image 1 on the right standing close shoulder-to-shoulder together looking at the camera, keeping the exact same room background and natural lighting from image 0. Preserve both people's exact faces from image 0 and image 1.";
+
+const REFERENCE_IMAGE_FILTERS = {
+    ai_selfie_chutich: {
+        refUrl: "https://vincenttrick.pages.dev/assets/ai_refs/ai_selfie_chutich.jpg",
+        prompt: "A realistic close-up candid smartphone selfie of the person from image 0 on the left and the smiling elderly man in a black polo shirt from image 1 on the right standing close shoulder-to-shoulder together looking at the camera, keeping the exact same room background and natural lighting from image 0. Preserve both people's exact faces from image 0 and image 1."
+    },
+    ai_selfie_quanghung: { refUrl: "https://vincenttrick.pages.dev/assets/ai_refs/ai_selfie_quanghung.jpg", prompt: MULTI_SELFIE_PROMPT },
+    ai_selfie_negav: { refUrl: "https://vincenttrick.pages.dev/assets/ai_refs/ai_selfie_negav.jpg", prompt: MULTI_SELFIE_PROMPT },
+    ai_selfie_hieuthuhai: { refUrl: "https://vincenttrick.pages.dev/assets/ai_refs/ai_selfie_hieuthuhai.jpg", prompt: MULTI_SELFIE_PROMPT },
+    ai_selfie_rhyder: { refUrl: "https://vincenttrick.pages.dev/assets/ai_refs/ai_selfie_rhyder.jpg", prompt: MULTI_SELFIE_PROMPT },
+    ai_selfie_duongdomic: { refUrl: "https://vincenttrick.pages.dev/assets/ai_refs/ai_selfie_duongdomic.jpg", prompt: MULTI_SELFIE_PROMPT },
+    ai_selfie_quanap: { refUrl: "https://vincenttrick.pages.dev/assets/ai_refs/ai_selfie_quanap.jpg", prompt: MULTI_SELFIE_PROMPT },
+    ai_selfie_isaac: { refUrl: "https://vincenttrick.pages.dev/assets/ai_refs/ai_selfie_isaac.jpg", prompt: MULTI_SELFIE_PROMPT }
 };
 
 function extractSafeRequestSchema(obj, prefix = "", depth = 0) {
@@ -932,6 +958,76 @@ export default {
             });
         }
 
+        // 2.9 Endpoint /vertex-ai (Vision AI 0đ cho Lời bài hát Quote & Tin nóng LNN Breaking News)
+        if (url.pathname.startsWith("/vertex-ai") && request.method === "POST") {
+            const FALLBACK_LNN = [
+                "BREAKING NEWS: Phát hiện nhan sắc vượt mức cho phép ngay lúc này!",
+                "BREAKING NEWS: Nhân vật chính vừa xuất hiện khiến cả hội bạn phải chú ý!",
+                "BREAKING NEWS: Khoảnh khắc đáng nhớ nhất trong ngày vừa được ghi lại!",
+                "BREAKING NEWS: Bắt gặp một vibe cực đỉnh không thể rời mắt!"
+            ];
+            const FALLBACK_QUOTES = JSON.stringify({
+                quotes: [
+                    { category: "pop_music", text: "Đừng làm trái tim anh đau", author: "Sơn Tùng M-TP" },
+                    { category: "greek_philosophy", text: "Hãy sống trọn vẹn từng khoảnh khắc.", author: "Marcus Aurelius" },
+                    { category: "modern_figures", text: "Cứ đi rồi sẽ đến.", author: "Đen Vâu" },
+                    { category: "film_tv", text: "Khoảnh khắc đẹp nhất là ngay lúc này.", author: "Cinema" },
+                    { category: "athlete", text: "Không gì là không thể.", author: "CR7" }
+                ]
+            });
+            try {
+                const reqJson = await request.json().catch(() => ({}));
+                const parts = reqJson?.contents?.[0]?.parts || [];
+                const promptPart = parts.map(p => p?.text || "").join(" ");
+                const imgPart = parts.find(p => p?.inlineData?.data || p?.inline_data?.data);
+                const isBreakingNews = /breaking news|headline/i.test(promptPart);
+                let replyText = isBreakingNews
+                    ? FALLBACK_LNN[Math.floor(Math.random() * FALLBACK_LNN.length)]
+                    : FALLBACK_QUOTES;
+
+                if (env?.AI && typeof env.AI.run === "function") {
+                    try {
+                        const sysPrompt = isBreakingNews
+                            ? "Write ONE short cheeky Vietnamese breaking news headline describing this photo. Start strictly with 'BREAKING NEWS: '. Return only the headline."
+                            : "Return valid JSON with key 'quotes' containing 5 short famous quotes/lyrics matching this photo, each with keys 'category','text','author'.";
+                        const aiInput = {
+                            messages: [{ role: "user", content: sysPrompt }],
+                            max_tokens: 220
+                        };
+                        if (imgPart) {
+                            const b64 = imgPart.inlineData?.data || imgPart.inline_data?.data;
+                            const mime = imgPart.inlineData?.mimeType || imgPart.inline_data?.mime_type || "image/jpeg";
+                            aiInput.messages = [{
+                                role: "user",
+                                content: [
+                                    { type: "text", text: sysPrompt },
+                                    { type: "image_url", image_url: { url: `data:${mime};base64,${b64}` } }
+                                ]
+                            }];
+                        }
+                        const aiRes = await env.AI.run("@cf/meta/llama-3.2-11b-vision-instruct", aiInput);
+                        const txt = (aiRes?.response || aiRes?.choices?.[0]?.message?.content || "").trim();
+                        if (txt.length > 5) replyText = txt;
+                    } catch (aiErr) {
+                        console.warn("Vertex-AI Vision fallback:", aiErr.message);
+                    }
+                }
+                return new Response(JSON.stringify({
+                    candidates: [{
+                        content: { role: "model", parts: [{ text: replyText }] },
+                        finishReason: "STOP"
+                    }]
+                }), {
+                    status: 200,
+                    headers: { "Content-Type": "application/json; charset=utf-8", "Access-Control-Allow-Origin": "*" }
+                });
+            } catch (e) {
+                return new Response(JSON.stringify({
+                    candidates: [{ content: { role: "model", parts: [{ text: FALLBACK_LNN[0] }] }, finishReason: "STOP" }]
+                }), { status: 200, headers: { "Content-Type": "application/json; charset=utf-8" } });
+            }
+        }
+
         // 3. Endpoint xử lý Filter ảnh: /generateFilteredImage
         if (url.pathname.endsWith("/generateFilteredImage") || url.pathname.includes("generateFilteredImage")) {
             const authHeader = (request.headers.get("authorization") || "").trim();
@@ -1090,8 +1186,12 @@ export default {
                         });
                     }
 
-                    // Ưu tiên tuyệt đối Prompt đã tinh chỉnh riêng cho FLUX.2 Klein 4B để toàn bộ kho filter (Elf, Santa, Giraffe...) hoạt động 100%
-                    if (FILTER_PROMPTS[filterId]) {
+                    // Ưu tiên tuyệt đối Multi-Image Reference Filters (Ghép Selfie cùng Idol/Nhân vật 0đ)
+                    const refCfg = REFERENCE_IMAGE_FILTERS[filterId] || REFERENCE_IMAGE_FILTERS[filterId.toLowerCase()];
+                    if (refCfg) {
+                        if (!referenceImageUrl && !referenceImageBase64) referenceImageUrl = refCfg.refUrl;
+                        promptText = refCfg.prompt;
+                    } else if (FILTER_PROMPTS[filterId]) {
                         promptText = FILTER_PROMPTS[filterId];
                     } else if (FILTER_PROMPTS[filterId.toLowerCase()]) {
                         promptText = FILTER_PROMPTS[filterId.toLowerCase()];

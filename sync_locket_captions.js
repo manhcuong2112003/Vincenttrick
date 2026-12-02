@@ -47,6 +47,12 @@ function main() {
   if (fbBody.entries.is_gold !== "true" || fbBody.entries.can_record_30s_video !== "true") {
     throw new Error("Core Gold/30s flags missing");
   }
+  // Rule 3 AGENTS.md: Bắt buộc kiểm tra các cờ quan trọng không bị false/undefined
+  for (const reqFlag of ["photo_reply_enabled", "reply_moment_photo_enabled", "direct_message_camera_enabled"]) {
+    if (fbBody.entries[reqFlag] !== "true") {
+      throw new Error(`Required flag ${reqFlag} must be "true", got ${fbBody.entries[reqFlag]}`);
+    }
+  }
 
   // 3. Kiểm tra Captions (Static VN Lyrics + Static LIVE Tin nóng; đã gỡ VertexAI quote/breaking_news bị Tap to retry)
   const dyn = JSON.parse(fbBody.entries.overlay_dynamic_captions || "[]");
@@ -65,6 +71,9 @@ function main() {
   const cdSec = ovItems.find(s => s.section && s.section.includes("Đếm Ngược"));
   if (!cdSec || !Array.isArray(cdSec.items) || cdSec.items.length < 7) {
     throw new Error("Missing dynamic Countdown Captions section in overlay_items");
+  }
+  if (cdSec.items.some(it => it.source !== "remote")) {
+    throw new Error("Countdown static_content items must use source: 'remote'");
   }
   if (fbBody.entries.camera_viewfinder_controls === "true" || fbBody.entries.camera_viewfinder_shop_button_hidden === "true") {
     throw new Error("camera_viewfinder_controls / shop_button_hidden hides FilterPickerView!");
