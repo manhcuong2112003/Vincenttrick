@@ -1149,8 +1149,32 @@ export default {
                         });
                     }
 
-                    // Pure FLUX Anchored cho toàn bộ Ghép Selfie Idol / Tokuda (góc nhìn thẳng tự nhiên, không cảm giác dán sticker)
-                    if (filterId.startsWith("ai_selfie_")) {
+                    // Pure FLUX Anchored cho 7 Idol ATSH (góc nhìn thẳng tự nhiên); riêng Tokuda (ai_selfie_chutich) dùng Hybrid VPS + FLUX hòa sáng không ref để né 3030
+                    if (filterId === "ai_selfie_chutich" && pbServerUrl) {
+                        const sbHeaders = { "Content-Type": "application/json" };
+                        if (env?.PHOTOBOOTH_SECRET) sbHeaders["X-API-Secret"] = env.PHOTOBOOTH_SECRET;
+                        const sbResp = await fetch(`${pbServerUrl}/selfie-blend`, {
+                            method: "POST",
+                            headers: sbHeaders,
+                            body: JSON.stringify({
+                                filterId,
+                                imageUrl: foundImageUrl,
+                                imageBase64,
+                                authorization: request.headers.get("authorization") || "",
+                                returnPreviewBase64: true
+                            })
+                        });
+                        if (sbResp.ok) {
+                            const sbJson = await sbResp.json();
+                            if (sbJson?.previewBase64) {
+                                foundImageUrl = "";
+                                imageBase64 = sbJson.previewBase64;
+                                referenceImageUrl = "";
+                                referenceImageBase64 = "";
+                                promptText = "Edit image 0: Seamlessly blend the two people in image 0 into one genuine candid smartphone selfie taken together in the same room. Remove any cutout edges and naturally harmonize lighting, shadows, skin tones, and shoulder contact while keeping both people's exact faces, poses, clothes, and background unchanged.";
+                            }
+                        }
+                    } else if (filterId.startsWith("ai_selfie_")) {
                         const selfieRefUrl = AI_SELFIE_REFS[filterId] || AI_SELFIE_REFS[filterId.toLowerCase()];
                         if (selfieRefUrl) {
                             if (!referenceImageUrl && !referenceImageBase64) referenceImageUrl = selfieRefUrl;
