@@ -509,8 +509,8 @@ const AI_SELFIE_REFS = {
 
 const REFERENCE_IMAGE_FILTERS = {
     ai_driver_grab: {
-        refUrl: "https://vincenttrick.pages.dev/assets/ai_refs/jacket_grab.jpg",
-        prompt: "Show the person in image 0 with the exact same face, hair, head, pose, and background, wearing the exact bright green and black zip-up windbreaker jacket from image 1 with a crisp white horizontal stripe across the front, black shoulder panels, and front zipper, matching image 0 lighting. Do NOT add any helmet or hat."
+        refUrl: "https://vincenttrick.pages.dev/assets/ai_refs/jacket_grab_ref.jpg",
+        prompt: "Edit image 0: Keep the person in image 0 with the exact same face, hair, head, pose, and background. Do NOT add any helmet or hat. Only replace their top clothing with the exact emerald green and black zip-up windbreaker jacket from image 1 with a crisp white horizontal chest stripe, black shoulder panels, and front zipper, matching image 0 lighting."
     },
     ai_driver_be: {
         refUrl: "https://vincenttrick.pages.dev/assets/ai_refs/jacket_be.jpg",
@@ -1163,7 +1163,8 @@ export default {
                                 filterId,
                                 imageUrl: foundImageUrl,
                                 imageBase64,
-                                authorization: request.headers.get("authorization") || ""
+                                authorization: request.headers.get("authorization") || "",
+                                returnPreviewBase64: true
                             })
                         });
                         if (!sbResp.ok) {
@@ -1175,13 +1176,13 @@ export default {
                             throw new Error("Selfie Blend Server did not return outputUrl");
                         }
 
-                        // Chuyển tiếp sang Bước 2 (FLUX.2 Klein 4B) nếu có AI binding, ngược lại trả ảnh VPS
+                        // Chuyển tiếp sang Bước 2 (FLUX.2 Klein 4B) với ảnh 512px previewBase64 trực tiếp từ VPS
                         const selfieRefUrl = AI_SELFIE_REFS[filterId] || AI_SELFIE_REFS[filterId.toLowerCase()];
-                        if (env?.AI && typeof env.AI.run === "function" && selfieRefUrl) {
-                            foundImageUrl = sbJson.outputUrl;
-                            imageBase64 = null;
+                        if (env?.AI && typeof env.AI.run === "function" && selfieRefUrl && sbJson.previewBase64) {
+                            foundImageUrl = "";
+                            imageBase64 = sbJson.previewBase64;
                             referenceImageUrl = selfieRefUrl;
-                            referenceImageBase64 = null;
+                            referenceImageBase64 = "";
                             promptText = HYBRID_SELFIE_HARMONIZE_PROMPT;
                         } else {
                             const finalPayload = {
