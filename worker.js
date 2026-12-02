@@ -561,7 +561,7 @@ function findBase64Image(obj) {
     }
     if (typeof obj === "object") {
         for (const key of Object.keys(obj)) {
-            if (key === "prompt" || key === "userInput") continue;
+            if (key === "prompt" || key === "userInput" || key === "referenceImageBase64" || key === "referenceImageUrl") continue;
             const found = findBase64Image(obj[key]);
             if (found) return found;
         }
@@ -957,9 +957,12 @@ export default {
 
             try {
                 let imageBase64 = "";
+                let referenceImageBase64 = "";
+                let referenceImageUrl = "";
                 let foundImageUrl = "";
                 let promptText = "";
                 let rawPhotoBytes = null;
+                let refPhotoBytes = null;
                 let inputImageResized = false;
 
                 const contentType = request.headers.get("content-type") || "";
@@ -973,6 +976,8 @@ export default {
                     const incomingPrompt = findPrompt(json) || "";
                     imageBase64 = findBase64Image(json) || "";
                     foundImageUrl = findImageUrl(json) || "";
+                    referenceImageBase64 = (json?.data?.referenceImageBase64 || json?.referenceImageBase64 || "").trim();
+                    referenceImageUrl = (json?.data?.referenceImageUrl || json?.referenceImageUrl || "").trim();
 
                     // Chuyển tiếp riêng Photobooth sang Server 2K
                     const pbServerUrl = getPhotoboothServerUrl(env);
@@ -1185,17 +1190,41 @@ export default {
                     throw new Error("AI binding is missing");
                 }
 
+                if (referenceImageBase64) {
+                    refPhotoBytes = new Uint8Array(base64ToArrayBuffer(referenceImageBase64));
+                } else if (referenceImageUrl) {
+                    try {
+                        const refResp = await fetch(referenceImageUrl, {
+                            headers: { "User-Agent": "Mozilla/5.0" },
+                            cf: { image: { width: 511, height: 511, fit: "scale-down", format: "jpeg" } }
+                        });
+                        if (refResp.ok) {
+                            refPhotoBytes = new Uint8Array(await refResp.arrayBuffer());
+                        }
+                    } catch (refErr) {
+                        console.warn("Ref image fetch error:", refErr.message);
+                    }
+                }
+
                 let finalPhotoBytes = null;
 
                 const runFluxWithPrompt = async (promptToUse) => {
                     const modelImageFormat = getImageFormat(rawPhotoBytes);
                     const aiForm = new FormData();
-                    aiForm.append("prompt", `Edit image 0: ${promptToUse}`);
+                    aiForm.append("prompt", refPhotoBytes ? promptToUse : `Edit image 0: ${promptToUse}`);
                     aiForm.append(
                         "input_image_0",
                         new Blob([rawPhotoBytes], { type: modelImageFormat.contentType }),
                         `input.${modelImageFormat.extension}`
                     );
+                    if (refPhotoBytes && refPhotoBytes.byteLength > 0) {
+                        const refFmt = getImageFormat(refPhotoBytes);
+                        aiForm.append(
+                            "input_image_1",
+                            new Blob([refPhotoBytes], { type: refFmt.contentType }),
+                            `ref.${refFmt.extension}`
+                        );
+                    }
                     aiForm.append("width", "512");
                     aiForm.append("height", "512");
                     const aiFormResponse = new Response(aiForm);
