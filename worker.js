@@ -24,9 +24,9 @@ const MONITOR_CACHE_URL = "https://monitor.cache.local/v1/photobooth-state";
 const DEFAULT_PHOTOBOOTH_SERVER_URL = "https://vincent-dns.duckdns.org:9999";
 
 // Phiên bản Module đồng bộ cứng mỗi lần update locket.module / combo.module (kiểm tra bởi sync_locket_captions.js)
-const MODULE_VERSION = "20261202a";
+const MODULE_VERSION = "20261202b";
 const MODULE_UPDATED_AT = "02/12/2026";
-const MODULE_CHANGELOG = "Thêm 4 Filter AI Tài Xế Công Nghệ (0đ), 8 Filter AI Ghép Selfie Idol (0đ), mở lại Rep bằng ảnh, sửa Caption Đếm Ngược & thêm /vertex-ai.";
+const MODULE_CHANGELOG = "Nâng cấp ghép Idol & Tokuda trên VPS giữ 100% mặt thật & dáng ngồi (<0.5s); đổi icon 4 áo khoác Tài xế công nghệ & chỉ ghép áo (không mũ).";
 
 async function syncDebugToRender(env, payload) {
     const pbServerUrl = getPhotoboothServerUrl(env);
@@ -494,20 +494,13 @@ const FILTER_PROMPTS = {
     ai_driver_shopeefood: "Show the person in the photo with the exact same face, pose and background, wearing a realistic bright orange-red food delivery zip-up motorbike windbreaker jacket with white sporty stripes on the sleeves and a matching bright orange-red open-face motorbike helmet on their head"
 };
 
-const MULTI_SELFIE_PROMPT = "A realistic close-up candid smartphone selfie of the person from image 0 on the left and the smiling person from image 1 on the right standing close shoulder-to-shoulder together looking at the camera, keeping the exact same room background and natural lighting from image 0. Preserve both people's exact faces from image 0 and image 1.";
+const JACKET_ONLY_PROMPT = "Edit image 0: Keep the person in image 0 with the exact same face, hair, head, sitting pose, hands, and background. Do NOT add any helmet, hat, or headwear. Only replace their shirt or top clothing with the exact zip-up windbreaker jacket shown in image 1, fitting naturally on their shoulders and torso with realistic fabric folds and matching the exact lighting of image 0.";
 
 const REFERENCE_IMAGE_FILTERS = {
-    ai_selfie_chutich: {
-        refUrl: "https://vincenttrick.pages.dev/assets/ai_refs/ai_selfie_chutich.jpg",
-        prompt: "A realistic close-up candid smartphone selfie of the person from image 0 on the left and the smiling elderly man in a black polo shirt from image 1 on the right standing close shoulder-to-shoulder together looking at the camera, keeping the exact same room background and natural lighting from image 0. Preserve both people's exact faces from image 0 and image 1."
-    },
-    ai_selfie_quanghung: { refUrl: "https://vincenttrick.pages.dev/assets/ai_refs/ai_selfie_quanghung.jpg", prompt: MULTI_SELFIE_PROMPT },
-    ai_selfie_negav: { refUrl: "https://vincenttrick.pages.dev/assets/ai_refs/ai_selfie_negav.jpg", prompt: MULTI_SELFIE_PROMPT },
-    ai_selfie_hieuthuhai: { refUrl: "https://vincenttrick.pages.dev/assets/ai_refs/ai_selfie_hieuthuhai.jpg", prompt: MULTI_SELFIE_PROMPT },
-    ai_selfie_rhyder: { refUrl: "https://vincenttrick.pages.dev/assets/ai_refs/ai_selfie_rhyder.jpg", prompt: MULTI_SELFIE_PROMPT },
-    ai_selfie_duongdomic: { refUrl: "https://vincenttrick.pages.dev/assets/ai_refs/ai_selfie_duongdomic.jpg", prompt: MULTI_SELFIE_PROMPT },
-    ai_selfie_quanap: { refUrl: "https://vincenttrick.pages.dev/assets/ai_refs/ai_selfie_quanap.jpg", prompt: MULTI_SELFIE_PROMPT },
-    ai_selfie_isaac: { refUrl: "https://vincenttrick.pages.dev/assets/ai_refs/ai_selfie_isaac.jpg", prompt: MULTI_SELFIE_PROMPT }
+    ai_driver_grab: { refUrl: "https://vincenttrick.pages.dev/assets/ai_refs/jacket_grab.jpg", prompt: JACKET_ONLY_PROMPT },
+    ai_driver_be: { refUrl: "https://vincenttrick.pages.dev/assets/ai_refs/jacket_be.jpg", prompt: JACKET_ONLY_PROMPT },
+    ai_driver_xanhsm: { refUrl: "https://vincenttrick.pages.dev/assets/ai_refs/jacket_xanhsm.jpg", prompt: JACKET_ONLY_PROMPT },
+    ai_driver_shopeefood: { refUrl: "https://vincenttrick.pages.dev/assets/ai_refs/jacket_shopeefood.jpg", prompt: JACKET_ONLY_PROMPT }
 };
 
 function extractSafeRequestSchema(obj, prefix = "", depth = 0) {
@@ -1122,6 +1115,57 @@ export default {
                             outputUrl: pbJson.outputUrl
                         };
                         console.log("LOCKET_RESULT:", JSON.stringify(lastDebugInfo.lastResult));
+                        ctx.waitUntil(syncDebugToRender(env, lastDebugInfo));
+                        return new Response(JSON.stringify(finalPayload), {
+                            status: 200,
+                            headers: {
+                                "Content-Type": "application/json; charset=utf-8",
+                                "Access-Control-Allow-Origin": "*"
+                            }
+                        });
+                    }
+
+                    // Chuyển tiếp riêng Ghép Selfie Idol / Tokuda sang VPS để giữ 100% mặt thật & dáng ngồi
+                    if (filterId.startsWith("ai_selfie_") && pbServerUrl) {
+                        const sbHeaders = { "Content-Type": "application/json" };
+                        if (env?.PHOTOBOOTH_SECRET) {
+                            sbHeaders["X-API-Secret"] = env.PHOTOBOOTH_SECRET;
+                        }
+                        const sbResp = await fetch(`${pbServerUrl}/selfie-blend`, {
+                            method: "POST",
+                            headers: sbHeaders,
+                            body: JSON.stringify({
+                                filterId,
+                                imageUrl: foundImageUrl,
+                                imageBase64,
+                                authorization: request.headers.get("authorization") || ""
+                            })
+                        });
+                        if (!sbResp.ok) {
+                            const errTxt = await sbResp.text();
+                            throw new Error(`Selfie Blend Server HTTP ${sbResp.status}: ${errTxt.slice(0, 160)}`);
+                        }
+                        const sbJson = await sbResp.json();
+                        if (!sbJson?.outputUrl) {
+                            throw new Error("Selfie Blend Server did not return outputUrl");
+                        }
+                        const finalPayload = {
+                            result: {
+                                status: 200,
+                                data: { outputUrl: sbJson.outputUrl },
+                                outputUrl: sbJson.outputUrl,
+                                errors: []
+                            }
+                        };
+                        lastDebugInfo.lastResult = {
+                            status: "ok",
+                            mode: "vps-selfie-blend",
+                            filterId,
+                            renderMs: sbJson.renderMs,
+                            totalMs: Date.now() - startTime,
+                            outputBytes: sbJson.outputBytes,
+                            outputUrl: sbJson.outputUrl
+                        };
                         ctx.waitUntil(syncDebugToRender(env, lastDebugInfo));
                         return new Response(JSON.stringify(finalPayload), {
                             status: 200,
