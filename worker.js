@@ -24,9 +24,9 @@ const MONITOR_CACHE_URL = "https://monitor.cache.local/v1/photobooth-state";
 const DEFAULT_PHOTOBOOTH_SERVER_URL = "https://vincent-dns.duckdns.org:9999";
 
 // Phiên bản Module đồng bộ cứng mỗi lần update locket.module / combo.module (kiểm tra bởi sync_locket_captions.js)
-const MODULE_VERSION = "20261202c";
+const MODULE_VERSION = "20261202d";
 const MODULE_UPDATED_AT = "02/12/2026";
-const MODULE_CHANGELOG = "Nâng cấp Ghép Selfie Idol/Tokuda công nghệ Hybrid 2 bước (VPS định vị mặt + FLUX hòa sáng tự nhiên, hết dán sticker 2D) & chuẩn hóa Prompt riêng 4 hãng áo Tài xế công nghệ khớp mẫu.";
+const MODULE_CHANGELOG = "Bật Icon Đếm Ngược Camera 3s/10s (camera_viewfinder_controls) + mở khóa Caption AI LNN News & Trích dẫn bài hát qua Vision AI 0đ (khóa riêng Project ID Locket).";
 
 async function syncDebugToRender(env, payload) {
     const pbServerUrl = getPhotoboothServerUrl(env);
@@ -1029,12 +1029,30 @@ export default {
                         console.warn("Vertex-AI Vision fallback:", aiErr.message);
                     }
                 }
-                return new Response(JSON.stringify({
+                const isSse = url.searchParams.get("alt") === "sse" || url.pathname.includes("streamGenerateContent");
+                const responseObj = {
                     candidates: [{
                         content: { role: "model", parts: [{ text: replyText }] },
                         finishReason: "STOP"
                     }]
-                }), {
+                };
+                lastDebugInfo.lastResult = {
+                    status: "ok",
+                    mode: isSse ? "vertex-ai-sse" : "vertex-ai-json",
+                    captionType: isBreakingNews ? "breaking_news" : "quote",
+                    preview: replyText.slice(0, 120)
+                };
+                if (isSse) {
+                    return new Response(`data: ${JSON.stringify(responseObj)}\n\n`, {
+                        status: 200,
+                        headers: {
+                            "Content-Type": "text/event-stream; charset=utf-8",
+                            "Cache-Control": "no-cache",
+                            "Access-Control-Allow-Origin": "*"
+                        }
+                    });
+                }
+                return new Response(JSON.stringify(responseObj), {
                     status: 200,
                     headers: { "Content-Type": "application/json; charset=utf-8", "Access-Control-Allow-Origin": "*" }
                 });

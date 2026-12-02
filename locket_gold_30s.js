@@ -164,6 +164,52 @@
             }
         })();
 
+        // 5. Bật Icon Đếm Ngược Camera 3s/10s (camera_viewfinder_controls) + Caption AI LNN News & Quote (VertexAI Rewrite)
+        (function enableTimerAndAiCaptions() {
+            RAW_ENTRIES.camera_viewfinder_controls = "true";
+            RAW_ENTRIES.camera_viewfinder_controls_enabled = "true";
+            RAW_ENTRIES.camera_timer_enabled = "true";
+            RAW_ENTRIES.camera_viewfinder_shop_button_hidden = "false";
+            RAW_ENTRIES.breaking_news_caption_enabled = "true";
+            RAW_ENTRIES.quote_caption_enabled = "true";
+            RAW_ENTRIES.quote_captions_enabled = "true";
+
+            for (const fgKey of ["feature_gates", "feature_gates_override"]) {
+                if (!RAW_ENTRIES[fgKey]) continue;
+                try {
+                    const fg = JSON.parse(RAW_ENTRIES[fgKey]);
+                    fg.camera_viewfinder_controls = "enabled";
+                    fg.camera_timer = "enabled";
+                    RAW_ENTRIES[fgKey] = JSON.stringify(fg);
+                } catch (e) {}
+            }
+
+            try {
+                const dyn = JSON.parse(RAW_ENTRIES.overlay_dynamic_captions || "[]");
+                if (!dyn.includes("breaking_news")) dyn.unshift("breaking_news");
+                if (!dyn.includes("quote")) dyn.unshift("quote");
+                RAW_ENTRIES.overlay_dynamic_captions = JSON.stringify(dyn);
+            } catch (e) {}
+
+            for (const key of ["overlay_items", "overlay_holiday_captions"]) {
+                if (!RAW_ENTRIES[key]) continue;
+                try {
+                    const arr = JSON.parse(RAW_ENTRIES[key]);
+                    const gen = arr.find(function (s) { return s && s.section && s.section.includes("General"); });
+                    if (gen && Array.isArray(gen.items)) {
+                        gen.items = gen.items.filter(function (it) {
+                            return it.overlay_id !== "caption:breaking_news" && it.overlay_id !== "caption:quote";
+                        });
+                        gen.items.splice(1, 0,
+                            { overlay_id: "caption:breaking_news", source: "local", caption: { type: "breaking_news" } },
+                            { overlay_id: "caption:quote", source: "local", caption: { type: "quote" } }
+                        );
+                    }
+                    RAW_ENTRIES[key] = JSON.stringify(arr);
+                } catch (e) {}
+            }
+        })();
+
             let obj = {};
             try { obj = JSON.parse(body); } catch (e) { obj = {}; }
             obj.entries = Object.assign(obj.entries || {}, RAW_ENTRIES);

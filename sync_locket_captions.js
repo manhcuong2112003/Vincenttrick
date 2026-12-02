@@ -54,15 +54,18 @@ function main() {
     }
   }
 
-  // 3. Kiểm tra Captions (Static VN Lyrics + Static LIVE Tin nóng; đã gỡ VertexAI quote/breaking_news bị Tap to retry)
+  // 3. Kiểm tra Captions (LNN Breaking News & Quote AI qua VertexAI Rewrite + Static dự phòng + Đếm Ngược)
   const dyn = JSON.parse(fbBody.entries.overlay_dynamic_captions || "[]");
-  if (dyn.includes("quote") || dyn.includes("breaking_news")) {
-    throw new Error("Failing VertexAI quote/breaking_news should be removed from overlay_dynamic_captions");
+  if (!dyn.includes("quote") || !dyn.includes("breaking_news")) {
+    throw new Error("Expected quote & breaking_news in overlay_dynamic_captions");
+  }
+  if (fbBody.entries.breaking_news_caption_enabled !== "true" || fbBody.entries.quote_caption_enabled !== "true") {
+    throw new Error("breaking_news_caption_enabled and quote_caption_enabled must be 'true'");
   }
   const ovItems = JSON.parse(fbBody.entries.overlay_items || "[]");
   const gen = ovItems.find(s => s.section && s.section.includes("General"));
-  if (!gen || gen.items.some(it => it.overlay_id === "caption:quote" || it.overlay_id === "caption:breaking_news")) {
-    throw new Error("Failing VertexAI quote/breaking_news should be removed from General");
+  if (!gen || !gen.items.some(it => it.overlay_id === "caption:quote") || !gen.items.some(it => it.overlay_id === "caption:breaking_news")) {
+    throw new Error("Missing caption:quote or caption:breaking_news in General");
   }
   const liveSec = ovItems.find(s => s.section && s.section.includes("Tin nóng"));
   if (!liveSec || !Array.isArray(liveSec.items) || liveSec.items.length < 4) {
@@ -75,8 +78,11 @@ function main() {
   if (cdSec.items.some(it => it.source !== "remote")) {
     throw new Error("Countdown static_content items must use source: 'remote'");
   }
-  if (fbBody.entries.camera_viewfinder_controls === "true" || fbBody.entries.camera_viewfinder_shop_button_hidden === "true") {
-    throw new Error("camera_viewfinder_controls / shop_button_hidden hides FilterPickerView!");
+  if (fbBody.entries.camera_viewfinder_controls !== "true" || fbBody.entries.camera_timer_enabled !== "true") {
+    throw new Error("camera_viewfinder_controls and camera_timer_enabled must be 'true'");
+  }
+  if (fbBody.entries.camera_viewfinder_shop_button_hidden === "true") {
+    throw new Error("camera_viewfinder_shop_button_hidden must NOT be 'true' (hides Filter button)!");
   }
   const quotes = JSON.parse(fbBody.entries.quote_caption_options || "[]");
   if (quotes.length < 10) throw new Error("Too few quote_caption_options");
