@@ -1391,16 +1391,16 @@ export default {
 
                 let finalPhotoBytes = null;
 
-                const runFluxWithPrompt = async (promptToUse) => {
+                const runFluxWithPrompt = async (promptToUse, includeRef = true) => {
                     const modelImageFormat = getImageFormat(rawPhotoBytes);
                     const aiForm = new FormData();
-                    aiForm.append("prompt", refPhotoBytes ? promptToUse : `Edit image 0: ${promptToUse}`);
+                    aiForm.append("prompt", (includeRef && refPhotoBytes) ? promptToUse : `Edit image 0: ${promptToUse.replace(/^Edit image 0:\s*/i, "")}`);
                     aiForm.append(
                         "input_image_0",
                         new Blob([rawPhotoBytes], { type: modelImageFormat.contentType }),
                         `input.${modelImageFormat.extension}`
                     );
-                    if (refPhotoBytes && refPhotoBytes.byteLength > 0) {
+                    if (includeRef && refPhotoBytes && refPhotoBytes.byteLength > 0) {
                         const refFmt = getImageFormat(refPhotoBytes);
                         aiForm.append(
                             "input_image_1",
@@ -1451,7 +1451,7 @@ export default {
                             ? "Show the person in image 0 with the exact same face, hair, pose, and background, wearing the jacket from image 1"
                             : "Show the person in the photo with the exact same pose and background, with a vibrant festive aesthetic camera filter");
                     try {
-                        finalPhotoBytes = await runFluxWithPrompt(safeFallbackPrompt);
+                        finalPhotoBytes = await runFluxWithPrompt(safeFallbackPrompt, !filterId.startsWith("ai_selfie_"));
                     } catch (secondAiErr) {
                         if (filterId.startsWith("ai_selfie_") && rawPhotoBytes) {
                             finalPhotoBytes = rawPhotoBytes;
