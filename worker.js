@@ -1575,61 +1575,122 @@ export default {
                     }
 
                     const buildFallbackQuotes = () => {
-                        const samples = [
-                            ["Đừng làm trái tim anh đau", "Sơn Tùng M-TP"],
-                            ["Hãy sống trọn vẹn từng khoảnh khắc.", "Marcus Aurelius"],
-                            ["Cứ đi rồi sẽ đến.", "Đen Vâu"],
-                            ["Khoảnh khắc đẹp nhất là ngay lúc này.", "Cinema"],
-                            ["Không gì là không thể.", "Cristiano Ronaldo"]
-                        ];
+                        const pools = {
+                            pop_music: [
+                                ["Đừng làm trái tim anh đau", "Sơn Tùng M-TP"],
+                                ["We don't talk anymore", "Charlie Puth"],
+                                ["Chạy ngay đi trước khi mọi điều dần tồi tệ hơn", "Sơn Tùng M-TP"],
+                                ["I'm in my reputation era", "Taylor Swift"]
+                            ],
+                            greek_philosophy: [
+                                ["Hãy sống trọn vẹn từng khoảnh khắc.", "Marcus Aurelius"],
+                                ["Biết người biết ta, trăm trận trăm thắng.", "Socrates"],
+                                ["Mọi thứ đều thay đổi, chỉ có vibe này là mãi đỉnh.", "Heraclitus"]
+                            ],
+                            famous_modern_figures: [
+                                ["Cứ đi rồi sẽ đến.", "Đen Vâu"],
+                                ["Stay hungry, stay foolish.", "Steve Jobs"],
+                                ["Hôm nay không cần cố quá, chỉ cần vui.", "Đen Vâu"]
+                            ],
+                            film_and_tv: [
+                                ["Khoảnh khắc đẹp nhất là ngay lúc này.", "Cinema"],
+                                ["Main character energy unlocked.", "Hollywood"],
+                                ["This is the beginning of a beautiful friendship.", "Casablanca"]
+                            ],
+                            athlete: [
+                                ["Không gì là không thể.", "Cristiano Ronaldo"],
+                                ["Siuuu! Đỉnh cao là đây.", "Cristiano Ronaldo"],
+                                ["Mamba mentality.", "Kobe Bryant"]
+                            ]
+                        };
                         return JSON.stringify({
-                            [quoteArrayKey]: allowedCats.slice(0, 5).map((cat, idx) => ({
-                                [quoteCatKey]: cat,
-                                [quoteTextKey]: samples[idx % samples.length][0],
-                                [quoteAuthorKey]: samples[idx % samples.length][1]
-                            }))
+                            [quoteArrayKey]: allowedCats.slice(0, 5).map((cat) => {
+                                const list = pools[cat] || pools.pop_music;
+                                const pick = list[Math.floor(Math.random() * list.length)];
+                                return {
+                                    [quoteCatKey]: cat,
+                                    [quoteTextKey]: pick[0],
+                                    [quoteAuthorKey]: pick[1]
+                                };
+                            })
                         });
                     };
 
                     let captionReply = isBreakingNews
                         ? FALLBACK_LNN[Math.floor(Math.random() * FALLBACK_LNN.length)]
                         : buildFallbackQuotes();
+                    let aiModelUsed = "fallback";
+                    let aiErrMsg = null;
 
                     if (env?.AI && typeof env.AI.run === "function") {
-                        try {
-                            const aiPrompt = isBreakingNews
-                                ? "Write ONE short cheeky Vietnamese breaking news headline describing this photo. Start strictly with 'BREAKING NEWS: '. Return only the headline text, nothing else."
-                                : `Look at this photo and return ONLY valid JSON (no markdown fences) with key "${quoteArrayKey}" containing 5 short recognizable quotes or song lyrics matching this photo, one for each category in ${JSON.stringify(allowedCats)}. Each object must have exact keys "${quoteCatKey}", "${quoteTextKey}", and "${quoteAuthorKey}".`;
-                            const aiMessages = imgB64
-                                ? [{
-                                    role: "user",
-                                    content: [
-                                        { type: "text", text: aiPrompt },
-                                        { type: "image_url", image_url: { url: `data:image/jpeg;base64,${imgB64}` } }
-                                    ]
-                                }]
-                                : [{ role: "user", content: aiPrompt }];
-                            const aiRes = await env.AI.run("@cf/meta/llama-3.2-11b-vision-instruct", {
+                        const aiPrompt = isBreakingNews
+                            ? "Look at this photo and write ONE short witty Vietnamese breaking news headline describing what you see. Start strictly with 'BREAKING NEWS: '. Return ONLY the single headline sentence."
+                            : `Look at this photo and return ONLY a valid JSON object (no markdown) with key "${quoteArrayKey}" containing 5 short recognizable quotes or song lyrics (mix of Vietnamese V-Pop/culture and global hits) fitting this photo — exactly one for each category in ${JSON.stringify(allowedCats)}. Each item MUST have keys "${quoteCatKey}", "${quoteTextKey}", "${quoteAuthorKey}".`;
+                        const aiMessages = imgB64
+                            ? [{
+                                role: "user",
+                                content: [
+                                    { type: "text", text: aiPrompt },
+                                    { type: "image_url", image_url: { url: `data:image/jpeg;base64,${imgB64}` } }
+                                ]
+                            }]
+                            : [{ role: "user", content: aiPrompt }];
+
+                        const runFastVision = async (modelName) => {
+                            const timeoutP = new Promise((_, rej) => setTimeout(() => rej(new Error("AI timeout 4200ms")), 4200));
+                            const runP = env.AI.run(modelName, {
                                 messages: aiMessages,
-                                max_tokens: isBreakingNews ? 90 : 380
+                                max_tokens: isBreakingNews ? 65 : 260
                             });
+                            return Promise.race([runP, timeoutP]);
+                        };
+
+                        try {
+                            let aiRes;
+                            try {
+                                aiModelUsed = "@cf/meta/llama-4-scout-17b-16e-instruct";
+                                aiRes = await runFastVision(aiModelUsed);
+                            } catch (m1Err) {
+                                aiErrMsg = `m1:${m1Err.message}`;
+                                aiModelUsed = "@cf/google/gemma-3-12b-it";
+                                aiRes = await runFastVision(aiModelUsed);
+                            }
                             let rawTxt = (aiRes?.response || aiRes?.choices?.[0]?.message?.content || "").trim();
                             if (isBreakingNews) {
-                                rawTxt = rawTxt.replace(/^["']|["']$/g, "").trim();
+                                rawTxt = rawTxt.replace(/^["'\s]+|["'\s]+$/g, "").split("\n")[0].trim();
                                 if (rawTxt.length > 8) {
                                     captionReply = /^BREAKING NEWS:/i.test(rawTxt) ? rawTxt : `BREAKING NEWS: ${rawTxt}`;
+                                } else {
+                                    aiModelUsed = "fallback-short";
                                 }
                             } else if (rawTxt) {
                                 const jsonMatch = rawTxt.match(/\{[\s\S]*\}/);
                                 if (jsonMatch) {
                                     const obj = JSON.parse(jsonMatch[0]);
-                                    if (Array.isArray(obj[quoteArrayKey]) && obj[quoteArrayKey].length > 0) {
-                                        captionReply = JSON.stringify(obj);
+                                    const arr = obj[quoteArrayKey];
+                                    if (Array.isArray(arr) && arr.length > 0) {
+                                        // Đảm bảo đủ đúng 5 category theo schema Swift QuoteCaptionGenerator.Response
+                                        const fallbackObj = JSON.parse(buildFallbackQuotes());
+                                        const byCat = new Map();
+                                        for (const item of arr) {
+                                            const c = String(item?.[quoteCatKey] || "").trim();
+                                            const t = String(item?.[quoteTextKey] || item?.quote || item?.text || "").trim();
+                                            const a = String(item?.[quoteAuthorKey] || item?.attribution || item?.author || "").trim();
+                                            if (allowedCats.includes(c) && t && a && !byCat.has(c)) {
+                                                byCat.set(c, { [quoteCatKey]: c, [quoteTextKey]: t, [quoteAuthorKey]: a });
+                                            }
+                                        }
+                                        const sanitized = allowedCats.slice(0, 5).map((cat, idx) =>
+                                            byCat.get(cat) || fallbackObj[quoteArrayKey][idx]
+                                        );
+                                        captionReply = JSON.stringify({ [quoteArrayKey]: sanitized });
                                     }
                                 }
                             }
                         } catch (aiErr) {
-                            console.warn("AI Caption Vision fallback:", aiErr.message);
+                            aiErrMsg = (aiErrMsg ? aiErrMsg + " | " : "") + aiErr.message;
+                            aiModelUsed = "fallback-err";
+                            console.warn("AI Caption Vision fallback:", aiErrMsg);
                         }
                     }
 
@@ -1639,6 +1700,8 @@ export default {
                         mode: "cloud-function-ai-caption",
                         path: url.pathname,
                         type: isBreakingNews ? "breaking_news" : "quote",
+                        aiModel: aiModelUsed,
+                        aiError: aiErrMsg,
                         totalMs: Date.now() - capStart,
                         preview: captionReply.slice(0, 140)
                     };
