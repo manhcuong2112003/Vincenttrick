@@ -24,9 +24,9 @@ const MONITOR_CACHE_URL = "https://monitor.cache.local/v1/photobooth-state";
 const DEFAULT_PHOTOBOOTH_SERVER_URL = "https://vincent-dns.duckdns.org:9999";
 
 // Phiên bản Module đồng bộ cứng mỗi lần update locket.module / combo.module (kiểm tra bởi sync_locket_captions.js)
-const MODULE_VERSION = "20261202d";
-const MODULE_UPDATED_AT = "02/12/2026";
-const MODULE_CHANGELOG = "Bật Icon Đếm Ngược Camera 3s/10s (camera_viewfinder_controls) + mở khóa Caption AI LNN News & Trích dẫn bài hát qua Vision AI 0đ (khóa riêng Project ID Locket).";
+const MODULE_VERSION = "20261202e";
+const MODULE_UPDATED_AT = "03/12/2026";
+const MODULE_CHANGELOG = "Sửa triệt để lỗi xoay mãi của LNN News & Trích dẫn AI bằng cách xử lý trực tiếp Cloud Function ImageCaptionGenerator trên Worker (0đ Vision AI) và gỡ bỏ hoàn toàn firebasevertexai khỏi MITM.";
 
 async function syncDebugToRender(env, payload) {
     const pbServerUrl = getPhotoboothServerUrl(env);
@@ -1523,7 +1523,146 @@ export default {
             }
         }
 
-        // 4. TẤT CẢ các Cloud Function khác của Locket (fetchUsers, getMomentViews, ...):
+        // 4. TẤT CẢ các Cloud Function khác của Locket (fetchUsers, getMomentViews, ImageCaptionGenerator, ...):
+        // Kiểm tra nếu là Cloud Function AI Caption của Locket (chứa image_base64 + prompt -> LNN News & Quote)
+        let forwardedRawBody = null;
+        if (request.method === "POST" && (request.headers.get("content-type") || "").includes("application/json")) {
+            try {
+                forwardedRawBody = await request.text();
+            } catch {
+                forwardedRawBody = null;
+            }
+            if (forwardedRawBody && forwardedRawBody.includes('"image_base64"') && forwardedRawBody.includes('"prompt"')) {
+                const capStart = Date.now();
+                const FALLBACK_LNN = [
+                    "BREAKING NEWS: Phát hiện nhan sắc vượt mức cho phép ngay lúc này!",
+                    "BREAKING NEWS: Nhân vật chính vừa xuất hiện khiến cả hội bạn phải chú ý!",
+                    "BREAKING NEWS: Khoảnh khắc đỉnh cao nhất trong ngày vừa được ghi lại!",
+                    "BREAKING NEWS: Bắt gặp một vibe cực cuốn không thể rời mắt!"
+                ];
+                try {
+                    const parsed = JSON.parse(forwardedRawBody);
+                    const reqData = parsed?.data || parsed || {};
+                    const promptStr = String(reqData.prompt || "");
+                    const imgB64 = String(reqData.image_base64 || "").replace(/^data:image\/[a-z]+;base64,/, "");
+                    const respFormat = reqData.response_format || null;
+                    const isBreakingNews = /breaking news|headline/i.test(promptStr) && !respFormat;
+
+                    // Tự động đọc đúng tên các trường JSON trong response_format.schema của Locket (QuoteCaptionGenerator)
+                    let quoteArrayKey = "quotes";
+                    let quoteTextKey = "quote";
+                    let quoteAuthorKey = "attribution";
+                    let quoteCatKey = "category";
+                    let allowedCats = ["pop_music", "greek_philosophy", "famous_modern_figures", "film_and_tv", "athlete"];
+                    if (respFormat && respFormat.schema && respFormat.schema.properties) {
+                        const topProps = respFormat.schema.properties;
+                        const arrEntry = Object.entries(topProps).find(([, v]) => v && v.type === "array");
+                        if (arrEntry) {
+                            quoteArrayKey = arrEntry[0];
+                            const itemProps = arrEntry[1]?.items?.properties || {};
+                            const keys = Object.keys(itemProps);
+                            if (keys.includes("text")) quoteTextKey = "text";
+                            else if (keys.includes("quote")) quoteTextKey = "quote";
+                            if (keys.includes("author")) quoteAuthorKey = "author";
+                            else if (keys.includes("attribution")) quoteAuthorKey = "attribution";
+                            if (keys.includes("category")) {
+                                quoteCatKey = "category";
+                                if (Array.isArray(itemProps.category?.enum) && itemProps.category.enum.length > 0) {
+                                    allowedCats = itemProps.category.enum;
+                                }
+                            }
+                        }
+                    }
+
+                    const buildFallbackQuotes = () => {
+                        const samples = [
+                            ["Đừng làm trái tim anh đau", "Sơn Tùng M-TP"],
+                            ["Hãy sống trọn vẹn từng khoảnh khắc.", "Marcus Aurelius"],
+                            ["Cứ đi rồi sẽ đến.", "Đen Vâu"],
+                            ["Khoảnh khắc đẹp nhất là ngay lúc này.", "Cinema"],
+                            ["Không gì là không thể.", "Cristiano Ronaldo"]
+                        ];
+                        return JSON.stringify({
+                            [quoteArrayKey]: allowedCats.slice(0, 5).map((cat, idx) => ({
+                                [quoteCatKey]: cat,
+                                [quoteTextKey]: samples[idx % samples.length][0],
+                                [quoteAuthorKey]: samples[idx % samples.length][1]
+                            }))
+                        });
+                    };
+
+                    let captionReply = isBreakingNews
+                        ? FALLBACK_LNN[Math.floor(Math.random() * FALLBACK_LNN.length)]
+                        : buildFallbackQuotes();
+
+                    if (env?.AI && typeof env.AI.run === "function") {
+                        try {
+                            const aiPrompt = isBreakingNews
+                                ? "Write ONE short cheeky Vietnamese breaking news headline describing this photo. Start strictly with 'BREAKING NEWS: '. Return only the headline text, nothing else."
+                                : `Look at this photo and return ONLY valid JSON (no markdown fences) with key "${quoteArrayKey}" containing 5 short recognizable quotes or song lyrics matching this photo, one for each category in ${JSON.stringify(allowedCats)}. Each object must have exact keys "${quoteCatKey}", "${quoteTextKey}", and "${quoteAuthorKey}".`;
+                            const aiMessages = imgB64
+                                ? [{
+                                    role: "user",
+                                    content: [
+                                        { type: "text", text: aiPrompt },
+                                        { type: "image_url", image_url: { url: `data:image/jpeg;base64,${imgB64}` } }
+                                    ]
+                                }]
+                                : [{ role: "user", content: aiPrompt }];
+                            const aiRes = await env.AI.run("@cf/meta/llama-3.2-11b-vision-instruct", {
+                                messages: aiMessages,
+                                max_tokens: isBreakingNews ? 90 : 380
+                            });
+                            let rawTxt = (aiRes?.response || aiRes?.choices?.[0]?.message?.content || "").trim();
+                            if (isBreakingNews) {
+                                rawTxt = rawTxt.replace(/^["']|["']$/g, "").trim();
+                                if (rawTxt.length > 8) {
+                                    captionReply = /^BREAKING NEWS:/i.test(rawTxt) ? rawTxt : `BREAKING NEWS: ${rawTxt}`;
+                                }
+                            } else if (rawTxt) {
+                                const jsonMatch = rawTxt.match(/\{[\s\S]*\}/);
+                                if (jsonMatch) {
+                                    const obj = JSON.parse(jsonMatch[0]);
+                                    if (Array.isArray(obj[quoteArrayKey]) && obj[quoteArrayKey].length > 0) {
+                                        captionReply = JSON.stringify(obj);
+                                    }
+                                }
+                            }
+                        } catch (aiErr) {
+                            console.warn("AI Caption Vision fallback:", aiErr.message);
+                        }
+                    }
+
+                    lastDebugInfo.timestamp = new Date().toISOString();
+                    lastDebugInfo.lastResult = {
+                        status: "ok",
+                        mode: "cloud-function-ai-caption",
+                        path: url.pathname,
+                        type: isBreakingNews ? "breaking_news" : "quote",
+                        totalMs: Date.now() - capStart,
+                        preview: captionReply.slice(0, 140)
+                    };
+                    ctx.waitUntil(syncDebugToRender(env, lastDebugInfo));
+
+                    return new Response(JSON.stringify({
+                        result: {
+                            status: 200,
+                            caption: captionReply,
+                            data: { caption: captionReply }
+                        }
+                    }), {
+                        status: 200,
+                        headers: {
+                            "Content-Type": "application/json; charset=utf-8",
+                            "Access-Control-Allow-Origin": "*"
+                        }
+                    });
+                } catch (capErr) {
+                    console.warn("AI Caption parse error:", capErr.message);
+                }
+            }
+        }
+
         // Transparent Reverse Proxy sang https://api.locketcamera.com
         const targetUrl = new URL(request.url);
         targetUrl.hostname = "api.locketcamera.com";
@@ -1540,7 +1679,7 @@ export default {
         };
 
         if (request.method !== "GET" && request.method !== "HEAD") {
-            proxyReqInit.body = request.body;
+            proxyReqInit.body = forwardedRawBody !== null ? forwardedRawBody : request.body;
         }
 
         return fetch(targetUrl.toString(), proxyReqInit);
