@@ -661,7 +661,7 @@ function getImageFormat(bytes) {
     return { extension: "jpg", contentType: "image/jpeg" };
 }
 
-async function cacheGeneratedImageOnEdge(origin, imageBytes, imageFormat) {
+async function cacheGeneratedImageOnEdge(origin, imageBytes, imageFormat, env) {
     const bytes = imageBytes instanceof Uint8Array ? imageBytes : new Uint8Array(imageBytes);
     const id = `${Date.now()}_${Math.random().toString(36).slice(2, 10)}.${imageFormat.extension}`;
     const selfUrl = `${origin}/uploads/ai-filters/${id}`;
@@ -671,11 +671,12 @@ async function cacheGeneratedImageOnEdge(origin, imageBytes, imageFormat) {
         contentType: imageFormat.contentType,
         createdAt: Date.now()
     });
-    if (recentGeneratedImages.size > 30) {
+    if (recentGeneratedImages.size > 40) {
         const oldestKey = recentGeneratedImages.keys().next().value;
         recentGeneratedImages.delete(oldestKey);
     }
 
+    const tasks = [];
     try {
         if (typeof caches !== "undefined" && caches.default) {
             const cacheResp = new Response(bytes, {
@@ -685,17 +686,34 @@ async function cacheGeneratedImageOnEdge(origin, imageBytes, imageFormat) {
                     "Access-Control-Allow-Origin": "*"
                 }
             });
-            await caches.default.put(new Request(selfUrl), cacheResp);
+            tasks.push(caches.default.put(new Request(selfUrl), cacheResp).catch(() => { }));
         }
     } catch { }
+
+    if (env?.ONE_TIME_LINKS) {
+        tasks.push(
+            env.ONE_TIME_LINKS.put(`aiimg:${id}`, bytes, {
+                expirationTtl: 3600,
+                metadata: { contentType: imageFormat.contentType }
+            }).catch(() => { })
+        );
+    }
+    if (tasks.length > 0) {
+        await Promise.all(tasks);
+    }
 
     return selfUrl;
 }
 
-async function uploadToImgdbWithFallback(origin, imageBytes, imageFormat) {
-    const selfHostedUrl = await cacheGeneratedImageOnEdge(origin, imageBytes, imageFormat);
-    const bytes = imageBytes instanceof Uint8Array ? imageBytes : new Uint8Array(imageBytes);
+async function uploadToImgdbWithFallback(origin, imageBytes, imageFormat, env) {
+    // Ưu tiên lưu trực tiếp lên Cloudflare KV + Edge Cache (~30ms, ổn định 99.99% tại VN, bỏ hẳn imgdb.io chậm/hay lỗi đăng lại)
+    const selfHostedUrl = await cacheGeneratedImageOnEdge(origin, imageBytes, imageFormat, env);
+    if (env?.ONE_TIME_LINKS) {
+        return selfHostedUrl;
+    }
 
+    // Chỉ dùng imgdb.io làm phương án dự phòng nếu chưa gắn KV Namespace
+    const bytes = imageBytes instanceof Uint8Array ? imageBytes : new Uint8Array(imageBytes);
     try {
         const form = new FormData();
         form.append(
@@ -704,7 +722,7 @@ async function uploadToImgdbWithFallback(origin, imageBytes, imageFormat) {
             `filter.${imageFormat.extension}`
         );
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 4500);
+        const timer = setTimeout(() => controller.abort(), 3000);
         try {
             const response = await fetch("https://imgdb.io/api/v1/upload?ttl=86400", {
                 method: "POST",
@@ -759,6 +777,21 @@ export default {
                 if (typeof caches !== "undefined" && caches.default) {
                     const cached = await caches.default.match(new Request(request.url));
                     if (cached) return cached;
+                }
+            } catch { }
+            try {
+                if (env?.ONE_TIME_LINKS) {
+                    const kvObj = await env.ONE_TIME_LINKS.getWithMetadata(`aiimg:${id}`, { type: "arrayBuffer" });
+                    if (kvObj && kvObj.value) {
+                        return new Response(kvObj.value, {
+                            status: 200,
+                            headers: {
+                                "Content-Type": kvObj.metadata?.contentType || "image/jpeg",
+                                "Cache-Control": "public, max-age=86400",
+                                "Access-Control-Allow-Origin": "*"
+                            }
+                        });
+                    }
                 }
             } catch { }
             return new Response("Image URL expired or unavailable", { status: 404 });
@@ -1443,7 +1476,7 @@ export default {
 
                 const imageFormat = getImageFormat(finalPhotoBytes);
                 const uploadStartedAt = Date.now();
-                const effectiveUrl = await uploadToImgdbWithFallback(url.origin, finalPhotoBytes, imageFormat);
+                const effectiveUrl = await uploadToImgdbWithFallback(url.origin, finalPhotoBytes, imageFormat, env);
                 uploadMs = Date.now() - uploadStartedAt;
 
                 // Chuẩn 100% Firebase HTTPSCallable + DataResponse<GenerateFilteredImagePayload> của Locket 2.73.0
@@ -1524,9 +1557,11 @@ export default {
         }
 
         // 4. TẤT CẢ các Cloud Function khác của Locket (fetchUsers, getMomentViews, ImageCaptionGenerator, ...):
-        // Kiểm tra nếu là Cloud Function AI Caption của Locket (chứa image_base64 + prompt -> LNN News & Quote)
+        // Bỏ qua đọc body với các API đăng bài / tải dữ liệu chuẩn để stream trực tiếp 0ms sang api.locketcamera.com
+        const pLower = url.pathname.toLowerCase();
+        const isFastStreamPath = /postmoment|fetchuser|getmoment|deletemoment|reaction|notification|dynamiclink|latestmoment|friend|profile|account|streak|rollcall|checkuser/i.test(pLower);
         let forwardedRawBody = null;
-        if (request.method === "POST" && (request.headers.get("content-type") || "").includes("application/json")) {
+        if (!isFastStreamPath && request.method === "POST" && (request.headers.get("content-type") || "").includes("application/json")) {
             try {
                 forwardedRawBody = await request.text();
             } catch {
