@@ -1741,18 +1741,22 @@ export default {
                         try {
                             aiModelUsed = "@cf/meta/llama-4-scout-17b-16e-instruct";
                             const aiRes = await runFastVision(aiModelUsed, 3600);
-                            let rawTxt = (aiRes?.response || aiRes?.choices?.[0]?.message?.content || "").trim();
+                            const rawVal = aiRes?.response ?? aiRes?.choices?.[0]?.message?.content ?? "";
                             if (isBreakingNews) {
-                                rawTxt = rawTxt.replace(/^["'\s]+|["'\s]+$/g, "").split("\n")[0].trim();
+                                let rawTxt = String(rawVal || "").replace(/^["'\s]+|["'\s]+$/g, "").split("\n")[0].trim();
                                 if (rawTxt.length > 8) {
                                     captionReply = /^BREAKING NEWS:/i.test(rawTxt) ? rawTxt : `BREAKING NEWS: ${rawTxt}`;
                                 } else {
                                     aiModelUsed = "fallback-short";
                                 }
-                            } else if (rawTxt) {
-                                const jsonMatch = rawTxt.match(/\{[\s\S]*\}/);
-                                if (jsonMatch) {
-                                    const mini = JSON.parse(jsonMatch[0]);
+                            } else if (rawVal) {
+                                let mini = (typeof rawVal === "object" && !Array.isArray(rawVal)) ? rawVal : null;
+                                if (!mini) {
+                                    const rawStr = String(rawVal).trim();
+                                    const jsonMatch = rawStr.match(/\{[\s\S]*\}/);
+                                    if (jsonMatch) mini = JSON.parse(jsonMatch[0]);
+                                }
+                                if (mini && typeof mini === "object") {
                                     const baseObj = JSON.parse(buildFallbackQuotes());
                                     const list = baseObj[quoteArrayKey] || [];
                                     if (mini.lq && mini.la && list[0]) {
