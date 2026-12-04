@@ -24,7 +24,7 @@ const MONITOR_CACHE_URL = "https://monitor.cache.local/v1/photobooth-state";
 const DEFAULT_PHOTOBOOTH_SERVER_URL = "https://vincent-dns.duckdns.org:9999";
 
 // Phiên bản Module đồng bộ cứng mỗi lần update locket.module / combo.module (kiểm tra bởi sync_locket_captions.js)
-const MODULE_VERSION = "20261202e";
+const MODULE_VERSION = "20261204a";
 const MODULE_UPDATED_AT = "03/12/2026";
 const MODULE_CHANGELOG = "Sửa triệt để lỗi xoay mãi của LNN News & Trích dẫn AI bằng cách xử lý trực tiếp Cloud Function ImageCaptionGenerator trên Worker (0đ Vision AI) và gỡ bỏ hoàn toàn firebasevertexai khỏi MITM.";
 
@@ -491,7 +491,8 @@ const FILTER_PROMPTS = {
     ai_driver_grab: "Show the person in the photo with the exact same face, pose and background, wearing a realistic vibrant green and black zip-up motorbike courier windbreaker jacket with white stripes on the sleeves and a matching vibrant green open-face motorbike helmet on their head",
     ai_driver_be: "Show the person in the photo with the exact same face, pose and background, wearing a realistic bright yellow and dark navy blue zip-up motorbike driver windbreaker jacket with 'be' logo on the chest and a bright yellow open-face motorbike helmet on their head",
     ai_driver_xanhsm: "Show the person in the photo with the exact same face, pose and background, wearing a realistic cyan turquoise zip-up motorbike driver windbreaker jacket with white 'Xanh SM' text on the chest and a cyan turquoise open-face motorbike helmet on their head",
-    ai_driver_shopeefood: "Show the person in the photo with the exact same face, pose and background, wearing a realistic bright orange-red food delivery zip-up motorbike windbreaker jacket with white sporty stripes on the sleeves and a matching bright orange-red open-face motorbike helmet on their head"
+    ai_driver_shopeefood: "Show the person in the photo with the exact same face, pose and background, wearing a realistic bright orange-red food delivery zip-up motorbike windbreaker jacket with white sporty stripes on the sleeves and a matching bright orange-red open-face motorbike helmet on their head",
+    ai_tire_lop: "Edit image 0: Keep the person's exact face, clothing, hands, pose, and 100% original background. Wear one huge rigid circular black rubber truck tire (no rim, hollow center) draped around shoulders and chest: upper rim tucked behind neck and shoulder below chin, lower rim across belly/waist."
 };
 
 const PURE_SELFIE_ANCHOR_PROMPT = "Edit image 0: Keep the person in image 0 on the left with their exact same face, expression, hair, pose, outfit, and background unchanged. Place the person from image 1 right beside them on the right side wearing a simple casual black t-shirt, matching the exact same head size and eye level as the person in image 0, leaning in close shoulder-to-shoulder smiling naturally at the camera for a candid two-person smartphone selfie matching the exact lighting, shadows, and camera grain of image 0.";
@@ -1519,9 +1520,11 @@ export default {
                     console.warn(`First AI run failed for ${filterId} (${firstAiErr.message}), retrying with safe prompt...`);
                     const safeFallbackPrompt = filterId.startsWith("ai_selfie_")
                         ? "Edit image 0: Keep the person in image 0 unchanged on the left. Add the person from image 1 smiling naturally beside them on the right in a candid two-person selfie matching the lighting of image 0."
-                        : (refPhotoBytes
-                            ? "Show the person in image 0 with the exact same face, hair, pose, and background, wearing the jacket from image 1"
-                            : "Show the person in the photo with the exact same pose and background, with a vibrant festive aesthetic camera filter");
+                        : (filterId === "ai_tire_lop"
+                            ? "Show the person in image 0 with the exact same face, pose, clothing, and background wearing a giant black rubber truck tire around their shoulders and chest"
+                            : (refPhotoBytes
+                                ? "Show the person in image 0 with the exact same face, hair, pose, and background, wearing the jacket from image 1"
+                                : "Show the person in the photo with the exact same pose and background, with a vibrant festive aesthetic camera filter"));
                     finalPhotoBytes = await runFluxWithPrompt(safeFallbackPrompt, true);
                 }
                 aiMs = Date.now() - aiStartedAt;
