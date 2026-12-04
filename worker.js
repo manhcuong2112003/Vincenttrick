@@ -1288,6 +1288,58 @@ export default {
                         });
                     }
 
+                    // Chuyển tiếp riêng Filter Lốp sang VPS Pose-Fit (<0.8s, 0 Neurons): tự co giãn lốp theo người, giữ 100% đầu/tay/nền
+                    if (filterId.startsWith("ai_tire_lop") && pbServerUrl) {
+                        const trHeaders = { "Content-Type": "application/json" };
+                        if (env?.PHOTOBOOTH_SECRET) {
+                            trHeaders["X-API-Secret"] = env.PHOTOBOOTH_SECRET;
+                        }
+                        const trResp = await fetch(`${pbServerUrl}/tire-render`, {
+                            method: "POST",
+                            headers: trHeaders,
+                            body: JSON.stringify({
+                                filterId,
+                                imageUrl: foundImageUrl,
+                                imageBase64,
+                                authorization: request.headers.get("authorization") || ""
+                            })
+                        });
+                        if (!trResp.ok) {
+                            const errTxt = await trResp.text();
+                            throw new Error(`Tire Server HTTP ${trResp.status}: ${errTxt.slice(0, 160)}`);
+                        }
+                        const trJson = await trResp.json();
+                        if (!trJson?.outputUrl) {
+                            throw new Error("Tire Server did not return outputUrl");
+                        }
+                        const finalPayload = {
+                            result: {
+                                status: 200,
+                                data: { outputUrl: trJson.outputUrl },
+                                outputUrl: trJson.outputUrl,
+                                errors: []
+                            }
+                        };
+                        lastDebugInfo.lastResult = {
+                            status: "ok",
+                            mode: "vps-tire-pose-fit",
+                            filterId,
+                            renderMs: trJson.renderMs,
+                            totalMs: Date.now() - startTime,
+                            outputBytes: trJson.outputBytes,
+                            outputUrl: trJson.outputUrl
+                        };
+                        console.log("LOCKET_RESULT:", JSON.stringify(lastDebugInfo.lastResult));
+                        ctx.waitUntil(syncDebugToRender(env, lastDebugInfo));
+                        return new Response(JSON.stringify(finalPayload), {
+                            status: 200,
+                            headers: {
+                                "Content-Type": "application/json; charset=utf-8",
+                                "Access-Control-Allow-Origin": "*"
+                            }
+                        });
+                    }
+
                     // Chuyển tiếp riêng Depth Text (chữ sau chủ thể) sang Server Python
                     if (filterId.startsWith("depth_") && pbServerUrl) {
                         const dtHeaders = { "Content-Type": "application/json" };
