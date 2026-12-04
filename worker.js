@@ -1625,7 +1625,11 @@ export default {
                     "BREAKING NEWS: Phát hiện nhan sắc vượt mức cho phép ngay lúc này!",
                     "BREAKING NEWS: Nhân vật chính vừa xuất hiện khiến cả hội bạn phải chú ý!",
                     "BREAKING NEWS: Khoảnh khắc đỉnh cao nhất trong ngày vừa được ghi lại!",
-                    "BREAKING NEWS: Bắt gặp một vibe cực cuốn không thể rời mắt!"
+                    "BREAKING NEWS: Bắt gặp một vibe cực cuốn không thể rời mắt!",
+                    "BREAKING NEWS: Tín hiệu vũ trụ xác nhận hôm nay là ngày của nhân vật chính!",
+                    "BREAKING NEWS: Camera vừa ghi lại một khung hình 10 điểm không có nhưng!",
+                    "BREAKING NEWS: Cập nhật khẩn: Độ đẹp trai/xinh gái trong khung hình đang tăng đột biến!",
+                    "BREAKING NEWS: Hiện trường ghi nhận một pha thả dáng cực kỳ tự nhiên và cuốn hút!"
                 ];
                 try {
                     const parsed = JSON.parse(forwardedRawBody);
@@ -1664,53 +1668,95 @@ export default {
                     const VIBE_VPOP_POOLS = {
                         happy: [
                             ["Nơi này có anh", "Sơn Tùng M-TP"],
+                            ["Muộn rồi mà sao còn", "Sơn Tùng M-TP"],
                             ["Mặt trời của em", "Phương Ly"],
                             ["Đen đá không đường", "AMEE"],
                             ["Anh nhà ở đâu thế?", "AMEE"],
+                            ["Tình bạn diệu kỳ", "AMEE"],
                             ["See Tình", "Hoàng Thùy Linh"],
+                            ["Để Mị nói cho mà nghe", "Hoàng Thùy Linh"],
                             ["Đi đu đưa đi", "Bích Phương"],
-                            ["Yêu 5", "Rhymastic"]
+                            ["Yêu 5", "Rhymastic"],
+                            ["Một nhà", "Da LAB"],
+                            ["Ngày đầu tiên", "Đức Phúc"],
+                            ["Chăm hoa", "MONO"],
+                            ["Người hãy quên em đi", "Mỹ Tâm"]
                         ],
                         chill: [
                             ["Bài này chill phết", "Đen Vâu ft. MIN"],
                             ["Đưa nhau đi trốn", "Đen Vâu ft. Linh Cáo"],
+                            ["Đi về nhà", "Đen Vâu x JustaTee"],
+                            ["Đi theo bóng mặt trời", "Đen Vâu"],
                             ["Bước qua nhau", "Vũ."],
+                            ["Bình yên", "Vũ."],
                             ["Nàng thơ", "Hoàng Dũng"],
                             ["Tháng tư là lời nói dối của em", "Hà Anh Tuấn"],
                             ["Có hẹn với thanh xuân", "MONSTAR"],
-                            ["Từng quen", "Wren Evans"]
+                            ["Từng quen", "Wren Evans"],
+                            ["Gác lại âu lo", "Da LAB"],
+                            ["Thanh xuân", "Da LAB"],
+                            ["Tình đắng như ly cà phê", "Nân x Ngơ"],
+                            ["Phép màu", "MAYDAYs"]
                         ],
                         love: [
                             ["Đừng làm trái tim anh đau", "Sơn Tùng M-TP"],
+                            ["Có chắc yêu là đây", "Sơn Tùng M-TP"],
+                            ["Chắc ai đó sẽ về", "Sơn Tùng M-TP"],
                             ["Em là ngoại lệ của anh", "Phương Ly"],
+                            ["Thằng điên", "JustaTee & Phương Ly"],
                             ["Ánh nắng của anh", "Đức Phúc"],
-                            ["Có chàng trai viết lên cây", "Phan Mạnh Quỳnh"],
                             ["Hơn cả yêu", "Đức Phúc"],
+                            ["Có chàng trai viết lên cây", "Phan Mạnh Quỳnh"],
                             ["Bùa yêu", "Bích Phương"],
-                            ["Chắc ai đó sẽ về", "Sơn Tùng M-TP"]
+                            ["Có em chờ", "MIN"],
+                            ["Sau tất cả", "ERIK"],
+                            ["Đường tôi chở em về", "buitruonglinh"],
+                            ["Bông hoa đẹp nhất", "Quân A.P"],
+                            ["Ước gì", "Mỹ Tâm"]
                         ],
                         cool: [
                             ["Không thể say", "HIEUTHUHAI"],
                             ["Ngủ một mình", "HIEUTHUHAI"],
-                            ["Chạy ngay đi", "Sơn Tùng M-TP"],
                             ["Trình", "HIEUTHUHAI"],
+                            ["Chạy ngay đi", "Sơn Tùng M-TP"],
+                            ["Hãy trao cho anh", "Sơn Tùng M-TP"],
+                            ["Lạc trôi", "Sơn Tùng M-TP"],
                             ["Nếu lúc đó", "tlinh"],
-                            ["Mang tiền về cho mẹ", "Đen Vâu"]
+                            ["Gái độc thân", "tlinh"],
+                            ["Mang tiền về cho mẹ", "Đen Vâu"],
+                            ["Mười năm", "Đen Vâu"],
+                            ["Bên trên tầng lầu", "Tăng Duy Tân"],
+                            ["Thủy triều", "QUANG HÙNG MASTERD"],
+                            ["Hào quang", "RHYDER"],
+                            ["Bắc Bling", "Hòa Minzy"]
                         ],
                         sad: [
                             ["Chúng ta của hiện tại", "Sơn Tùng M-TP"],
+                            ["Cơn mưa ngang qua", "Sơn Tùng M-TP"],
+                            ["Nắng ấm xa dần", "Sơn Tùng M-TP"],
                             ["Lạ lùng", "Vũ."],
+                            ["Bước qua mùa cô đơn", "Vũ."],
+                            ["Những lời hứa bỏ quên", "Vũ."],
                             ["Chạm khẽ tim anh một chút thôi", "Noo Phước Thịnh"],
                             ["Cắt đôi nỗi sầu", "Tăng Duy Tân"],
                             ["Nước mắt em lau bằng tình yêu mới", "Da LAB"],
-                            ["Một triệu khả năng", "tlinh"]
+                            ["Mascara", "Chillies"],
+                            ["Vùng ký ức", "Chillies"],
+                            ["Chạm đáy nỗi đau", "ERIK"],
+                            ["Không thể cùng nhau suốt kiếp", "Hòa Minzy"],
+                            ["Đúng cũng thành sai", "Mỹ Tâm"]
                         ],
                         winter: [
+                            ["Chuyện của mùa đông", "Hà Anh Tuấn"],
+                            ["Tháng mấy em nhớ anh?", "Hà Anh Tuấn"],
                             ["Mùa đông sẽ qua", "Mỹ Tâm"],
                             ["Đông kiếm em", "Vũ."],
-                            ["Tháng mười hai", "Vũ."],
+                            ["Những lời hứa bỏ quên", "Vũ."],
+                            ["Tuyết yêu thương", "Young Uno"],
                             ["Gió vẫn hát", "Long Phạm"],
-                            ["Có hẹn với thanh xuân", "MONSTAR"]
+                            ["Có hẹn với thanh xuân", "MONSTAR"],
+                            ["Sao anh chưa về nhà", "AMEE"],
+                            ["Nàng thơ", "Hoàng Dũng"]
                         ]
                     };
                     const ALL_VPOP = Object.values(VIBE_VPOP_POOLS).flat();
@@ -1721,23 +1767,52 @@ export default {
                             greek_philosophy: [
                                 ["Hãy sống trọn vẹn từng khoảnh khắc.", "Marcus Aurelius"],
                                 ["Hạnh phúc nằm ở sự an yên trong tâm hồn.", "Epicurus"],
-                                ["Mọi thứ đều thay đổi, chỉ có kỷ niệm là còn mãi.", "Heraclitus"]
+                                ["Mọi thứ đều thay đổi, chỉ có kỷ niệm là còn mãi.", "Heraclitus"],
+                                ["Hiểu mình là khởi đầu của mọi sự khôn ngoan.", "Aristotle"],
+                                ["Thời gian trôi đi không đợi ai, hãy trân trọng hôm nay.", "Seneca"],
+                                ["Tâm tĩnh lặng thì nhìn đâu cũng thấy bình yên.", "Epictetus"],
+                                ["Niềm vui lớn nhất đến từ những điều giản dị.", "Epicurus"],
+                                ["Cuộc đời được tô màu bởi chính suy nghĩ của bạn.", "Marcus Aurelius"],
+                                ["Biết đủ là giàu có thật sự.", "Socrates"],
+                                ["Mỗi ngày mới là một cơ hội để bắt đầu lại.", "Plato"]
                             ],
                             famous_modern_figures: [
                                 ["Cứ đi rồi sẽ đến.", "Đen Vâu"],
                                 ["Hôm nay không cần cố quá, chỉ cần vui.", "Đen Vâu"],
+                                ["Nấu cho mình những niềm vui nhỏ mỗi ngày.", "Đen Vâu"],
                                 ["Sống là để trải nghiệm, đừng ngại bước tiếp.", "Sơn Tùng M-TP"],
-                                ["Điều đẹp nhất là khoảnh khắc ta sống thật với mình.", "Trịnh Công Sơn"]
+                                ["Muốn ngồi ở vị trí không ai ngồi được thì phải chịu cảm giác không ai chịu được.", "Sơn Tùng M-TP"],
+                                ["Điều đẹp nhất là khoảnh khắc ta sống thật với mình.", "Trịnh Công Sơn"],
+                                ["Sống trong đời sống cần có một tấm lòng.", "Trịnh Công Sơn"],
+                                ["Có những ngày chẳng cần lý do gì vẫn thấy đời thật dễ thương.", "Nguyễn Nhật Ánh"],
+                                ["Tuổi trẻ giống như cơn mưa rào, dù ướt vẫn muốn tắm thêm lần nữa.", "Nguyễn Nhật Ánh"],
+                                ["Cứ làm hết mình với đam mê, rồi mọi thứ tốt đẹp sẽ tìm đến.", "Mỹ Tâm"],
+                                ["Âm nhạc và kỷ niệm luôn giữ chúng ta trẻ mãi.", "Hà Anh Tuấn"],
+                                ["Thà một phút huy hoàng rồi chợt tắt.", "Xuân Diệu"]
                             ],
                             film_and_tv: [
                                 ["Thanh xuân giống như một cơn mưa rào.", "Cô Gái Năm Ấy Chúng Ta Cùng Theo Đuổi"],
                                 ["Có những ngày chỉ muốn lưu giữ mãi phút giây này.", "Mắt Biếc"],
-                                ["Khoảnh khắc đẹp nhất luôn là ngay lúc này.", "Em Và Trịnh"]
+                                ["Tôi thấy hoa vàng trên cỏ xanh, thấy bình yên trong từng khung hình.", "Tôi Thấy Hoa Vàng Trên Cỏ Xanh"],
+                                ["Khoảnh khắc đẹp nhất luôn là ngay lúc này.", "Em Và Trịnh"],
+                                ["Gia đình và những người thương yêu luôn là điểm tựa bình yên nhất.", "Về Nhà Đi Con"],
+                                ["Ai rồi cũng có một thời thanh xuân rực rỡ để nhớ về.", "Tháng Năm Rực Rỡ"],
+                                ["Cuộc đời ngắn lắm, vui được ngày nào hay ngày đó.", "Bố Già"],
+                                ["Mỗi tấm ảnh là một mảnh ký ức không bao giờ phai.", "Mai"],
+                                ["Đừng chờ đợi ngày hoàn hảo, hãy làm cho hôm nay thật đáng nhớ.", "Chàng Trai Năm Ấy"],
+                                ["Thanh xuân không quay lại, nên cứ sống hết mình khi còn có thể.", "Em Chưa 18"]
                             ],
                             athlete: [
                                 ["Không bao giờ bỏ cuộc trước giờ bóng lăn.", "Nguyễn Quang Hải"],
                                 ["Cố gắng hết mình, kết quả sẽ tự trả lời.", "Nguyễn Tiến Linh"],
-                                ["Kỷ luật và đam mê tạo nên nhà vô địch.", "Nguyễn Thị Ánh Viên"]
+                                ["Kỷ luật và đam mê tạo nên nhà vô địch.", "Nguyễn Thị Ánh Viên"],
+                                ["Chỉ cần còn cơ hội, tôi vẫn sẽ chiến đấu đến giây cuối cùng.", "Hoàng Xuân Vinh"],
+                                ["Áp lực tạo nên kim cương trên đường chạy.", "Nguyễn Thị Oanh"],
+                                ["Mỗi giọt mồ hôi hôm nay là bước đệm cho chiến thắng ngày mai.", "Nguyễn Huy Hoàng"],
+                                ["Chiến thắng đẹp nhất là vượt qua giới hạn của chính bản thân.", "Nguyễn Thùy Linh"],
+                                ["Ra sân là cháy hết mình vì màu cờ sắc áo.", "Đỗ Hùng Dũng"],
+                                ["Thất bại chỉ là bài học để lần sau trở lại mạnh mẽ hơn.", "Quế Ngọc Hải"],
+                                ["Không có đường tắt dẫn đến đỉnh cao, chỉ có sự bền bỉ.", "Nguyễn Xuân Son"]
                             ]
                         };
                         return {
