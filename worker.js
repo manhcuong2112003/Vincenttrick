@@ -24,7 +24,7 @@ const MONITOR_CACHE_URL = "https://monitor.cache.local/v1/photobooth-state";
 const DEFAULT_PHOTOBOOTH_SERVER_URL = "https://vincent-dns.duckdns.org:9999";
 
 // Phiên bản Module đồng bộ cứng mỗi lần update locket.module / combo.module (kiểm tra bởi sync_locket_captions.js)
-const MODULE_VERSION = "20261204d";
+const MODULE_VERSION = "20261204e";
 const MODULE_UPDATED_AT = "03/12/2026";
 const MODULE_CHANGELOG = "Sửa triệt để lỗi xoay mãi của LNN News & Trích dẫn AI bằng cách xử lý trực tiếp Cloud Function ImageCaptionGenerator trên Worker (0đ Vision AI) và gỡ bỏ hoàn toàn firebasevertexai khỏi MITM.";
 
@@ -492,8 +492,9 @@ const FILTER_PROMPTS = {
     ai_driver_be: "Show the person in the photo with the exact same face, pose and background, wearing a realistic bright yellow and dark navy blue zip-up motorbike driver windbreaker jacket with 'be' logo on the chest and a bright yellow open-face motorbike helmet on their head",
     ai_driver_xanhsm: "Show the person in the photo with the exact same face, pose and background, wearing a realistic cyan turquoise zip-up motorbike driver windbreaker jacket with white 'Xanh SM' text on the chest and a cyan turquoise open-face motorbike helmet on their head",
     ai_driver_shopeefood: "Show the person in the photo with the exact same face, pose and background, wearing a realistic bright orange-red food delivery zip-up motorbike windbreaker jacket with white sporty stripes on the sleeves and a matching bright orange-red open-face motorbike helmet on their head",
-    ai_tire_lop: "Edit image 0: Keep exact face, outfit, pose, hands, and 100% original background. Carry a huge chunky black rubber truck tire (no rim) slung diagonally around torso and waist: upper arc tucked behind one shoulder beside the cheek (BELOW top of head), lower arc crossing IN FRONT of stomach/hips, torso inside the hole.",
-    ai_tire_lop_v2: "Edit image 0: Keep exact face, outfit, pose, hands, and 100% original background. Carry a huge chunky black rubber truck tire (no rim) slung diagonally around torso and waist: upper arc tucked behind one shoulder beside the cheek (BELOW top of head), lower arc crossing IN FRONT of stomach/hips, torso inside the hole."
+    ai_tire_lop: "Edit image 0: Keep the person's exact head, face, arms, hands, outfit, pose, and background completely untouched. Place ONE single huge hollow black rubber truck tire (no rim) diagonally around their torso/waist: upper rim behind their back/shoulders below the chin, lower rim crossing IN FRONT OF waist/hips.",
+    ai_tire_lop_v2: "Edit image 0: Keep the person's exact head, face, arms, hands, outfit, pose, and background completely untouched. Place ONE single huge hollow black rubber truck tire (no rim) diagonally around their torso/waist: upper rim behind their back/shoulders below the chin, lower rim crossing IN FRONT OF waist/hips.",
+    ai_tire_lop_v3: "Edit image 0: Keep the person's exact head, face, arms, hands, outfit, pose, and background completely untouched. Place ONE single huge hollow black rubber truck tire (no rim) diagonally around their torso/waist: upper rim behind their back/shoulders below the chin, lower rim crossing IN FRONT OF waist/hips."
 };
 
 const PURE_SELFIE_ANCHOR_PROMPT = "Edit image 0: Keep the person in image 0 on the left with their exact same face, expression, hair, pose, outfit, and background unchanged. Place the person from image 1 right beside them on the right side wearing a simple casual black t-shirt, matching the exact same head size and eye level as the person in image 0, leaning in close shoulder-to-shoulder smiling naturally at the camera for a candid two-person smartphone selfie matching the exact lighting, shadows, and camera grain of image 0.";
