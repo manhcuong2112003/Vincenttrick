@@ -1661,7 +1661,7 @@ export default {
                         }
                     }
 
-                    const buildFallbackQuotes = () => {
+                    const buildFallbackQuotesObj = () => {
                         const pools = {
                             pop_music: [
                                 ["Đừng làm trái tim anh đau", "Sơn Tùng M-TP"],
@@ -1695,7 +1695,7 @@ export default {
                                 ["Mamba mentality.", "Kobe Bryant"]
                             ]
                         };
-                        return JSON.stringify({
+                        return {
                             [quoteArrayKey]: allowedCats.slice(0, 5).map((cat) => {
                                 const list = pools[cat] || pools.pop_music;
                                 const pick = list[Math.floor(Math.random() * list.length)];
@@ -1705,20 +1705,22 @@ export default {
                                     [quoteAuthorKey]: pick[1]
                                 };
                             })
-                        });
+                        };
                     };
 
-                    let captionReply = isBreakingNews
-                        ? FALLBACK_LNN[Math.floor(Math.random() * FALLBACK_LNN.length)]
-                        : buildFallbackQuotes();
+                    const isStructuredSchema = Boolean(respFormat);
+                    let quoteDataObj = isStructuredSchema ? buildFallbackQuotesObj() : null;
+                    let captionReply = isStructuredSchema
+                        ? JSON.stringify(quoteDataObj)
+                        : FALLBACK_LNN[Math.floor(Math.random() * FALLBACK_LNN.length)];
                     let aiModelUsed = "fallback";
                     let aiErrMsg = null;
 
                     if (env?.AI && typeof env.AI.run === "function") {
                         // Tối ưu tối đa tốc độ (<2s): chỉ sinh 1 câu ngắn cho LNN hoặc 1 cặp lyric (V-Pop / Quốc tế) khớp ảnh cho Quote rồi ghép pool chuẩn schema
-                        const aiPrompt = isBreakingNews
-                            ? "Write ONE short witty Vietnamese breaking news headline describing this photo. Start with 'BREAKING NEWS: '. Return ONLY that 1 line."
-                            : `Look at this photo. Return ONLY raw JSON {"lq":"short recognizable V-Pop or US-UK/K-Pop lyric matching this photo vibe","la":"artist name","fq":"short witty movie/famous quote fitting photo","fa":"author"}. No markdown.`;
+                        const aiPrompt = isStructuredSchema
+                            ? `Look at this photo. Return ONLY raw JSON {"lq":"short recognizable V-Pop or US-UK/K-Pop lyric matching this photo vibe","la":"artist name","fq":"short witty movie/famous quote fitting photo","fa":"author"}. No markdown.`
+                            : "Write ONE short witty Vietnamese breaking news headline describing this photo. Start with 'BREAKING NEWS: '. Return ONLY that 1 line.";
                         const aiMessages = imgB64
                             ? [{
                                 role: "user",
@@ -1733,7 +1735,7 @@ export default {
                             const timeoutP = new Promise((_, rej) => setTimeout(() => rej(new Error(`AI timeout ${timeoutMs}ms`)), timeoutMs));
                             const runP = env.AI.run(modelName, {
                                 messages: aiMessages,
-                                max_tokens: isBreakingNews ? 50 : 85
+                                max_tokens: isStructuredSchema ? 85 : 50
                             });
                             return Promise.race([runP, timeoutP]);
                         };
@@ -1742,10 +1744,10 @@ export default {
                             aiModelUsed = "@cf/meta/llama-4-scout-17b-16e-instruct";
                             const aiRes = await runFastVision(aiModelUsed, 3600);
                             const rawVal = aiRes?.response ?? aiRes?.choices?.[0]?.message?.content ?? "";
-                            if (isBreakingNews) {
+                            if (!isStructuredSchema) {
                                 let rawTxt = String(rawVal || "").replace(/^["'\s]+|["'\s]+$/g, "").split("\n")[0].trim();
                                 if (rawTxt.length > 8) {
-                                    captionReply = /^BREAKING NEWS:/i.test(rawTxt) ? rawTxt : `BREAKING NEWS: ${rawTxt}`;
+                                    captionReply = (isBreakingNews && !/^BREAKING NEWS:/i.test(rawTxt)) ? `BREAKING NEWS: ${rawTxt}` : rawTxt;
                                 } else {
                                     aiModelUsed = "fallback-short";
                                 }
@@ -1756,18 +1758,21 @@ export default {
                                     const jsonMatch = rawStr.match(/\{[\s\S]*\}/);
                                     if (jsonMatch) mini = JSON.parse(jsonMatch[0]);
                                 }
-                                if (mini && typeof mini === "object") {
-                                    const baseObj = JSON.parse(buildFallbackQuotes());
-                                    const list = baseObj[quoteArrayKey] || [];
-                                    if (mini.lq && mini.la && list[0]) {
-                                        list[0][quoteTextKey] = String(mini.lq).trim();
-                                        list[0][quoteAuthorKey] = String(mini.la).trim();
+                                if (mini && typeof mini === "object" && quoteDataObj) {
+                                    const list = quoteDataObj[quoteArrayKey] || [];
+                                    const lq = String(mini.lq || "").replace(/^["“]|["”]$/g, "").trim();
+                                    const la = String(mini.la || "").trim();
+                                    const fq = String(mini.fq || "").replace(/^["“]|["”]$/g, "").trim();
+                                    const fa = String(mini.fa || "").trim();
+                                    if (lq && la && list[0]) {
+                                        list[0][quoteTextKey] = lq;
+                                        list[0][quoteAuthorKey] = la;
                                     }
-                                    if (mini.fq && mini.fa && list[2]) {
-                                        list[2][quoteTextKey] = String(mini.fq).trim();
-                                        list[2][quoteAuthorKey] = String(mini.fa).trim();
+                                    if (fq && fa && list[2]) {
+                                        list[2][quoteTextKey] = fq;
+                                        list[2][quoteAuthorKey] = fa;
                                     }
-                                    captionReply = JSON.stringify({ [quoteArrayKey]: list });
+                                    captionReply = JSON.stringify(quoteDataObj);
                                 }
                             }
                         } catch (aiErr) {
@@ -1790,7 +1795,7 @@ export default {
                         status: "ok",
                         mode: "cloud-function-ai-caption",
                         path: url.pathname,
-                        type: isBreakingNews ? "breaking_news" : "quote",
+                        type: isStructuredSchema ? "quote" : "breaking_news",
                         aiModel: aiModelUsed,
                         aiError: aiErrMsg,
                         totalMs: Date.now() - capStart,
@@ -1798,11 +1803,15 @@ export default {
                     };
                     ctx.waitUntil(syncDebugToRender(env, lastDebugInfo));
 
+                    // ImageCaptionGenerator.FunctionResponse<T> giải mã trường `result.data` trực tiếp thành T:
+                    // - BreakingNews (T = CaptionData): { caption: "..." }
+                    // - Quote (T = QuoteCaptionGenerator.Response): { quotes: [ { category, quote, attribution } ] }
+                    const responseData = isStructuredSchema ? quoteDataObj : { caption: captionReply };
                     return new Response(JSON.stringify({
                         result: {
                             status: 200,
                             caption: captionReply,
-                            data: { caption: captionReply }
+                            data: responseData
                         }
                     }), {
                         status: 200,
