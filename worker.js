@@ -483,9 +483,9 @@ const FILTER_PROMPTS = {
     stk_halloween_pumpkin: "Show the person in the photo with the exact same pose and background, with glowing jack-o-lantern Halloween pumpkins and spooky purple candlelight around them",
     stk_midautumn_rabbit: "Show the person in the photo with the exact same pose and background, with glowing colorful Mid-Autumn lanterns and a cute white jade rabbit on their shoulder",
 
-    // Weather AI (tinh chỉnh tự nhiên, không bị lố)
-    ai_blizzard_snow: "Show the person in the photo with the exact same face, pose and background, with gentle realistic winter snowflakes softly falling through the air and cool crisp winter lighting",
-    ai_scorching_sun: "Show the person in the photo with the exact same face, pose and background, bathed in warm natural golden afternoon sunlight with soft summer lens flare",
+    // Weather AI fallback (không nhuộm xanh, không bịa thêm người)
+    ai_blizzard_snow: "Keep all people, faces, poses, objects, and original natural lighting completely unchanged. Only add delicate pure white snow crystals softly falling in the air with natural depth and zero color tint",
+    ai_scorching_sun: "Keep all people, faces, poses, objects, and background completely unchanged. Only add natural warm golden sunlight beams and soft optical lens flare from the top corner",
 
     // Bộ 4 Tài Xế Công Nghệ (0đ trên FLUX.2 Klein 4B — đã tinh chỉnh né từ khóa bị chặn)
     ai_driver_grab: "Show the person in the photo with the exact same face, pose and background, wearing a realistic vibrant green and black zip-up motorbike courier windbreaker jacket with white stripes on the sleeves and a matching vibrant green open-face motorbike helmet on their head",
@@ -1233,6 +1233,58 @@ export default {
                         }
                     }
 
+                    // Chuyển tiếp Weather (Tuyết Rơi / Nắng Chói) sang VPS (<0.5s): giữ 100% mặt/người gốc, 0 lớp phủ xanh, 0 bịa thêm người
+                    if ((filterId === "ai_blizzard_snow" || filterId === "ai_scorching_sun") && pbServerUrl) {
+                        const wrHeaders = { "Content-Type": "application/json" };
+                        if (env?.PHOTOBOOTH_SECRET) {
+                            wrHeaders["X-API-Secret"] = env.PHOTOBOOTH_SECRET;
+                        }
+                        const wrResp = await fetch(`${pbServerUrl}/weather-render`, {
+                            method: "POST",
+                            headers: wrHeaders,
+                            body: JSON.stringify({
+                                filterId,
+                                imageUrl: foundImageUrl,
+                                imageBase64,
+                                authorization: request.headers.get("authorization") || ""
+                            })
+                        });
+                        if (!wrResp.ok) {
+                            const errTxt = await wrResp.text();
+                            throw new Error(`Weather Server HTTP ${wrResp.status}: ${errTxt.slice(0, 160)}`);
+                        }
+                        const wrJson = await wrResp.json();
+                        if (!wrJson?.outputUrl) {
+                            throw new Error("Weather Server did not return outputUrl");
+                        }
+                        const finalPayload = {
+                            result: {
+                                status: 200,
+                                data: { outputUrl: wrJson.outputUrl },
+                                outputUrl: wrJson.outputUrl,
+                                errors: []
+                            }
+                        };
+                        lastDebugInfo.lastResult = {
+                            status: "ok",
+                            mode: "vps-weather-render",
+                            filterId,
+                            renderMs: wrJson.renderMs,
+                            totalMs: Date.now() - startTime,
+                            outputBytes: wrJson.outputBytes,
+                            outputUrl: wrJson.outputUrl
+                        };
+                        console.log("LOCKET_RESULT:", JSON.stringify(lastDebugInfo.lastResult));
+                        ctx.waitUntil(syncDebugToRender(env, lastDebugInfo));
+                        return new Response(JSON.stringify(finalPayload), {
+                            status: 200,
+                            headers: {
+                                "Content-Type": "application/json; charset=utf-8",
+                                "Access-Control-Allow-Origin": "*"
+                            }
+                        });
+                    }
+
                     // Chuyển tiếp riêng Depth Text (chữ sau chủ thể) sang Server Python
                     if (filterId.startsWith("depth_") && pbServerUrl) {
                         const dtHeaders = { "Content-Type": "application/json" };
@@ -1615,7 +1667,11 @@ export default {
                                 ["Đừng làm trái tim anh đau", "Sơn Tùng M-TP"],
                                 ["We don't talk anymore", "Charlie Puth"],
                                 ["Chạy ngay đi trước khi mọi điều dần tồi tệ hơn", "Sơn Tùng M-TP"],
-                                ["I'm in my reputation era", "Taylor Swift"]
+                                ["Nơi này có anh", "Sơn Tùng M-TP"],
+                                ["Bước qua nhau", "Vũ."],
+                                ["Die With A Smile", "Lady Gaga & Bruno Mars"],
+                                ["Cruel Summer", "Taylor Swift"],
+                                ["Nàng thơ", "Hoàng Dũng"]
                             ],
                             greek_philosophy: [
                                 ["Hãy sống trọn vẹn từng khoảnh khắc.", "Marcus Aurelius"],
@@ -1625,7 +1681,8 @@ export default {
                             famous_modern_figures: [
                                 ["Cứ đi rồi sẽ đến.", "Đen Vâu"],
                                 ["Stay hungry, stay foolish.", "Steve Jobs"],
-                                ["Hôm nay không cần cố quá, chỉ cần vui.", "Đen Vâu"]
+                                ["Hôm nay không cần cố quá, chỉ cần vui.", "Đen Vâu"],
+                                ["Thà là một phút huy hoàng rồi chợt tắt.", "Xuân Diệu"]
                             ],
                             film_and_tv: [
                                 ["Khoảnh khắc đẹp nhất là ngay lúc này.", "Cinema"],
@@ -1658,9 +1715,10 @@ export default {
                     let aiErrMsg = null;
 
                     if (env?.AI && typeof env.AI.run === "function") {
+                        // Tối ưu tối đa tốc độ (<2s): chỉ sinh 1 câu ngắn cho LNN hoặc 1 cặp lyric (V-Pop / Quốc tế) khớp ảnh cho Quote rồi ghép pool chuẩn schema
                         const aiPrompt = isBreakingNews
-                            ? "Look at this photo and write ONE short witty Vietnamese breaking news headline describing what you see. Start strictly with 'BREAKING NEWS: '. Return ONLY the single headline sentence."
-                            : `Look at this photo and return ONLY a valid JSON object (no markdown) with key "${quoteArrayKey}" containing 5 short recognizable quotes or song lyrics (mix of Vietnamese V-Pop/culture and global hits) fitting this photo — exactly one for each category in ${JSON.stringify(allowedCats)}. Each item MUST have keys "${quoteCatKey}", "${quoteTextKey}", "${quoteAuthorKey}".`;
+                            ? "Write ONE short witty Vietnamese breaking news headline describing this photo. Start with 'BREAKING NEWS: '. Return ONLY that 1 line."
+                            : `Look at this photo. Return ONLY raw JSON {"lq":"short recognizable V-Pop or US-UK/K-Pop lyric matching this photo vibe","la":"artist name","fq":"short witty movie/famous quote fitting photo","fa":"author"}. No markdown.`;
                         const aiMessages = imgB64
                             ? [{
                                 role: "user",
@@ -1671,25 +1729,18 @@ export default {
                             }]
                             : [{ role: "user", content: aiPrompt }];
 
-                        const runFastVision = async (modelName) => {
-                            const timeoutP = new Promise((_, rej) => setTimeout(() => rej(new Error("AI timeout 4200ms")), 4200));
+                        const runFastVision = async (modelName, timeoutMs) => {
+                            const timeoutP = new Promise((_, rej) => setTimeout(() => rej(new Error(`AI timeout ${timeoutMs}ms`)), timeoutMs));
                             const runP = env.AI.run(modelName, {
                                 messages: aiMessages,
-                                max_tokens: isBreakingNews ? 65 : 260
+                                max_tokens: isBreakingNews ? 50 : 85
                             });
                             return Promise.race([runP, timeoutP]);
                         };
 
                         try {
-                            let aiRes;
-                            try {
-                                aiModelUsed = "@cf/meta/llama-4-scout-17b-16e-instruct";
-                                aiRes = await runFastVision(aiModelUsed);
-                            } catch (m1Err) {
-                                aiErrMsg = `m1:${m1Err.message}`;
-                                aiModelUsed = "@cf/google/gemma-3-12b-it";
-                                aiRes = await runFastVision(aiModelUsed);
-                            }
+                            aiModelUsed = "@cf/meta/llama-4-scout-17b-16e-instruct";
+                            const aiRes = await runFastVision(aiModelUsed, 3600);
                             let rawTxt = (aiRes?.response || aiRes?.choices?.[0]?.message?.content || "").trim();
                             if (isBreakingNews) {
                                 rawTxt = rawTxt.replace(/^["'\s]+|["'\s]+$/g, "").split("\n")[0].trim();
@@ -1701,35 +1752,36 @@ export default {
                             } else if (rawTxt) {
                                 const jsonMatch = rawTxt.match(/\{[\s\S]*\}/);
                                 if (jsonMatch) {
-                                    const obj = JSON.parse(jsonMatch[0]);
-                                    const arr = obj[quoteArrayKey];
-                                    if (Array.isArray(arr) && arr.length > 0) {
-                                        // Đảm bảo đủ đúng 5 category theo schema Swift QuoteCaptionGenerator.Response
-                                        const fallbackObj = JSON.parse(buildFallbackQuotes());
-                                        const byCat = new Map();
-                                        for (const item of arr) {
-                                            const c = String(item?.[quoteCatKey] || "").trim();
-                                            const t = String(item?.[quoteTextKey] || item?.quote || item?.text || "").trim();
-                                            const a = String(item?.[quoteAuthorKey] || item?.attribution || item?.author || "").trim();
-                                            if (allowedCats.includes(c) && t && a && !byCat.has(c)) {
-                                                byCat.set(c, { [quoteCatKey]: c, [quoteTextKey]: t, [quoteAuthorKey]: a });
-                                            }
-                                        }
-                                        const sanitized = allowedCats.slice(0, 5).map((cat, idx) =>
-                                            byCat.get(cat) || fallbackObj[quoteArrayKey][idx]
-                                        );
-                                        captionReply = JSON.stringify({ [quoteArrayKey]: sanitized });
+                                    const mini = JSON.parse(jsonMatch[0]);
+                                    const baseObj = JSON.parse(buildFallbackQuotes());
+                                    const list = baseObj[quoteArrayKey] || [];
+                                    if (mini.lq && mini.la && list[0]) {
+                                        list[0][quoteTextKey] = String(mini.lq).trim();
+                                        list[0][quoteAuthorKey] = String(mini.la).trim();
                                     }
+                                    if (mini.fq && mini.fa && list[2]) {
+                                        list[2][quoteTextKey] = String(mini.fq).trim();
+                                        list[2][quoteAuthorKey] = String(mini.fa).trim();
+                                    }
+                                    captionReply = JSON.stringify({ [quoteArrayKey]: list });
                                 }
                             }
                         } catch (aiErr) {
-                            aiErrMsg = (aiErrMsg ? aiErrMsg + " | " : "") + aiErr.message;
+                            aiErrMsg = aiErr.message;
                             aiModelUsed = "fallback-err";
                             console.warn("AI Caption Vision fallback:", aiErrMsg);
                         }
                     }
 
                     lastDebugInfo.timestamp = new Date().toISOString();
+                    lastDebugInfo.lastRequestSchema = {
+                        captionEndpoint: url.pathname,
+                        keys: Object.keys(reqData),
+                        model: reqData.model || null,
+                        imgBytesApprox: Math.round(imgB64.length * 0.75),
+                        promptPreview: promptStr.slice(0, 100),
+                        responseFormat: respFormat
+                    };
                     lastDebugInfo.lastResult = {
                         status: "ok",
                         mode: "cloud-function-ai-caption",
@@ -1738,7 +1790,7 @@ export default {
                         aiModel: aiModelUsed,
                         aiError: aiErrMsg,
                         totalMs: Date.now() - capStart,
-                        preview: captionReply.slice(0, 140)
+                        preview: captionReply
                     };
                     ctx.waitUntil(syncDebugToRender(env, lastDebugInfo));
 
