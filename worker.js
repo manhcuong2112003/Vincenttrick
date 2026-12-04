@@ -1661,38 +1661,75 @@ export default {
                         }
                     }
 
-                    const buildFallbackQuotesObj = () => {
+                    const VIBE_VPOP_POOLS = {
+                        happy: [
+                            ["Nơi này có anh", "Sơn Tùng M-TP"],
+                            ["Mặt trời của em", "Phương Ly"],
+                            ["Đen đá không đường", "AMEE"],
+                            ["Yêu 5", "Rhymastic"],
+                            ["Tình yêu màu nắng", "Đoàn Thúy Trang"]
+                        ],
+                        chill: [
+                            ["Bước qua nhau", "Vũ."],
+                            ["Nàng thơ", "Hoàng Dũng"],
+                            ["Bài này chill phết", "Đen Vâu ft. MIN"],
+                            ["Lạ lùng", "Vũ."],
+                            ["Tháng tư là lời nói dối của em", "Hà Anh Tuấn"]
+                        ],
+                        love: [
+                            ["Đừng làm trái tim anh đau", "Sơn Tùng M-TP"],
+                            ["Em là ngoại lệ của anh", "Phương Ly"],
+                            ["Ánh nắng của anh", "Đức Phúc"],
+                            ["Có chàng trai viết lên cây", "Phan Mạnh Quỳnh"],
+                            ["Hơn cả yêu", "Đức Phúc"]
+                        ],
+                        cool: [
+                            ["Không thể say", "HIEUTHUHAI"],
+                            ["Ngủ một mình", "HIEUTHUHAI"],
+                            ["Chạy ngay đi", "Sơn Tùng M-TP"],
+                            ["Trình", "HIEUTHUHAI"],
+                            ["Catch Me If You Can", "QUANG HÙNG MASTERD"]
+                        ],
+                        sad: [
+                            ["Chúng ta của hiện tại", "Sơn Tùng M-TP"],
+                            ["Lạ lùng", "Vũ."],
+                            ["Chạm khẽ tim anh một chút thôi", "Noo Phước Thịnh"],
+                            ["Cắt đôi nỗi sầu", "Tăng Duy Tân"],
+                            ["Nước mắt em lau bằng tình yêu mới", "Da LAB"]
+                        ],
+                        winter: [
+                            ["Mùa đông sẽ qua", "Mỹ Tâm"],
+                            ["Tháng mười hai", "Vũ."],
+                            ["Gió vẫn hát", "Long Phạm"],
+                            ["Đông kiếm em", "Vũ."],
+                            ["Có hẹn với thanh xuân", "MONSTAR"]
+                        ]
+                    };
+                    const ALL_VPOP = Object.values(VIBE_VPOP_POOLS).flat();
+                    const buildFallbackQuotesObj = (vibeKey = "chill") => {
+                        const vpopList = VIBE_VPOP_POOLS[vibeKey] || ALL_VPOP;
                         const pools = {
-                            pop_music: [
-                                ["Đừng làm trái tim anh đau", "Sơn Tùng M-TP"],
-                                ["We don't talk anymore", "Charlie Puth"],
-                                ["Chạy ngay đi trước khi mọi điều dần tồi tệ hơn", "Sơn Tùng M-TP"],
-                                ["Nơi này có anh", "Sơn Tùng M-TP"],
-                                ["Bước qua nhau", "Vũ."],
-                                ["Die With A Smile", "Lady Gaga & Bruno Mars"],
-                                ["Cruel Summer", "Taylor Swift"],
-                                ["Nàng thơ", "Hoàng Dũng"]
-                            ],
+                            pop_music: vpopList,
                             greek_philosophy: [
                                 ["Hãy sống trọn vẹn từng khoảnh khắc.", "Marcus Aurelius"],
-                                ["Biết người biết ta, trăm trận trăm thắng.", "Socrates"],
-                                ["Mọi thứ đều thay đổi, chỉ có vibe này là mãi đỉnh.", "Heraclitus"]
+                                ["Hạnh phúc nằm ở sự an yên trong tâm hồn.", "Epicurus"],
+                                ["Mọi thứ đều thay đổi, chỉ có kỷ niệm là còn mãi.", "Heraclitus"]
                             ],
                             famous_modern_figures: [
                                 ["Cứ đi rồi sẽ đến.", "Đen Vâu"],
-                                ["Stay hungry, stay foolish.", "Steve Jobs"],
                                 ["Hôm nay không cần cố quá, chỉ cần vui.", "Đen Vâu"],
-                                ["Thà là một phút huy hoàng rồi chợt tắt.", "Xuân Diệu"]
+                                ["Sống là để trải nghiệm, đừng ngại bước tiếp.", "Sơn Tùng M-TP"],
+                                ["Điều đẹp nhất là khoảnh khắc ta sống thật với mình.", "Trịnh Công Sơn"]
                             ],
                             film_and_tv: [
-                                ["Khoảnh khắc đẹp nhất là ngay lúc này.", "Cinema"],
-                                ["Main character energy unlocked.", "Hollywood"],
-                                ["This is the beginning of a beautiful friendship.", "Casablanca"]
+                                ["Thanh xuân giống như một cơn mưa rào.", "Cô Gái Năm Ấy Chúng Ta Cùng Theo Đuổi"],
+                                ["Có những ngày chỉ muốn lưu giữ mãi phút giây này.", "Mắt Biếc"],
+                                ["Khoảnh khắc đẹp nhất luôn là ngay lúc này.", "Em Và Trịnh"]
                             ],
                             athlete: [
-                                ["Không gì là không thể.", "Cristiano Ronaldo"],
-                                ["Siuuu! Đỉnh cao là đây.", "Cristiano Ronaldo"],
-                                ["Mamba mentality.", "Kobe Bryant"]
+                                ["Không bao giờ bỏ cuộc trước giờ bóng lăn.", "Nguyễn Quang Hải"],
+                                ["Cố gắng hết mình, kết quả sẽ tự trả lời.", "Nguyễn Tiến Linh"],
+                                ["Kỷ luật và đam mê tạo nên nhà vô địch.", "Nguyễn Thị Ánh Viên"]
                             ]
                         };
                         return {
@@ -1717,9 +1754,9 @@ export default {
                     let aiErrMsg = null;
 
                     if (env?.AI && typeof env.AI.run === "function") {
-                        // Tối ưu tối đa tốc độ (<2s): chỉ sinh 1 câu ngắn cho LNN hoặc 1 cặp lyric (V-Pop / Quốc tế) khớp ảnh cho Quote rồi ghép pool chuẩn schema
+                        // Tối ưu tốc độ (~2s) & ép 100% tiếng Việt / nhạc V-Pop khớp vibe ảnh
                         const aiPrompt = isStructuredSchema
-                            ? `Look at this photo. Return ONLY raw JSON {"lq":"short recognizable V-Pop or US-UK/K-Pop lyric matching this photo vibe","la":"artist name","fq":"short witty movie/famous quote fitting photo","fa":"author"}. No markdown.`
+                            ? `Look at this photo. Return ONLY raw JSON {"v":"happy|chill|love|cool|sad|winter","lq":"1 short real Vietnamese V-Pop song lyric in Vietnamese matching the photo","la":"exact Vietnamese singer name (e.g. Sơn Tùng M-TP, Vũ., HIEUTHUHAI, Phương Ly, Đen Vâu, Hoàng Dũng, AMEE, Mỹ Tâm)","fq":"1 short meaningful Vietnamese quote fitting photo","fa":"Vietnamese author or film"}. MUST be Vietnamese, NO English songs, NO markdown.`
                             : "Write ONE short witty Vietnamese breaking news headline describing this photo. Start with 'BREAKING NEWS: '. Return ONLY that 1 line.";
                         const aiMessages = imgB64
                             ? [{
@@ -1735,7 +1772,7 @@ export default {
                             const timeoutP = new Promise((_, rej) => setTimeout(() => rej(new Error(`AI timeout ${timeoutMs}ms`)), timeoutMs));
                             const runP = env.AI.run(modelName, {
                                 messages: aiMessages,
-                                max_tokens: isStructuredSchema ? 85 : 50
+                                max_tokens: isStructuredSchema ? 95 : 50
                             });
                             return Promise.race([runP, timeoutP]);
                         };
@@ -1759,16 +1796,22 @@ export default {
                                     if (jsonMatch) mini = JSON.parse(jsonMatch[0]);
                                 }
                                 if (mini && typeof mini === "object" && quoteDataObj) {
+                                    const vibe = String(mini.v || "").toLowerCase().trim();
+                                    if (VIBE_VPOP_POOLS[vibe]) {
+                                        quoteDataObj = buildFallbackQuotesObj(vibe);
+                                    }
                                     const list = quoteDataObj[quoteArrayKey] || [];
+                                    const hasVi = (s) => /[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]/i.test(s);
                                     const lq = String(mini.lq || "").replace(/^["“]|["”]$/g, "").trim();
                                     const la = String(mini.la || "").trim();
                                     const fq = String(mini.fq || "").replace(/^["“]|["”]$/g, "").trim();
                                     const fa = String(mini.fa || "").trim();
-                                    if (lq && la && list[0]) {
+                                    // Chỉ dùng lyric AI nếu thực sự là tiếng Việt; nếu AI lỡ ra tiếng Anh -> giữ bài V-Pop chuẩn theo vibe ảnh
+                                    if (lq && la && hasVi(lq) && list[0]) {
                                         list[0][quoteTextKey] = lq;
                                         list[0][quoteAuthorKey] = la;
                                     }
-                                    if (fq && fa && list[2]) {
+                                    if (fq && fa && hasVi(fq) && list[2]) {
                                         list[2][quoteTextKey] = fq;
                                         list[2][quoteAuthorKey] = fa;
                                     }
