@@ -1666,42 +1666,50 @@ export default {
                             ["Nơi này có anh", "Sơn Tùng M-TP"],
                             ["Mặt trời của em", "Phương Ly"],
                             ["Đen đá không đường", "AMEE"],
-                            ["Yêu 5", "Rhymastic"],
-                            ["Tình yêu màu nắng", "Đoàn Thúy Trang"]
+                            ["Anh nhà ở đâu thế?", "AMEE"],
+                            ["See Tình", "Hoàng Thùy Linh"],
+                            ["Đi đu đưa đi", "Bích Phương"],
+                            ["Yêu 5", "Rhymastic"]
                         ],
                         chill: [
+                            ["Bài này chill phết", "Đen Vâu ft. MIN"],
+                            ["Đưa nhau đi trốn", "Đen Vâu ft. Linh Cáo"],
                             ["Bước qua nhau", "Vũ."],
                             ["Nàng thơ", "Hoàng Dũng"],
-                            ["Bài này chill phết", "Đen Vâu ft. MIN"],
-                            ["Lạ lùng", "Vũ."],
-                            ["Tháng tư là lời nói dối của em", "Hà Anh Tuấn"]
+                            ["Tháng tư là lời nói dối của em", "Hà Anh Tuấn"],
+                            ["Có hẹn với thanh xuân", "MONSTAR"],
+                            ["Từng quen", "Wren Evans"]
                         ],
                         love: [
                             ["Đừng làm trái tim anh đau", "Sơn Tùng M-TP"],
                             ["Em là ngoại lệ của anh", "Phương Ly"],
                             ["Ánh nắng của anh", "Đức Phúc"],
                             ["Có chàng trai viết lên cây", "Phan Mạnh Quỳnh"],
-                            ["Hơn cả yêu", "Đức Phúc"]
+                            ["Hơn cả yêu", "Đức Phúc"],
+                            ["Bùa yêu", "Bích Phương"],
+                            ["Chắc ai đó sẽ về", "Sơn Tùng M-TP"]
                         ],
                         cool: [
                             ["Không thể say", "HIEUTHUHAI"],
                             ["Ngủ một mình", "HIEUTHUHAI"],
                             ["Chạy ngay đi", "Sơn Tùng M-TP"],
                             ["Trình", "HIEUTHUHAI"],
-                            ["Catch Me If You Can", "QUANG HÙNG MASTERD"]
+                            ["Nếu lúc đó", "tlinh"],
+                            ["Mang tiền về cho mẹ", "Đen Vâu"]
                         ],
                         sad: [
                             ["Chúng ta của hiện tại", "Sơn Tùng M-TP"],
                             ["Lạ lùng", "Vũ."],
                             ["Chạm khẽ tim anh một chút thôi", "Noo Phước Thịnh"],
                             ["Cắt đôi nỗi sầu", "Tăng Duy Tân"],
-                            ["Nước mắt em lau bằng tình yêu mới", "Da LAB"]
+                            ["Nước mắt em lau bằng tình yêu mới", "Da LAB"],
+                            ["Một triệu khả năng", "tlinh"]
                         ],
                         winter: [
                             ["Mùa đông sẽ qua", "Mỹ Tâm"],
+                            ["Đông kiếm em", "Vũ."],
                             ["Tháng mười hai", "Vũ."],
                             ["Gió vẫn hát", "Long Phạm"],
-                            ["Đông kiếm em", "Vũ."],
                             ["Có hẹn với thanh xuân", "MONSTAR"]
                         ]
                     };
@@ -1754,9 +1762,9 @@ export default {
                     let aiErrMsg = null;
 
                     if (env?.AI && typeof env.AI.run === "function") {
-                        // Tối ưu tốc độ (~2s) & ép 100% tiếng Việt / nhạc V-Pop khớp vibe ảnh
+                        // Tối ưu tốc độ (<2s): AI đọc vibe ảnh để chọn đúng bài V-Pop thật (không bịa lyric) + sinh 1 câu quote tiếng Việt hợp cảnh
                         const aiPrompt = isStructuredSchema
-                            ? `Look at this photo. Return ONLY raw JSON {"v":"happy|chill|love|cool|sad|winter","lq":"1 short real Vietnamese V-Pop song lyric in Vietnamese matching the photo","la":"exact Vietnamese singer name (e.g. Sơn Tùng M-TP, Vũ., HIEUTHUHAI, Phương Ly, Đen Vâu, Hoàng Dũng, AMEE, Mỹ Tâm)","fq":"1 short meaningful Vietnamese quote fitting photo","fa":"Vietnamese author or film"}. MUST be Vietnamese, NO English songs, NO markdown.`
+                            ? `Look at the person/mood in this photo. Return ONLY raw JSON {"v":"happy|chill|love|cool|sad|winter","fq":"1 short meaningful Vietnamese quote fitting the photo mood","fa":"Vietnamese author or film"}. Ignore any UI text. Vietnamese only, NO markdown.`
                             : "Write ONE short witty Vietnamese breaking news headline describing this photo. Start with 'BREAKING NEWS: '. Return ONLY that 1 line.";
                         const aiMessages = imgB64
                             ? [{
@@ -1772,7 +1780,7 @@ export default {
                             const timeoutP = new Promise((_, rej) => setTimeout(() => rej(new Error(`AI timeout ${timeoutMs}ms`)), timeoutMs));
                             const runP = env.AI.run(modelName, {
                                 messages: aiMessages,
-                                max_tokens: isStructuredSchema ? 95 : 50
+                                max_tokens: isStructuredSchema ? 65 : 50
                             });
                             return Promise.race([runP, timeoutP]);
                         };
@@ -1802,16 +1810,10 @@ export default {
                                     }
                                     const list = quoteDataObj[quoteArrayKey] || [];
                                     const hasVi = (s) => /[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]/i.test(s);
-                                    const lq = String(mini.lq || "").replace(/^["“]|["”]$/g, "").trim();
-                                    const la = String(mini.la || "").trim();
+                                    const isUiLeak = (s) => /nhấn để thử lại|gửi đến|tap to retry|breaking news/i.test(s);
                                     const fq = String(mini.fq || "").replace(/^["“]|["”]$/g, "").trim();
                                     const fa = String(mini.fa || "").trim();
-                                    // Chỉ dùng lyric AI nếu thực sự là tiếng Việt; nếu AI lỡ ra tiếng Anh -> giữ bài V-Pop chuẩn theo vibe ảnh
-                                    if (lq && la && hasVi(lq) && list[0]) {
-                                        list[0][quoteTextKey] = lq;
-                                        list[0][quoteAuthorKey] = la;
-                                    }
-                                    if (fq && fa && hasVi(fq) && list[2]) {
+                                    if (fq && fa && hasVi(fq) && !isUiLeak(fq) && list[2]) {
                                         list[2][quoteTextKey] = fq;
                                         list[2][quoteAuthorKey] = fa;
                                     }
