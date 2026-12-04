@@ -2355,6 +2355,239 @@
           "radius": 0
         }
       ]
+    },
+    "photobooth_xmas_santa_1cut": {
+      "id": "photobooth_xmas_santa_1cut",
+      "title": "Ông Già Noel 🎅",
+      "category": "xmas",
+      "shots": 1,
+      "tone": "normal",
+      "no_frame": false,
+      "frame_file": "frames/photobooth_xmas_santa_1cut.png",
+      "icon_file": "icons/icon_photobooth_xmas_santa_1cut.png",
+      "slots": [
+        {
+          "x": 357,
+          "y": 709,
+          "w": 1336,
+          "h": 934,
+          "radius": 0
+        }
+      ]
+    },
+    "photobooth_tet_cherry_1cut": {
+      "id": "photobooth_tet_cherry_1cut",
+      "title": "Hoa Anh Đào (1 Ảnh) 🌸",
+      "category": "tet",
+      "shots": 1,
+      "tone": "normal",
+      "no_frame": false,
+      "frame_file": "frames/photobooth_tet_cherry.png",
+      "icon_file": "icons/icon_photobooth_tet_cherry_1cut.png",
+      "slots": [
+        {
+          "x": 323,
+          "y": 264,
+          "w": 619,
+          "h": 611,
+          "radius": 0,
+          "angle": 3.0
+        },
+        {
+          "x": 1108,
+          "y": 264,
+          "w": 615,
+          "h": 611,
+          "radius": 0,
+          "angle": -3.0
+        },
+        {
+          "x": 343,
+          "y": 1077,
+          "w": 614,
+          "h": 609,
+          "radius": 0,
+          "angle": -3.0
+        },
+        {
+          "x": 1097,
+          "y": 1077,
+          "w": 613,
+          "h": 609,
+          "radius": 0,
+          "angle": 3.0
+        }
+      ]
+    },
+    "photobooth_tet_cherry_4cut": {
+      "id": "photobooth_tet_cherry_4cut",
+      "title": "Hoa Anh Đào (4 Ảnh) 🌸",
+      "category": "tet",
+      "shots": 4,
+      "tone": "normal",
+      "no_frame": false,
+      "frame_file": "frames/photobooth_tet_cherry.png",
+      "icon_file": "icons/icon_photobooth_tet_cherry_4cut.png",
+      "slots": [
+        {
+          "x": 323,
+          "y": 264,
+          "w": 619,
+          "h": 611,
+          "radius": 0,
+          "angle": 3.0
+        },
+        {
+          "x": 1108,
+          "y": 264,
+          "w": 615,
+          "h": 611,
+          "radius": 0,
+          "angle": -3.0
+        },
+        {
+          "x": 343,
+          "y": 1077,
+          "w": 614,
+          "h": 609,
+          "radius": 0,
+          "angle": -3.0
+        },
+        {
+          "x": 1097,
+          "y": 1077,
+          "w": 613,
+          "h": 609,
+          "radius": 0,
+          "angle": 3.0
+        }
+      ]
+    },
+    "photobooth_tet_couplet_1cut": {
+      "id": "photobooth_tet_couplet_1cut",
+      "title": "Câu Đối Tết (1 Ảnh) 🧧",
+      "category": "tet",
+      "shots": 1,
+      "tone": "normal",
+      "no_frame": false,
+      "frame_file": "frames/photobooth_tet_couplet.png",
+      "icon_file": "icons/icon_photobooth_tet_couplet_1cut.png",
+      "slots": [
+        {
+          "x": 325,
+          "y": 258,
+          "w": 615,
+          "h": 611,
+          "radius": 0,
+          "angle": 4.0
+        },
+        {
+          "x": 1108,
+          "y": 257,
+          "w": 615,
+          "h": 613,
+          "radius": 0,
+          "angle": -4.0
+        },
+        {
+          "x": 350,
+          "y": 1088,
+          "w": 611,
+          "h": 593,
+          "radius": 0,
+          "angle": 3.0
+        },
+        {
+          "x": 1093,
+          "y": 1088,
+          "w": 611,
+          "h": 601,
+          "radius": 0,
+          "angle": -3.0
+        }
+      ]
+    },
+    "photobooth_tet_couplet_4cut": {
+      "id": "photobooth_tet_couplet_4cut",
+      "title": "Câu Đối Tết (4 Ảnh) 🧧",
+      "category": "tet",
+      "shots": 4,
+      "tone": "normal",
+      "no_frame": false,
+      "frame_file": "frames/photobooth_tet_couplet.png",
+      "icon_file": "icons/icon_photobooth_tet_couplet_4cut.png",
+      "slots": [
+        {
+          "x": 325,
+          "y": 258,
+          "w": 615,
+          "h": 611,
+          "radius": 0,
+          "angle": 4.0
+        },
+        {
+          "x": 1108,
+          "y": 257,
+          "w": 615,
+          "h": 613,
+          "radius": 0,
+          "angle": -4.0
+        },
+        {
+          "x": 350,
+          "y": 1088,
+          "w": 611,
+          "h": 593,
+          "radius": 0,
+          "angle": 3.0
+        },
+        {
+          "x": 1093,
+          "y": 1088,
+          "w": 611,
+          "h": 601,
+          "radius": 0,
+          "angle": -3.0
+        }
+      ]
+    },
+    "photobooth_tet_lantern_1cut": {
+      "id": "photobooth_tet_lantern_1cut",
+      "title": "Lồng Đèn Tết (1 Ảnh) 🏮",
+      "category": "tet",
+      "shots": 1,
+      "tone": "normal",
+      "no_frame": false,
+      "frame_file": "frames/photobooth_tet_lantern_1cut.png",
+      "icon_file": "icons/icon_photobooth_tet_lantern_1cut.png",
+      "slots": [
+        {
+          "x": 545,
+          "y": 395,
+          "w": 956,
+          "h": 1306,
+          "radius": 0
+        }
+      ]
+    },
+    "photobooth_tet_lixi_1cut": {
+      "id": "photobooth_tet_lixi_1cut",
+      "title": "Lì Xì Hoàng Kim (1 Ảnh) 🧧",
+      "category": "tet",
+      "shots": 1,
+      "tone": "normal",
+      "no_frame": false,
+      "frame_file": "frames/photobooth_tet_lixi_1cut.png",
+      "icon_file": "icons/icon_photobooth_tet_lixi_1cut.png",
+      "slots": [
+        {
+          "x": 556,
+          "y": 409,
+          "w": 938,
+          "h": 1235,
+          "radius": 0
+        }
+      ]
     }
   }
 }
