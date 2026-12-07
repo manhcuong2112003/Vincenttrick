@@ -526,6 +526,18 @@ const REFERENCE_IMAGE_FILTERS = {
     ai_driver_shopeefood: {
         refUrl: "https://vincenttrick.pages.dev/assets/ai_refs/jacket_shopeefood.jpg",
         prompt: "Edit image 0: Keep the person in image 0 with the exact same face, hair, head, pose, and background. Do NOT add any helmet or hat. Only replace their top clothing with the exact bright orange-red zip-up sporty windbreaker jacket from image 1 with white collar and cuff trim and black front zipper, matching image 0 lighting."
+    },
+    ai_tire_lop_v3: {
+        refUrl: "https://vincenttrick.pages.dev/assets/ai_refs/tire_lop_ref_clean.jpg",
+        prompt: "Edit image 0 keeping the exact same person, face, hair, outfit, camera framing, lighting, and background of image 0 untouched. Thread their upper body through ONE massive black dusty rubber truck tire from image 1 worn diagonally across their torso from one shoulder down to the opposite hip like a giant bandolier sash (no car, no pole, no extra person from image 1). Both hands naturally grip the tire in front of their chest and waist, matching image 0's lighting and grain."
+    },
+    ai_tire_lop_v2: {
+        refUrl: "https://vincenttrick.pages.dev/assets/ai_refs/tire_lop_ref_clean.jpg",
+        prompt: "Edit image 0 keeping the exact same person, face, hair, outfit, camera framing, lighting, and background of image 0 untouched. Thread their upper body through ONE massive black dusty rubber truck tire from image 1 worn diagonally across their torso from one shoulder down to the opposite hip like a giant bandolier sash (no car, no pole, no extra person from image 1). Both hands naturally grip the tire in front of their chest and waist, matching image 0's lighting and grain."
+    },
+    ai_tire_lop: {
+        refUrl: "https://vincenttrick.pages.dev/assets/ai_refs/tire_lop_ref_clean.jpg",
+        prompt: "Edit image 0 keeping the exact same person, face, hair, outfit, camera framing, lighting, and background of image 0 untouched. Thread their upper body through ONE massive black dusty rubber truck tire from image 1 worn diagonally across their torso from one shoulder down to the opposite hip like a giant bandolier sash (no car, no pole, no extra person from image 1). Both hands naturally grip the tire in front of their chest and waist, matching image 0's lighting and grain."
     }
 };
 
@@ -1128,9 +1140,11 @@ export default {
                 let referenceImageUrl = "";
                 let foundImageUrl = "";
                 let promptText = "";
+                let requestedAiModel = "";
                 let rawPhotoBytes = null;
                 let refPhotoBytes = null;
                 let inputImageResized = false;
+                const pbServerUrl = getPhotoboothServerUrl(env);
 
                 const contentType = request.headers.get("content-type") || "";
 
@@ -1140,6 +1154,7 @@ export default {
                     lastDebugInfo.lastRequestSchema = extractSafeRequestSchema(json);
 
                     filterId = findFilterId(json);
+                    requestedAiModel = (json?.data?.aiModel || json?.aiModel || "").trim();
                     const incomingPrompt = findPrompt(json) || "";
                     imageBase64 = findBase64Image(json) || "";
                     foundImageUrl = findImageUrl(json) || "";
@@ -1147,7 +1162,6 @@ export default {
                     referenceImageUrl = (json?.data?.referenceImageUrl || json?.referenceImageUrl || "").trim();
 
                     // Chuyển tiếp riêng Photobooth sang Server 2K
-                    const pbServerUrl = getPhotoboothServerUrl(env);
                     if (filterId.startsWith("photobooth") && pbServerUrl) {
                         const pbStart = Date.now();
                         const pbHeaders = { "Content-Type": "application/json" };
@@ -1288,58 +1302,6 @@ export default {
                         });
                     }
 
-                    // Chuyển tiếp riêng Filter Lốp sang VPS Pose-Fit (<0.8s, 0 Neurons): tự co giãn lốp theo người, giữ 100% đầu/tay/nền
-                    if (filterId.startsWith("ai_tire_lop") && pbServerUrl) {
-                        const trHeaders = { "Content-Type": "application/json" };
-                        if (env?.PHOTOBOOTH_SECRET) {
-                            trHeaders["X-API-Secret"] = env.PHOTOBOOTH_SECRET;
-                        }
-                        const trResp = await fetch(`${pbServerUrl}/tire-render`, {
-                            method: "POST",
-                            headers: trHeaders,
-                            body: JSON.stringify({
-                                filterId,
-                                imageUrl: foundImageUrl,
-                                imageBase64,
-                                authorization: request.headers.get("authorization") || ""
-                            })
-                        });
-                        if (!trResp.ok) {
-                            const errTxt = await trResp.text();
-                            throw new Error(`Tire Server HTTP ${trResp.status}: ${errTxt.slice(0, 160)}`);
-                        }
-                        const trJson = await trResp.json();
-                        if (!trJson?.outputUrl) {
-                            throw new Error("Tire Server did not return outputUrl");
-                        }
-                        const finalPayload = {
-                            result: {
-                                status: 200,
-                                data: { outputUrl: trJson.outputUrl },
-                                outputUrl: trJson.outputUrl,
-                                errors: []
-                            }
-                        };
-                        lastDebugInfo.lastResult = {
-                            status: "ok",
-                            mode: "vps-tire-pose-fit",
-                            filterId,
-                            renderMs: trJson.renderMs,
-                            totalMs: Date.now() - startTime,
-                            outputBytes: trJson.outputBytes,
-                            outputUrl: trJson.outputUrl
-                        };
-                        console.log("LOCKET_RESULT:", JSON.stringify(lastDebugInfo.lastResult));
-                        ctx.waitUntil(syncDebugToRender(env, lastDebugInfo));
-                        return new Response(JSON.stringify(finalPayload), {
-                            status: 200,
-                            headers: {
-                                "Content-Type": "application/json; charset=utf-8",
-                                "Access-Control-Allow-Origin": "*"
-                            }
-                        });
-                    }
-
                     // Chuyển tiếp riêng Depth Text (chữ sau chủ thể) sang Server Python
                     if (filterId.startsWith("depth_") && pbServerUrl) {
                         const dtHeaders = { "Content-Type": "application/json" };
@@ -1411,7 +1373,7 @@ export default {
                             .replace(/If no (face|person|people) is present.*$/i, "")
                             .replace(/Do not change the overall comp.*$/i, "")
                             .trim();
-                        promptText = cleaned.slice(0, 320) || "Show the person in the photo with the exact same pose and background, enhanced with a vibrant aesthetic photo filter";
+                        promptText = cleaned.slice(0, 900) || "Show the person in the photo with the exact same pose and background, enhanced with a vibrant aesthetic photo filter";
                     } else {
                         promptText = "Show the person in the photo with the exact same pose and background, enhanced with a vibrant aesthetic photo filter";
                     }
@@ -1518,6 +1480,17 @@ export default {
 
                 let finalPhotoBytes = null;
 
+                const ALLOWED_FLUX_MODELS = new Set([
+                    "@cf/black-forest-labs/flux-2-klein-4b",
+                    "@cf/black-forest-labs/flux-2-klein-9b",
+                    "@cf/black-forest-labs/flux-2-dev"
+                ]);
+                const chosenAiModel = ALLOWED_FLUX_MODELS.has(requestedAiModel)
+                    ? requestedAiModel
+                    : (filterId.startsWith("ai_tire_lop")
+                        ? "@cf/black-forest-labs/flux-2-klein-9b"
+                        : "@cf/black-forest-labs/flux-2-klein-4b");
+
                 const runFluxWithPrompt = async (promptToUse, includeRef = true) => {
                     const modelImageFormat = getImageFormat(rawPhotoBytes);
                     const aiForm = new FormData();
@@ -1537,8 +1510,11 @@ export default {
                     }
                     aiForm.append("width", "512");
                     aiForm.append("height", "512");
+                    if (chosenAiModel === "@cf/black-forest-labs/flux-2-dev") {
+                        aiForm.append("steps", "20");
+                    }
                     const aiFormResponse = new Response(aiForm);
-                    const rawAiOutput = await env.AI.run("@cf/black-forest-labs/flux-2-klein-4b", {
+                    const rawAiOutput = await env.AI.run(chosenAiModel, {
                         multipart: {
                             body: aiFormResponse.body,
                             contentType: aiFormResponse.headers.get("content-type")
@@ -1571,11 +1547,57 @@ export default {
                 try {
                     finalPhotoBytes = await runFluxWithPrompt(promptText);
                 } catch (firstAiErr) {
-                    console.warn(`First AI run failed for ${filterId} (${firstAiErr.message}), retrying with safe prompt...`);
+                    console.warn(`First AI run failed for ${filterId} (${firstAiErr.message})...`);
+                    if (filterId.startsWith("ai_tire_lop") && pbServerUrl) {
+                        const trHeaders = { "Content-Type": "application/json" };
+                        if (env?.PHOTOBOOTH_SECRET) trHeaders["X-API-Secret"] = env.PHOTOBOOTH_SECRET;
+                        const trResp = await fetch(`${pbServerUrl}/tire-render`, {
+                            method: "POST",
+                            headers: trHeaders,
+                            body: JSON.stringify({
+                                filterId,
+                                imageUrl: foundImageUrl,
+                                imageBase64: imageBase64 || arrayBufferToBase64(rawPhotoBytes),
+                                authorization: request.headers.get("authorization") || ""
+                            })
+                        });
+                        if (trResp.ok) {
+                            const trJson = await trResp.json();
+                            if (trJson?.outputUrl) {
+                                const fbPayload = {
+                                    result: {
+                                        status: 200,
+                                        data: { outputUrl: trJson.outputUrl },
+                                        outputUrl: trJson.outputUrl,
+                                        errors: []
+                                    }
+                                };
+                                lastDebugInfo.lastResult = {
+                                    status: "ok",
+                                    mode: "vps-tire-fallback",
+                                    aiModel: chosenAiModel,
+                                    aiError: firstAiErr.message,
+                                    filterId,
+                                    renderMs: trJson.renderMs,
+                                    totalMs: Date.now() - startTime,
+                                    outputUrl: trJson.outputUrl
+                                };
+                                console.log("LOCKET_RESULT:", JSON.stringify(lastDebugInfo.lastResult));
+                                ctx.waitUntil(syncDebugToRender(env, lastDebugInfo));
+                                return new Response(JSON.stringify(fbPayload), {
+                                    status: 200,
+                                    headers: {
+                                        "Content-Type": "application/json; charset=utf-8",
+                                        "Access-Control-Allow-Origin": "*"
+                                    }
+                                });
+                            }
+                        }
+                    }
                     const safeFallbackPrompt = filterId.startsWith("ai_selfie_")
                         ? "Edit image 0: Keep the person in image 0 unchanged on the left. Add the person from image 1 smiling naturally beside them on the right in a candid two-person selfie matching the lighting of image 0."
                         : (filterId.startsWith("ai_tire_lop")
-                            ? "Show the person in image 0 with the exact same face, pose, clothing, and background wearing a giant black rubber truck tire around their shoulders and chest"
+                            ? "Show the person in image 0 with the exact same face, pose, clothing, and background wearing a giant black rubber truck tire diagonally from shoulder to hip"
                             : (refPhotoBytes
                                 ? "Show the person in image 0 with the exact same face, hair, pose, and background, wearing the jacket from image 1"
                                 : "Show the person in the photo with the exact same pose and background, with a vibrant festive aesthetic camera filter"));
@@ -1604,6 +1626,7 @@ export default {
                 lastDebugInfo.lastResult = {
                     status: "ok",
                     filterId,
+                    aiModel: chosenAiModel,
                     promptLen: promptText.length,
                     inputBytes: inputBytesLen,
                     outputBytes: finalPhotoBytes.byteLength,
