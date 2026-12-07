@@ -24,7 +24,7 @@ const MONITOR_CACHE_URL = "https://monitor.cache.local/v1/photobooth-state";
 const DEFAULT_PHOTOBOOTH_SERVER_URL = "https://vincent-dns.duckdns.org:9999";
 
 // Phiên bản Module đồng bộ cứng mỗi lần update locket.module / combo.module (kiểm tra bởi sync_locket_captions.js)
-const MODULE_VERSION = "20261207e";
+const MODULE_VERSION = "20261207f";
 const MODULE_UPDATED_AT = "07/12/2026";
 const MODULE_CHANGELOG = "Thêm bộ 7 khung Tết 2027 (29 Tết Bánh Chưng, Mồng 1 Quý Mùi, Mồng 2 Hoa Đào, Mồng 3 Năm Mới & mẫu Tết Đỏ/Xanh) kèm chữ ký vincent, hỗ trợ tự cập nhật qua remote_filters.json.";
 

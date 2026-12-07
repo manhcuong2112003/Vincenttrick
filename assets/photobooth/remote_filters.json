@@ -1,6 +1,6 @@
 {
-  "version": "20261207d",
-  "updatedAt": "2026-12-07T09:25:25.404Z",
+  "version": "20261207f",
+  "updatedAt": "2026-12-07T09:45:41.648Z",
   "filters": [
     {
       "uid": "photobooth_locket_4cut",
@@ -19,25 +19,6 @@
       "style": "cutout",
       "overlay": true,
       "overlayImageUrl": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_locket_4cut.png",
-      "referenceImages": []
-    },
-    {
-      "uid": "photobooth_locket_1cut",
-      "name": "Locket 1 ô",
-      "prompt": "photobooth locket 1cut",
-      "productUrl": null,
-      "colors": [
-        "#FACC15",
-        "#18181B"
-      ],
-      "icon": {
-        "url": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_locket_1cut.png",
-        "sfSymbol": "sparkles"
-      },
-      "textColor": "#FFFFFF",
-      "style": "cutout",
-      "overlay": true,
-      "overlayImageUrl": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_locket_1cut.png",
       "referenceImages": []
     },
     {
@@ -95,25 +76,6 @@
       "style": "cutout",
       "overlay": true,
       "overlayImageUrl": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_xmas_wreath.png",
-      "referenceImages": []
-    },
-    {
-      "uid": "photobooth_xmas_merry",
-      "name": "Giáng Sinh Merry",
-      "prompt": "photobooth xmas merry",
-      "productUrl": null,
-      "colors": [
-        "#DC2626",
-        "#18181B"
-      ],
-      "icon": {
-        "url": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_xmas_merry.png",
-        "sfSymbol": "sparkles"
-      },
-      "textColor": "#FFFFFF",
-      "style": "cutout",
-      "overlay": true,
-      "overlayImageUrl": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_xmas_merry.png",
       "referenceImages": []
     },
     {
@@ -497,291 +459,6 @@
       "referenceImages": []
     },
     {
-      "uid": "photobooth_trend_sweet",
-      "name": "Sweet Photobooth",
-      "prompt": "photobooth trend sweet",
-      "productUrl": null,
-      "colors": [
-        "#F472B6",
-        "#FCE7F3"
-      ],
-      "icon": {
-        "url": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_trend_sweet.png",
-        "sfSymbol": "sparkles"
-      },
-      "textColor": "#FFFFFF",
-      "style": "cutout",
-      "overlay": true,
-      "overlayImageUrl": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_trend_sweet.png",
-      "referenceImages": []
-    },
-    {
-      "uid": "photobooth_trend_y2k_heart",
-      "name": "Photobooth Trái Tim Y2K",
-      "prompt": "photobooth trend y2k heart",
-      "productUrl": null,
-      "colors": [
-        "#18181B",
-        "#F472B6"
-      ],
-      "icon": {
-        "url": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_trend_y2k_heart.png",
-        "sfSymbol": "sparkles"
-      },
-      "textColor": "#FFFFFF",
-      "style": "cutout",
-      "overlay": true,
-      "overlayImageUrl": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_trend_y2k_heart.png",
-      "referenceImages": []
-    },
-    {
-      "uid": "photobooth_trend_comment_top",
-      "name": "Khung Bình Luận Locket",
-      "prompt": "photobooth trend comment top",
-      "productUrl": null,
-      "colors": [
-        "#EAB308",
-        "#18181B"
-      ],
-      "icon": {
-        "url": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_trend_comment_top.png",
-        "sfSymbol": "sparkles"
-      },
-      "textColor": "#FFFFFF",
-      "style": "cutout",
-      "overlay": true,
-      "overlayImageUrl": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_trend_comment_top.png",
-      "referenceImages": []
-    },
-    {
-      "uid": "photobooth_trend_comment_bot",
-      "name": "Trend Bình Luận Dưới",
-      "prompt": "photobooth trend comment bot",
-      "productUrl": null,
-      "colors": [
-        "#3B82F6",
-        "#18181B"
-      ],
-      "icon": {
-        "url": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_trend_comment_bot.png",
-        "sfSymbol": "sparkles"
-      },
-      "textColor": "#FFFFFF",
-      "style": "cutout",
-      "overlay": true,
-      "overlayImageUrl": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_trend_comment_bot.png",
-      "referenceImages": []
-    },
-    {
-      "uid": "photobooth_pastel_daisy",
-      "name": "Viền Hoa Cầu Vồng",
-      "prompt": "photobooth pastel daisy",
-      "productUrl": null,
-      "colors": [
-        "#F59E0B",
-        "#60A5FA"
-      ],
-      "icon": {
-        "url": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_pastel_daisy.png",
-        "sfSymbol": "sparkles"
-      },
-      "textColor": "#FFFFFF",
-      "style": "cutout",
-      "overlay": true,
-      "overlayImageUrl": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_pastel_daisy.png",
-      "referenceImages": []
-    },
-    {
-      "uid": "photobooth_pastel_cloud",
-      "name": "Viền Mây Xanh",
-      "prompt": "photobooth pastel cloud",
-      "productUrl": null,
-      "colors": [
-        "#60A5FA",
-        "#FFFFFF"
-      ],
-      "icon": {
-        "url": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_pastel_cloud.png",
-        "sfSymbol": "sparkles"
-      },
-      "textColor": "#FFFFFF",
-      "style": "cutout",
-      "overlay": true,
-      "overlayImageUrl": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_pastel_cloud.png",
-      "referenceImages": []
-    },
-    {
-      "uid": "photobooth_1cut_kitty",
-      "name": "Hello Kitty Ngọt Ngào",
-      "prompt": "photobooth 1cut kitty",
-      "productUrl": null,
-      "colors": [
-        "#F472B6",
-        "#E11D48"
-      ],
-      "icon": {
-        "url": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_1cut_kitty.png",
-        "sfSymbol": "sparkles"
-      },
-      "textColor": "#FFFFFF",
-      "style": "cutout",
-      "overlay": true,
-      "overlayImageUrl": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_1cut_kitty.png",
-      "referenceImages": []
-    },
-    {
-      "uid": "photobooth_1cut_news",
-      "name": "Locket News",
-      "prompt": "photobooth 1cut news",
-      "productUrl": null,
-      "colors": [
-        "#78716C",
-        "#292524"
-      ],
-      "icon": {
-        "url": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_1cut_news.png",
-        "sfSymbol": "sparkles"
-      },
-      "textColor": "#FFFFFF",
-      "style": "cutout",
-      "overlay": true,
-      "overlayImageUrl": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_1cut_news.png",
-      "referenceImages": []
-    },
-    {
-      "uid": "photobooth_1cut_firefly",
-      "name": "Đom Đóm Photobooth",
-      "prompt": "photobooth 1cut firefly",
-      "productUrl": null,
-      "colors": [
-        "#FACC15",
-        "#09090B"
-      ],
-      "icon": {
-        "url": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_1cut_firefly.png",
-        "sfSymbol": "sparkles"
-      },
-      "textColor": "#FFFFFF",
-      "style": "cutout",
-      "overlay": true,
-      "overlayImageUrl": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_1cut_firefly.png",
-      "referenceImages": []
-    },
-    {
-      "uid": "photobooth_1cut_polaroid",
-      "name": "Polaroid Cổ Điển",
-      "prompt": "photobooth 1cut polaroid",
-      "productUrl": null,
-      "colors": [
-        "#F59E0B",
-        "#78350F"
-      ],
-      "icon": {
-        "url": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_1cut_polaroid.png",
-        "sfSymbol": "sparkles"
-      },
-      "textColor": "#FFFFFF",
-      "style": "cutout",
-      "overlay": true,
-      "overlayImageUrl": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_1cut_polaroid.png",
-      "referenceImages": []
-    },
-    {
-      "uid": "photobooth_1cut_tet",
-      "name": "1 Ảnh Tết 🧧",
-      "prompt": "photobooth 1cut tet",
-      "productUrl": null,
-      "colors": [
-        "#DC2626",
-        "#FACC15"
-      ],
-      "icon": {
-        "url": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_1cut_tet.png",
-        "sfSymbol": "sparkles"
-      },
-      "textColor": "#FFFFFF",
-      "style": "cutout",
-      "overlay": true,
-      "overlayImageUrl": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_1cut_tet.png",
-      "referenceImages": []
-    },
-    {
-      "uid": "photobooth_1cut_noel",
-      "name": "1 Ảnh Noel 🎄",
-      "prompt": "photobooth 1cut noel",
-      "productUrl": null,
-      "colors": [
-        "#16A34A",
-        "#DC2626"
-      ],
-      "icon": {
-        "url": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_1cut_noel.png",
-        "sfSymbol": "sparkles"
-      },
-      "textColor": "#FFFFFF",
-      "style": "cutout",
-      "overlay": true,
-      "overlayImageUrl": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_1cut_noel.png",
-      "referenceImages": []
-    },
-    {
-      "uid": "photobooth_1cut_valentine",
-      "name": "1 Ảnh Valentine 💘",
-      "prompt": "photobooth 1cut valentine",
-      "productUrl": null,
-      "colors": [
-        "#E11D48",
-        "#FB7185"
-      ],
-      "icon": {
-        "url": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_1cut_valentine.png",
-        "sfSymbol": "sparkles"
-      },
-      "textColor": "#FFFFFF",
-      "style": "cutout",
-      "overlay": true,
-      "overlayImageUrl": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_1cut_valentine.png",
-      "referenceImages": []
-    },
-    {
-      "uid": "photobooth_1cut_birthday",
-      "name": "1 Ảnh Sinh Nhật 🎂",
-      "prompt": "photobooth 1cut birthday",
-      "productUrl": null,
-      "colors": [
-        "#EA580C",
-        "#FBBF24"
-      ],
-      "icon": {
-        "url": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_1cut_birthday.png",
-        "sfSymbol": "sparkles"
-      },
-      "textColor": "#FFFFFF",
-      "style": "cutout",
-      "overlay": true,
-      "overlayImageUrl": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_1cut_birthday.png",
-      "referenceImages": []
-    },
-    {
-      "uid": "photobooth_1cut_film",
-      "name": "1 Ảnh Kodak Film 🎞️",
-      "prompt": "photobooth 1cut film",
-      "productUrl": null,
-      "colors": [
-        "#18181B",
-        "#F59E0B"
-      ],
-      "icon": {
-        "url": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_1cut_film.png",
-        "sfSymbol": "sparkles"
-      },
-      "textColor": "#FFFFFF",
-      "style": "cutout",
-      "overlay": true,
-      "overlayImageUrl": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_1cut_film.png",
-      "referenceImages": []
-    },
-    {
       "uid": "photobooth_xmas_candy_4cut",
       "name": "Noel Sọc Kẹo & Nơ Đỏ",
       "prompt": "photobooth xmas candy 4cut",
@@ -798,25 +475,6 @@
       "style": "cutout",
       "overlay": true,
       "overlayImageUrl": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_xmas_candy_4cut.png",
-      "referenceImages": []
-    },
-    {
-      "uid": "photobooth_xmas_ribbon_1cut",
-      "name": "Merry Christmas Ruy-Băng",
-      "prompt": "photobooth xmas ribbon 1cut",
-      "productUrl": null,
-      "colors": [
-        "#DC2626",
-        "#FDE68A"
-      ],
-      "icon": {
-        "url": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_xmas_ribbon_1cut.png",
-        "sfSymbol": "sparkles"
-      },
-      "textColor": "#FFFFFF",
-      "style": "cutout",
-      "overlay": true,
-      "overlayImageUrl": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_xmas_ribbon_1cut.png",
       "referenceImages": []
     },
     {
@@ -1425,44 +1083,6 @@
       "style": "cutout",
       "overlay": true,
       "overlayImageUrl": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_2cut_khen_che.png",
-      "referenceImages": []
-    },
-    {
-      "uid": "photobooth_1cut_hai_cau",
-      "name": "Hải Cẩu Đáng Yêu 🦭",
-      "prompt": "photobooth 1cut hai cau",
-      "productUrl": null,
-      "colors": [
-        "#93C5FD",
-        "#DBEAFE"
-      ],
-      "icon": {
-        "url": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_1cut_hai_cau.png",
-        "sfSymbol": "camera.filters"
-      },
-      "textColor": "#FFFFFF",
-      "style": "cutout",
-      "overlay": true,
-      "overlayImageUrl": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_1cut_hai_cau.png",
-      "referenceImages": []
-    },
-    {
-      "uid": "photobooth_1cut_kitty_hong",
-      "name": "Hello Kitty Hồng 🎀",
-      "prompt": "photobooth 1cut kitty hong",
-      "productUrl": null,
-      "colors": [
-        "#F472B6",
-        "#FCE7F3"
-      ],
-      "icon": {
-        "url": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_1cut_kitty_hong.png",
-        "sfSymbol": "camera.filters"
-      },
-      "textColor": "#FFFFFF",
-      "style": "cutout",
-      "overlay": true,
-      "overlayImageUrl": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_1cut_kitty_hong.png",
       "referenceImages": []
     },
     {
@@ -2354,7 +1974,6 @@
       },
       "filterIds": [
         "photobooth_locket_4cut",
-        "photobooth_locket_1cut",
         "photobooth_locket_2cut",
         "photobooth_locket_3cut"
       ]
@@ -2377,8 +1996,7 @@
         "photobooth_tet_couplet_1cut",
         "photobooth_tet_couplet_4cut",
         "photobooth_tet_lantern_1cut",
-        "photobooth_tet_lixi_1cut",
-        "photobooth_1cut_tet"
+        "photobooth_tet_lixi_1cut"
       ]
     },
     {
@@ -2402,12 +2020,10 @@
       "filterIds": [
         "photobooth_xmas_santa_1cut",
         "photobooth_xmas_wreath",
-        "photobooth_xmas_merry",
         "photobooth_xmas_gingerbread",
         "photobooth_xmas_snowman",
         "photobooth_winter_ice",
         "photobooth_xmas_candy_4cut",
-        "photobooth_xmas_ribbon_1cut",
         "photobooth_xmas_nativity_1cut"
       ]
     },
@@ -2468,13 +2084,7 @@
       "filterIds": [
         "photobooth_2cut_truoc_sau",
         "photobooth_2cut_khen_che",
-        "photobooth_1cut_music_wall",
-        "photobooth_trend_sweet",
-        "photobooth_trend_y2k_heart",
-        "photobooth_trend_comment_top",
-        "photobooth_trend_comment_bot",
-        "photobooth_pastel_daisy",
-        "photobooth_pastel_cloud"
+        "photobooth_1cut_music_wall"
       ]
     },
     {
@@ -2483,20 +2093,9 @@
         "vi": "Khung 1 Ô"
       },
       "filterIds": [
-        "photobooth_1cut_hai_cau",
-        "photobooth_1cut_kitty_hong",
         "photobooth_1cut_music_wall",
         "photobooth_1cut_music_bw",
-        "photobooth_1cut_music_blur",
-        "photobooth_1cut_kitty",
-        "photobooth_1cut_news",
-        "photobooth_1cut_firefly",
-        "photobooth_1cut_polaroid",
-        "photobooth_1cut_tet",
-        "photobooth_1cut_noel",
-        "photobooth_1cut_valentine",
-        "photobooth_1cut_birthday",
-        "photobooth_1cut_film"
+        "photobooth_1cut_music_blur"
       ]
     }
   ]
