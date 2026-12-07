@@ -173,8 +173,9 @@ function main() {
     throw new Error(`Expected beta URL override, got ${capturedUrl}`);
   }
   const okEntries = JSON.parse(okRes.body).entries;
-  if (okEntries.is_gold !== "true" || !JSON.parse(okEntries.camera_filter_config).remoteFilters.some(f => f.uid === "photobooth_remote_smoke_test")) {
-    throw new Error("Remote filter injection failed or broke Gold flag");
+  const smokeFilter = JSON.parse(okEntries.camera_filter_config).remoteFilters.find(f => f.uid === "photobooth_remote_smoke_test");
+  if (okEntries.is_gold !== "true" || !smokeFilter || !smokeFilter.icon?.url?.startsWith("https://beta.vincenttrick.pages.dev/")) {
+    throw new Error("Remote filter injection, beta asset origin rewrite, or Gold flag failed");
   }
 
   const { result: badRes, doneCalls: badDone } = runSandbox(

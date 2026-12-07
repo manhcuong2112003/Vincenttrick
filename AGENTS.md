@@ -15,3 +15,6 @@
      - **Đồng bộ Telegram:** `MODULE_VERSION` trong `worker.js` bắt buộc khớp 100% với `?v=` trong cả `locket.module` và `combo.module`.
 4. **Không Đẩy Khóa SSH (`*.key`, `*.pub`) Lên Git / Deploy:**
    - Giữ nguyên các file khóa SSH cục bộ (`ssh-key-*.key`, `ssh-key-*.pub`) trong thư mục workspace (không di chuyển hoặc xóa), nhưng **tuyệt đối không commit lên Git hay đẩy lên Cloudflare Pages khi deploy**. Luôn đảm bảo `*.key` và `*.pub` nằm trong `.gitignore`.
+5. **Chữ Ký `vincent` Ở Góc Trên Bên Phải & Làm Sạch Thương Hiệu Khác Trên Mọi Khung Photobooth:**
+   - Mọi khung Photobooth (cả khung tạo mới lẫn khung chuyển thể từ mẫu tham khảo) bắt buộc được đóng dấu chữ ký viết tay `vincent` (`RAGE.TTF`, độ tương phản sáng/tối tự động theo màu nền) tại **góc trên bên phải** trên phần viền khung (không che vào ô ảnh của người dùng).
+   - Luôn loại bỏ/thay thế các chữ/logo của bên thứ ba từ ảnh mẫu (như `may`, `snapboxvietnam`, `PHOTOISM`) trước khi phát hành.

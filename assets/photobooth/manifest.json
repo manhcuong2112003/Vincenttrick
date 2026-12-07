@@ -2391,7 +2391,7 @@
           "w": 619,
           "h": 611,
           "radius": 0,
-          "angle": 3.0
+          "angle": 3
         },
         {
           "x": 1108,
@@ -2399,7 +2399,7 @@
           "w": 615,
           "h": 611,
           "radius": 0,
-          "angle": -3.0
+          "angle": -3
         },
         {
           "x": 343,
@@ -2407,7 +2407,7 @@
           "w": 614,
           "h": 609,
           "radius": 0,
-          "angle": -3.0
+          "angle": -3
         },
         {
           "x": 1097,
@@ -2415,7 +2415,7 @@
           "w": 613,
           "h": 609,
           "radius": 0,
-          "angle": 3.0
+          "angle": 3
         }
       ]
     },
@@ -2435,7 +2435,7 @@
           "w": 619,
           "h": 611,
           "radius": 0,
-          "angle": 3.0
+          "angle": 3
         },
         {
           "x": 1108,
@@ -2443,7 +2443,7 @@
           "w": 615,
           "h": 611,
           "radius": 0,
-          "angle": -3.0
+          "angle": -3
         },
         {
           "x": 343,
@@ -2451,7 +2451,7 @@
           "w": 614,
           "h": 609,
           "radius": 0,
-          "angle": -3.0
+          "angle": -3
         },
         {
           "x": 1097,
@@ -2459,7 +2459,7 @@
           "w": 613,
           "h": 609,
           "radius": 0,
-          "angle": 3.0
+          "angle": 3
         }
       ]
     },
@@ -2479,7 +2479,7 @@
           "w": 615,
           "h": 611,
           "radius": 0,
-          "angle": 4.0
+          "angle": 4
         },
         {
           "x": 1108,
@@ -2487,7 +2487,7 @@
           "w": 615,
           "h": 613,
           "radius": 0,
-          "angle": -4.0
+          "angle": -4
         },
         {
           "x": 350,
@@ -2495,7 +2495,7 @@
           "w": 611,
           "h": 593,
           "radius": 0,
-          "angle": 3.0
+          "angle": 3
         },
         {
           "x": 1093,
@@ -2503,7 +2503,7 @@
           "w": 611,
           "h": 601,
           "radius": 0,
-          "angle": -3.0
+          "angle": -3
         }
       ]
     },
@@ -2523,7 +2523,7 @@
           "w": 615,
           "h": 611,
           "radius": 0,
-          "angle": 4.0
+          "angle": 4
         },
         {
           "x": 1108,
@@ -2531,7 +2531,7 @@
           "w": 615,
           "h": 613,
           "radius": 0,
-          "angle": -4.0
+          "angle": -4
         },
         {
           "x": 350,
@@ -2539,7 +2539,7 @@
           "w": 611,
           "h": 593,
           "radius": 0,
-          "angle": 3.0
+          "angle": 3
         },
         {
           "x": 1093,
@@ -2547,7 +2547,7 @@
           "w": 611,
           "h": 601,
           "radius": 0,
-          "angle": -3.0
+          "angle": -3
         }
       ]
     },
@@ -2804,6 +2804,272 @@
           "w": 813,
           "h": 718,
           "radius": 40
+        }
+      ]
+    },
+    "photobooth_tet_29": {
+      "id": "photobooth_tet_29",
+      "title": "29 Tết • Bánh Chưng Xanh 🌿",
+      "category": "tet",
+      "shots": 4,
+      "tone": "warm",
+      "frame_file": "frames/photobooth_tet_29.png",
+      "slots": [
+        {
+          "x": 280,
+          "y": 277,
+          "w": 682,
+          "h": 633,
+          "radius": 0
+        },
+        {
+          "x": 1085,
+          "y": 272,
+          "w": 698,
+          "h": 638,
+          "radius": 0
+        },
+        {
+          "x": 267,
+          "y": 1017,
+          "w": 695,
+          "h": 636,
+          "radius": 0
+        },
+        {
+          "x": 1085,
+          "y": 1017,
+          "w": 698,
+          "h": 619,
+          "radius": 0
+        }
+      ]
+    },
+    "photobooth_tet_mung1": {
+      "id": "photobooth_tet_mung1",
+      "title": "Mồng 1 • Quý Mùi 2027 🐐",
+      "category": "tet",
+      "shots": 4,
+      "tone": "warm",
+      "frame_file": "frames/photobooth_tet_mung1.png",
+      "slots": [
+        {
+          "x": 339,
+          "y": 233,
+          "w": 636,
+          "h": 641,
+          "radius": 0
+        },
+        {
+          "x": 1072,
+          "y": 233,
+          "w": 636,
+          "h": 641,
+          "radius": 0
+        },
+        {
+          "x": 339,
+          "y": 960,
+          "w": 636,
+          "h": 614,
+          "radius": 0
+        },
+        {
+          "x": 1072,
+          "y": 960,
+          "w": 636,
+          "h": 615,
+          "radius": 0
+        }
+      ]
+    },
+    "photobooth_tet_mung2": {
+      "id": "photobooth_tet_mung2",
+      "title": "Mồng 2 • Hoa Đào Khoe Sắc 🌸",
+      "category": "tet",
+      "shots": 4,
+      "tone": "pk3",
+      "frame_file": "frames/photobooth_tet_mung2.png",
+      "slots": [
+        {
+          "x": 273,
+          "y": 275,
+          "w": 698,
+          "h": 697,
+          "radius": 0
+        },
+        {
+          "x": 1077,
+          "y": 275,
+          "w": 697,
+          "h": 697,
+          "radius": 0
+        },
+        {
+          "x": 273,
+          "y": 1075,
+          "w": 698,
+          "h": 697,
+          "radius": 0
+        },
+        {
+          "x": 1077,
+          "y": 1075,
+          "w": 697,
+          "h": 697,
+          "radius": 0
+        }
+      ]
+    },
+    "photobooth_tet_mung3": {
+      "id": "photobooth_tet_mung3",
+      "title": "Mồng 3 • Chúc Mừng Năm Mới 🎆",
+      "category": "tet",
+      "shots": 4,
+      "tone": "warm",
+      "frame_file": "frames/photobooth_tet_mung3.png",
+      "slots": [
+        {
+          "x": 218,
+          "y": 262,
+          "w": 757,
+          "h": 616,
+          "radius": 0
+        },
+        {
+          "x": 1071,
+          "y": 281,
+          "w": 749,
+          "h": 606,
+          "radius": 0
+        },
+        {
+          "x": 228,
+          "y": 977,
+          "w": 747,
+          "h": 597,
+          "radius": 0
+        },
+        {
+          "x": 1071,
+          "y": 977,
+          "w": 746,
+          "h": 597,
+          "radius": 0
+        }
+      ]
+    },
+    "photobooth_tet_red_strip": {
+      "id": "photobooth_tet_red_strip",
+      "title": "Tết Đỏ Lồng Đèn (Strip) 🏮",
+      "category": "tet",
+      "shots": 4,
+      "tone": "warm",
+      "frame_file": "frames/photobooth_tet_red_strip.png",
+      "slots": [
+        {
+          "x": 747,
+          "y": 198,
+          "w": 553,
+          "h": 376,
+          "radius": 0
+        },
+        {
+          "x": 747,
+          "y": 604,
+          "w": 553,
+          "h": 375,
+          "radius": 0
+        },
+        {
+          "x": 747,
+          "y": 1009,
+          "w": 553,
+          "h": 375,
+          "radius": 0
+        },
+        {
+          "x": 747,
+          "y": 1413,
+          "w": 553,
+          "h": 375,
+          "radius": 0
+        }
+      ]
+    },
+    "photobooth_tet_green_2x2": {
+      "id": "photobooth_tet_green_2x2",
+      "title": "Tết Đến Xuân Về 2x2 🧧",
+      "category": "tet",
+      "shots": 4,
+      "tone": "cl1",
+      "frame_file": "frames/photobooth_tet_green_2x2.png",
+      "slots": [
+        {
+          "x": 187,
+          "y": 162,
+          "w": 806,
+          "h": 681,
+          "radius": 0
+        },
+        {
+          "x": 1047,
+          "y": 170,
+          "w": 806,
+          "h": 673,
+          "radius": 0
+        },
+        {
+          "x": 198,
+          "y": 902,
+          "w": 786,
+          "h": 674,
+          "radius": 0
+        },
+        {
+          "x": 1063,
+          "y": 902,
+          "w": 790,
+          "h": 674,
+          "radius": 0
+        }
+      ]
+    },
+    "photobooth_tet_green_strip": {
+      "id": "photobooth_tet_green_strip",
+      "title": "Tết Carô Bánh Chưng (Strip) 🌿",
+      "category": "tet",
+      "shots": 4,
+      "tone": "cl1",
+      "frame_file": "frames/photobooth_tet_green_strip.png",
+      "slots": [
+        {
+          "x": 811,
+          "y": 281,
+          "w": 462,
+          "h": 298,
+          "radius": 0
+        },
+        {
+          "x": 800,
+          "y": 592,
+          "w": 472,
+          "h": 311,
+          "radius": 0
+        },
+        {
+          "x": 800,
+          "y": 941,
+          "w": 459,
+          "h": 292,
+          "radius": 0
+        },
+        {
+          "x": 779,
+          "y": 1269,
+          "w": 468,
+          "h": 314,
+          "radius": 0
         }
       ]
     }
