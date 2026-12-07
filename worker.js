@@ -24,7 +24,7 @@ const MONITOR_CACHE_URL = "https://monitor.cache.local/v1/photobooth-state";
 const DEFAULT_PHOTOBOOTH_SERVER_URL = "https://vincent-dns.duckdns.org:9999";
 
 // Phiên bản Module đồng bộ cứng mỗi lần update locket.module / combo.module (kiểm tra bởi sync_locket_captions.js)
-const MODULE_VERSION = "20261204f";
+const MODULE_VERSION = "20261207a";
 const MODULE_UPDATED_AT = "03/12/2026";
 const MODULE_CHANGELOG = "Sửa triệt để lỗi xoay mãi của LNN News & Trích dẫn AI bằng cách xử lý trực tiếp Cloud Function ImageCaptionGenerator trên Worker (0đ Vision AI) và gỡ bỏ hoàn toàn firebasevertexai khỏi MITM.";
 
@@ -491,10 +491,7 @@ const FILTER_PROMPTS = {
     ai_driver_grab: "Show the person in the photo with the exact same face, pose and background, wearing a realistic vibrant green and black zip-up motorbike courier windbreaker jacket with white stripes on the sleeves and a matching vibrant green open-face motorbike helmet on their head",
     ai_driver_be: "Show the person in the photo with the exact same face, pose and background, wearing a realistic bright yellow and dark navy blue zip-up motorbike driver windbreaker jacket with 'be' logo on the chest and a bright yellow open-face motorbike helmet on their head",
     ai_driver_xanhsm: "Show the person in the photo with the exact same face, pose and background, wearing a realistic cyan turquoise zip-up motorbike driver windbreaker jacket with white 'Xanh SM' text on the chest and a cyan turquoise open-face motorbike helmet on their head",
-    ai_driver_shopeefood: "Show the person in the photo with the exact same face, pose and background, wearing a realistic bright orange-red food delivery zip-up motorbike windbreaker jacket with white sporty stripes on the sleeves and a matching bright orange-red open-face motorbike helmet on their head",
-    ai_tire_lop: "Edit image 0 keeping the exact same person, face, hair, outfit, lighting, and background unchanged. Put ONLY ONE large dusty black rubber truck tire (no metal wheel) diagonally over their right shoulder and across their waist under their left arm: the top curve passes behind their shoulder/neck with their whole head clearly above and outside the tire, the bottom curve crosses in front of their torso, and their hands hold the tire naturally.",
-    ai_tire_lop_v2: "Edit image 0 keeping the exact same person, face, hair, outfit, lighting, and background unchanged. Put ONLY ONE large dusty black rubber truck tire (no metal wheel) diagonally over their right shoulder and across their waist under their left arm: the top curve passes behind their shoulder/neck with their whole head clearly above and outside the tire, the bottom curve crosses in front of their torso, and their hands hold the tire naturally.",
-    ai_tire_lop_v3: "Edit image 0 keeping the exact same person, face, hair, outfit, lighting, and background unchanged. Put ONLY ONE large dusty black rubber truck tire (no metal wheel) diagonally over their right shoulder and across their waist under their left arm: the top curve passes behind their shoulder/neck with their whole head clearly above and outside the tire, the bottom curve crosses in front of their torso, and their hands hold the tire naturally."
+    ai_driver_shopeefood: "Show the person in the photo with the exact same face, pose and background, wearing a realistic bright orange-red food delivery zip-up motorbike windbreaker jacket with white sporty stripes on the sleeves and a matching bright orange-red open-face motorbike helmet on their head"
 };
 
 const PURE_SELFIE_ANCHOR_PROMPT = "Edit image 0: Keep the person in image 0 on the left with their exact same face, expression, hair, pose, outfit, and background unchanged. Place the person from image 1 right beside them on the right side wearing a simple casual black t-shirt, matching the exact same head size and eye level as the person in image 0, leaning in close shoulder-to-shoulder smiling naturally at the camera for a candid two-person smartphone selfie matching the exact lighting, shadows, and camera grain of image 0.";
@@ -1128,7 +1125,6 @@ export default {
                 let referenceImageUrl = "";
                 let foundImageUrl = "";
                 let promptText = "";
-                let requestedAiModel = "";
                 let rawPhotoBytes = null;
                 let refPhotoBytes = null;
                 let inputImageResized = false;
@@ -1142,7 +1138,6 @@ export default {
                     lastDebugInfo.lastRequestSchema = extractSafeRequestSchema(json);
 
                     filterId = findFilterId(json);
-                    requestedAiModel = (json?.data?.aiModel || json?.aiModel || "").trim();
                     const incomingPrompt = findPrompt(json) || "";
                     imageBase64 = findBase64Image(json) || "";
                     foundImageUrl = findImageUrl(json) || "";
@@ -1468,17 +1463,6 @@ export default {
 
                 let finalPhotoBytes = null;
 
-                const ALLOWED_FLUX_MODELS = new Set([
-                    "@cf/black-forest-labs/flux-2-klein-4b",
-                    "@cf/black-forest-labs/flux-2-klein-9b",
-                    "@cf/black-forest-labs/flux-2-dev"
-                ]);
-                const chosenAiModel = ALLOWED_FLUX_MODELS.has(requestedAiModel)
-                    ? requestedAiModel
-                    : (filterId.startsWith("ai_tire_lop")
-                        ? "@cf/black-forest-labs/flux-2-klein-9b"
-                        : "@cf/black-forest-labs/flux-2-klein-4b");
-
                 const runFluxWithPrompt = async (promptToUse, includeRef = true) => {
                     const modelImageFormat = getImageFormat(rawPhotoBytes);
                     const aiForm = new FormData();
@@ -1498,11 +1482,8 @@ export default {
                     }
                     aiForm.append("width", "512");
                     aiForm.append("height", "512");
-                    if (chosenAiModel === "@cf/black-forest-labs/flux-2-dev") {
-                        aiForm.append("steps", "20");
-                    }
                     const aiFormResponse = new Response(aiForm);
-                    const rawAiOutput = await env.AI.run(chosenAiModel, {
+                    const rawAiOutput = await env.AI.run("@cf/black-forest-labs/flux-2-klein-4b", {
                         multipart: {
                             body: aiFormResponse.body,
                             contentType: aiFormResponse.headers.get("content-type")
@@ -1535,60 +1516,12 @@ export default {
                 try {
                     finalPhotoBytes = await runFluxWithPrompt(promptText);
                 } catch (firstAiErr) {
-                    console.warn(`First AI run failed for ${filterId} (${firstAiErr.message})...`);
-                    if (filterId.startsWith("ai_tire_lop") && pbServerUrl) {
-                        const trHeaders = { "Content-Type": "application/json" };
-                        if (env?.PHOTOBOOTH_SECRET) trHeaders["X-API-Secret"] = env.PHOTOBOOTH_SECRET;
-                        const trResp = await fetch(`${pbServerUrl}/tire-render`, {
-                            method: "POST",
-                            headers: trHeaders,
-                            body: JSON.stringify({
-                                filterId,
-                                imageUrl: foundImageUrl,
-                                imageBase64: imageBase64 || arrayBufferToBase64(rawPhotoBytes),
-                                authorization: request.headers.get("authorization") || ""
-                            })
-                        });
-                        if (trResp.ok) {
-                            const trJson = await trResp.json();
-                            if (trJson?.outputUrl) {
-                                const fbPayload = {
-                                    result: {
-                                        status: 200,
-                                        data: { outputUrl: trJson.outputUrl },
-                                        outputUrl: trJson.outputUrl,
-                                        errors: []
-                                    }
-                                };
-                                lastDebugInfo.lastResult = {
-                                    status: "ok",
-                                    mode: "vps-tire-fallback",
-                                    aiModel: chosenAiModel,
-                                    aiError: firstAiErr.message,
-                                    filterId,
-                                    renderMs: trJson.renderMs,
-                                    totalMs: Date.now() - startTime,
-                                    outputUrl: trJson.outputUrl
-                                };
-                                console.log("LOCKET_RESULT:", JSON.stringify(lastDebugInfo.lastResult));
-                                ctx.waitUntil(syncDebugToRender(env, lastDebugInfo));
-                                return new Response(JSON.stringify(fbPayload), {
-                                    status: 200,
-                                    headers: {
-                                        "Content-Type": "application/json; charset=utf-8",
-                                        "Access-Control-Allow-Origin": "*"
-                                    }
-                                });
-                            }
-                        }
-                    }
+                    console.warn(`First AI run failed for ${filterId} (${firstAiErr.message}), retrying with safe prompt...`);
                     const safeFallbackPrompt = filterId.startsWith("ai_selfie_")
                         ? "Edit image 0: Keep the person in image 0 unchanged on the left. Add the person from image 1 smiling naturally beside them on the right in a candid two-person selfie matching the lighting of image 0."
-                        : (filterId.startsWith("ai_tire_lop")
-                            ? "Show the person in image 0 with the exact same face, pose, clothing, and background wearing a giant black rubber truck tire diagonally from shoulder to hip"
-                            : (refPhotoBytes
-                                ? "Show the person in image 0 with the exact same face, hair, pose, and background, wearing the jacket from image 1"
-                                : "Show the person in the photo with the exact same pose and background, with a vibrant festive aesthetic camera filter"));
+                        : (refPhotoBytes
+                            ? "Show the person in image 0 with the exact same face, hair, pose, and background, wearing the jacket from image 1"
+                            : "Show the person in the photo with the exact same pose and background, with a vibrant festive aesthetic camera filter");
                     finalPhotoBytes = await runFluxWithPrompt(safeFallbackPrompt, true);
                 }
                 aiMs = Date.now() - aiStartedAt;
@@ -1614,7 +1547,6 @@ export default {
                 lastDebugInfo.lastResult = {
                     status: "ok",
                     filterId,
-                    aiModel: chosenAiModel,
                     promptLen: promptText.length,
                     inputBytes: inputBytesLen,
                     outputBytes: finalPhotoBytes.byteLength,
