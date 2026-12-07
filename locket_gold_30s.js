@@ -289,7 +289,7 @@
                             finishWithConfig(PB_FILTERS, PB_SHEETS);
                         }, 4000);
                     }
-                    $httpClient.get({ url: remoteUrl + "?t=" + nowMs, timeout: 4 }, function (err, resp, data) {
+                    $httpClient.get({ url: remoteUrl + "?t=" + nowMs, timeout: 4000, headers: { "Cache-Control": "no-cache" } }, function (err, resp, data) {
                         try {
                             const statusOk = !resp || typeof resp.status !== "number" || resp.status === 200;
                             if (!err && statusOk && data) {

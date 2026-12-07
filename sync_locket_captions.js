@@ -170,6 +170,9 @@ function main() {
       $argument: '"https://beta.vincenttrick.pages.dev/assets/photobooth/remote_filters.json"',
       $httpClient: {
         get: (opts, cb) => {
+          if (!opts || typeof opts.timeout !== "number" || opts.timeout < 1000) {
+            throw new Error(`Expected $httpClient.get timeout in milliseconds (>=1000), got ${opts?.timeout}`);
+          }
           capturedUrl = opts.url;
           cb(null, { status: 200 }, testRemotePayload);
         }
