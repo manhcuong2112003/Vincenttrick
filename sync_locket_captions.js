@@ -159,7 +159,7 @@ function main() {
     "https://firebaseremoteconfig.googleapis.com/v1/projects/locket/namespaces/firebase:fetch",
     { entries: {} },
     {
-      $argument: "https://beta.vincenttrick.pages.dev/assets/photobooth/remote_filters.json",
+      $argument: '"https://beta.vincenttrick.pages.dev/assets/photobooth/remote_filters.json"',
       $httpClient: {
         get: (opts, cb) => {
           capturedUrl = opts.url;
