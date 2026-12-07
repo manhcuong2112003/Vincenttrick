@@ -492,9 +492,9 @@ const FILTER_PROMPTS = {
     ai_driver_be: "Show the person in the photo with the exact same face, pose and background, wearing a realistic bright yellow and dark navy blue zip-up motorbike driver windbreaker jacket with 'be' logo on the chest and a bright yellow open-face motorbike helmet on their head",
     ai_driver_xanhsm: "Show the person in the photo with the exact same face, pose and background, wearing a realistic cyan turquoise zip-up motorbike driver windbreaker jacket with white 'Xanh SM' text on the chest and a cyan turquoise open-face motorbike helmet on their head",
     ai_driver_shopeefood: "Show the person in the photo with the exact same face, pose and background, wearing a realistic bright orange-red food delivery zip-up motorbike windbreaker jacket with white sporty stripes on the sleeves and a matching bright orange-red open-face motorbike helmet on their head",
-    ai_tire_lop: "Edit image 0: Keep the person's exact head, face, arms, hands, outfit, pose, and background completely untouched. Place ONE single huge hollow black rubber truck tire (no rim) diagonally around their torso/waist: upper rim behind their back/shoulders below the chin, lower rim crossing IN FRONT OF waist/hips.",
-    ai_tire_lop_v2: "Edit image 0: Keep the person's exact head, face, arms, hands, outfit, pose, and background completely untouched. Place ONE single huge hollow black rubber truck tire (no rim) diagonally around their torso/waist: upper rim behind their back/shoulders below the chin, lower rim crossing IN FRONT OF waist/hips.",
-    ai_tire_lop_v3: "Edit image 0: Keep the person's exact head, face, arms, hands, outfit, pose, and background completely untouched. Place ONE single huge hollow black rubber truck tire (no rim) diagonally around their torso/waist: upper rim behind their back/shoulders below the chin, lower rim crossing IN FRONT OF waist/hips."
+    ai_tire_lop: "Edit image 0 keeping the exact same person, face, hair, outfit, lighting, and background unchanged. Put ONLY ONE large dusty black rubber truck tire (no metal wheel) diagonally over their right shoulder and across their waist under their left arm: the top curve passes behind their shoulder/neck with their whole head clearly above and outside the tire, the bottom curve crosses in front of their torso, and their hands hold the tire naturally.",
+    ai_tire_lop_v2: "Edit image 0 keeping the exact same person, face, hair, outfit, lighting, and background unchanged. Put ONLY ONE large dusty black rubber truck tire (no metal wheel) diagonally over their right shoulder and across their waist under their left arm: the top curve passes behind their shoulder/neck with their whole head clearly above and outside the tire, the bottom curve crosses in front of their torso, and their hands hold the tire naturally.",
+    ai_tire_lop_v3: "Edit image 0 keeping the exact same person, face, hair, outfit, lighting, and background unchanged. Put ONLY ONE large dusty black rubber truck tire (no metal wheel) diagonally over their right shoulder and across their waist under their left arm: the top curve passes behind their shoulder/neck with their whole head clearly above and outside the tire, the bottom curve crosses in front of their torso, and their hands hold the tire naturally."
 };
 
 const PURE_SELFIE_ANCHOR_PROMPT = "Edit image 0: Keep the person in image 0 on the left with their exact same face, expression, hair, pose, outfit, and background unchanged. Place the person from image 1 right beside them on the right side wearing a simple casual black t-shirt, matching the exact same head size and eye level as the person in image 0, leaning in close shoulder-to-shoulder smiling naturally at the camera for a candid two-person smartphone selfie matching the exact lighting, shadows, and camera grain of image 0.";
@@ -526,18 +526,6 @@ const REFERENCE_IMAGE_FILTERS = {
     ai_driver_shopeefood: {
         refUrl: "https://vincenttrick.pages.dev/assets/ai_refs/jacket_shopeefood.jpg",
         prompt: "Edit image 0: Keep the person in image 0 with the exact same face, hair, head, pose, and background. Do NOT add any helmet or hat. Only replace their top clothing with the exact bright orange-red zip-up sporty windbreaker jacket from image 1 with white collar and cuff trim and black front zipper, matching image 0 lighting."
-    },
-    ai_tire_lop_v3: {
-        refUrl: "https://vincenttrick.pages.dev/assets/ai_refs/tire_lop_ref_clean.jpg",
-        prompt: "Edit image 0 keeping the exact same person, face, hair, outfit, camera framing, lighting, and background of image 0 untouched. Thread their upper body through ONE massive black dusty rubber truck tire from image 1 worn diagonally across their torso from one shoulder down to the opposite hip like a giant bandolier sash (no car, no pole, no extra person from image 1). Both hands naturally grip the tire in front of their chest and waist, matching image 0's lighting and grain."
-    },
-    ai_tire_lop_v2: {
-        refUrl: "https://vincenttrick.pages.dev/assets/ai_refs/tire_lop_ref_clean.jpg",
-        prompt: "Edit image 0 keeping the exact same person, face, hair, outfit, camera framing, lighting, and background of image 0 untouched. Thread their upper body through ONE massive black dusty rubber truck tire from image 1 worn diagonally across their torso from one shoulder down to the opposite hip like a giant bandolier sash (no car, no pole, no extra person from image 1). Both hands naturally grip the tire in front of their chest and waist, matching image 0's lighting and grain."
-    },
-    ai_tire_lop: {
-        refUrl: "https://vincenttrick.pages.dev/assets/ai_refs/tire_lop_ref_clean.jpg",
-        prompt: "Edit image 0 keeping the exact same person, face, hair, outfit, camera framing, lighting, and background of image 0 untouched. Thread their upper body through ONE massive black dusty rubber truck tire from image 1 worn diagonally across their torso from one shoulder down to the opposite hip like a giant bandolier sash (no car, no pole, no extra person from image 1). Both hands naturally grip the tire in front of their chest and waist, matching image 0's lighting and grain."
     }
 };
 
