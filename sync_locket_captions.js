@@ -136,6 +136,14 @@ function main() {
       throw new Error(`Photobooth filter '${fid}' in remote_filters.json missing in manifest.json`);
     }
   }
+  for (const f of remoteCfg.filters) {
+    for (const u of [f.icon?.url, f.overlayImageUrl]) {
+      const m = typeof u === "string" && u.match(/^https:\/\/vincenttrick\.pages\.dev\/(.+)$/);
+      if (m && !fs.existsSync(path.join(ROOT, m[1]))) {
+        throw new Error(`Missing local asset for ${f.uid}: ${m[1]}`);
+      }
+    }
+  }
 
   // 4b. Giả lập $httpClient.get (thành công + JSON lỗi + quá giờ timeout)
   let capturedUrl = "";
@@ -147,9 +155,9 @@ function main() {
       prompt: "test",
       productUrl: null,
       style: "cutout",
-      icon: { url: "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_locket_4cut.png", sfSymbol: "sparkles" },
+      icon: { url: "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_tet_29.png", sfSymbol: "sparkles" },
       overlay: true,
-      overlayImageUrl: "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_locket_4cut.png",
+      overlayImageUrl: "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_tet_29.png",
       referenceImages: []
     }],
     sheets: [{ title: { en: "Remote Test", vi: "Remote Test" }, filterIds: ["photobooth_remote_smoke_test"] }]
@@ -190,7 +198,7 @@ function main() {
   );
   if (badDone !== 1) throw new Error(`Expected 1x $done on malformed remote JSON, got ${badDone}`);
   const badEntries = JSON.parse(badRes.body).entries;
-  if (badEntries.is_gold !== "true" || !JSON.parse(badEntries.camera_filter_config).remoteFilters.some(f => f.uid === "photobooth_locket_4cut")) {
+  if (badEntries.is_gold !== "true" || !JSON.parse(badEntries.camera_filter_config).remoteFilters.some(f => f.uid === "photobooth_tet_29")) {
     throw new Error("Malformed remote JSON did not fall back safely");
   }
 
