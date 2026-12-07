@@ -24,7 +24,7 @@ const MONITOR_CACHE_URL = "https://monitor.cache.local/v1/photobooth-state";
 const DEFAULT_PHOTOBOOTH_SERVER_URL = "https://vincent-dns.duckdns.org:9999";
 
 // Phiên bản Module đồng bộ cứng mỗi lần update locket.module / combo.module (kiểm tra bởi sync_locket_captions.js)
-const MODULE_VERSION = "20261207a";
+const MODULE_VERSION = "20261207b";
 const MODULE_UPDATED_AT = "03/12/2026";
 const MODULE_CHANGELOG = "Sửa triệt để lỗi xoay mãi của LNN News & Trích dẫn AI bằng cách xử lý trực tiếp Cloud Function ImageCaptionGenerator trên Worker (0đ Vision AI) và gỡ bỏ hoàn toàn firebasevertexai khỏi MITM.";
 

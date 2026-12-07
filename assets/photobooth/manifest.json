@@ -2588,6 +2588,224 @@
           "radius": 0
         }
       ]
+    },
+    "photobooth_shinchan_orange_2x2": {
+      "id": "photobooth_shinchan_orange_2x2",
+      "title": "Shinchan Vàng Cam (2×2)",
+      "category": "shinchan",
+      "shots": 4,
+      "tone": "normal",
+      "no_frame": false,
+      "frame_file": "frames/photobooth_shinchan_orange_2x2.png",
+      "icon_file": "icons/icon_photobooth_shinchan_orange_2x2.png",
+      "slots": [
+        {
+          "x": 319,
+          "y": 344,
+          "w": 704,
+          "h": 699,
+          "radius": 0,
+          "angle": 1.5
+        },
+        {
+          "x": 1049,
+          "y": 347,
+          "w": 698,
+          "h": 666,
+          "radius": 0,
+          "angle": -1.5
+        },
+        {
+          "x": 322,
+          "y": 1049,
+          "w": 701,
+          "h": 672,
+          "radius": 0,
+          "angle": 1.5
+        },
+        {
+          "x": 1050,
+          "y": 1015,
+          "w": 685,
+          "h": 696,
+          "radius": 0,
+          "angle": -1.5
+        }
+      ]
+    },
+    "photobooth_shinchan_orange_strip": {
+      "id": "photobooth_shinchan_orange_strip",
+      "title": "Shinchan Vàng Cam (1×4)",
+      "category": "shinchan",
+      "shots": 4,
+      "tone": "normal",
+      "no_frame": false,
+      "frame_file": "frames/photobooth_shinchan_orange_strip.png",
+      "icon_file": "icons/icon_photobooth_shinchan_orange_strip.png",
+      "slots": [
+        {
+          "x": 626,
+          "y": 121,
+          "w": 796,
+          "h": 373,
+          "radius": 0
+        },
+        {
+          "x": 595,
+          "y": 530,
+          "w": 858,
+          "h": 420,
+          "radius": 0
+        },
+        {
+          "x": 626,
+          "y": 986,
+          "w": 796,
+          "h": 373,
+          "radius": 0
+        },
+        {
+          "x": 595,
+          "y": 1395,
+          "w": 858,
+          "h": 420,
+          "radius": 0
+        }
+      ]
+    },
+    "photobooth_shinchan_orange_6cut": {
+      "id": "photobooth_shinchan_orange_6cut",
+      "title": "Shinchan Vàng Cam (6 Ảnh)",
+      "category": "shinchan",
+      "shots": 6,
+      "tone": "normal",
+      "no_frame": false,
+      "frame_file": "frames/photobooth_shinchan_orange_6cut.png",
+      "icon_file": "icons/icon_photobooth_shinchan_orange_6cut.png",
+      "slots": [
+        {
+          "x": 196,
+          "y": 171,
+          "w": 768,
+          "h": 428,
+          "radius": 0
+        },
+        {
+          "x": 1104,
+          "y": 181,
+          "w": 728,
+          "h": 408,
+          "radius": 0
+        },
+        {
+          "x": 216,
+          "y": 721,
+          "w": 728,
+          "h": 408,
+          "radius": 0
+        },
+        {
+          "x": 1084,
+          "y": 711,
+          "w": 768,
+          "h": 428,
+          "radius": 0
+        },
+        {
+          "x": 196,
+          "y": 1251,
+          "w": 768,
+          "h": 428,
+          "radius": 0
+        },
+        {
+          "x": 1104,
+          "y": 1261,
+          "w": 728,
+          "h": 408,
+          "radius": 0
+        }
+      ]
+    },
+    "photobooth_shinchan_pastel_1x4": {
+      "id": "photobooth_shinchan_pastel_1x4",
+      "title": "Shinchan Pastel (1×4)",
+      "category": "shinchan",
+      "shots": 4,
+      "tone": "normal",
+      "no_frame": false,
+      "frame_file": "frames/photobooth_shinchan_pastel_1x4.png",
+      "icon_file": "icons/icon_photobooth_shinchan_pastel_1x4.png",
+      "slots": [
+        {
+          "x": 616,
+          "y": 291,
+          "w": 816,
+          "h": 353,
+          "radius": 36
+        },
+        {
+          "x": 616,
+          "y": 680,
+          "w": 816,
+          "h": 353,
+          "radius": 36
+        },
+        {
+          "x": 616,
+          "y": 1069,
+          "w": 816,
+          "h": 353,
+          "radius": 36
+        },
+        {
+          "x": 616,
+          "y": 1458,
+          "w": 816,
+          "h": 353,
+          "radius": 36
+        }
+      ]
+    },
+    "photobooth_shinchan_pastel_2x2": {
+      "id": "photobooth_shinchan_pastel_2x2",
+      "title": "Shinchan Pastel (2×2)",
+      "category": "shinchan",
+      "shots": 4,
+      "tone": "normal",
+      "no_frame": false,
+      "frame_file": "frames/photobooth_shinchan_pastel_2x2.png",
+      "icon_file": "icons/icon_photobooth_shinchan_pastel_2x2.png",
+      "slots": [
+        {
+          "x": 156,
+          "y": 306,
+          "w": 813,
+          "h": 718,
+          "radius": 40
+        },
+        {
+          "x": 1079,
+          "y": 306,
+          "w": 813,
+          "h": 718,
+          "radius": 40
+        },
+        {
+          "x": 156,
+          "y": 1101,
+          "w": 813,
+          "h": 718,
+          "radius": 40
+        },
+        {
+          "x": 1079,
+          "y": 1101,
+          "w": 813,
+          "h": 718,
+          "radius": 40
+        }
+      ]
     }
   }
 }
