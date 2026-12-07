@@ -13,3 +13,5 @@
      - **Caption tùy biến (`static_content`):** Mọi mục tự thêm (như *⏳ Đếm Ngược Sự Kiện*, *Trích dẫn*, *Tin nóng*) bắt buộc dùng `"source": "remote"` (không dùng `"source": "local"` vì Locket sẽ bỏ qua nếu ID không nằm trong enum gốc).
      - **Filter UI an toàn:** Tuyệt đối không bật `camera_viewfinder_shop_button_hidden = "true"` gây mất nút Filter.
      - **Đồng bộ Telegram:** `MODULE_VERSION` trong `worker.js` bắt buộc khớp 100% với `?v=` trong cả `locket.module` và `combo.module`.
+4. **Không Đẩy Khóa SSH (`*.key`, `*.pub`) Lên Git / Deploy:**
+   - Giữ nguyên các file khóa SSH cục bộ (`ssh-key-*.key`, `ssh-key-*.pub`) trong thư mục workspace (không di chuyển hoặc xóa), nhưng **tuyệt đối không commit lên Git hay đẩy lên Cloudflare Pages khi deploy**. Luôn đảm bảo `*.key` và `*.pub` nằm trong `.gitignore`.

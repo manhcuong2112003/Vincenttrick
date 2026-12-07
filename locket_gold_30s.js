@@ -25,19 +25,37 @@
         for (let i = 0; i < WL_KEYS.length; i++) RAW_ENTRIES[WL_KEYS[i]] = WIDGET_FRAMES_STR;
         const WM_KEYS = ["widget_frames_map","custom_widget_frames_map"];
         for (let i = 0; i < WM_KEYS.length; i++) RAW_ENTRIES[WM_KEYS[i]] = WIDGET_MAP_STR;
-        function attachPb(cfg) {
+        function attachPb(cfg, activeFilters, activeSheets) {
             if (!cfg || !Array.isArray(cfg.remoteFilters)) return cfg;
-            cfg.remoteFilters = cfg.remoteFilters.concat(PB_FILTERS);
-            if (Array.isArray(cfg.sheetFilters)) cfg.sheetFilters = cfg.sheetFilters.concat(PB_SHEETS);
+            cfg.remoteFilters = cfg.remoteFilters.concat(activeFilters);
+            if (Array.isArray(cfg.sheetFilters)) cfg.sheetFilters = cfg.sheetFilters.concat(activeSheets);
             return cfg;
         }
-        if (RAW_ENTRIES.camera_filter_config) {
-            RAW_ENTRIES.camera_filter_config = JSON.stringify(attachPb(JSON.parse(RAW_ENTRIES.camera_filter_config)));
-        }
-        if (RAW_ENTRIES.celebrity_camera_filter_config) {
-            const cel = JSON.parse(RAW_ENTRIES.celebrity_camera_filter_config);
-            if (cel.cameraFilterConfig) cel.cameraFilterConfig = attachPb(cel.cameraFilterConfig);
-            RAW_ENTRIES.celebrity_camera_filter_config = JSON.stringify(cel);
+        function isValidRemotePayload(parsed) {
+            if (!parsed || typeof parsed !== "object") return false;
+            if (!Array.isArray(parsed.filters) || parsed.filters.length === 0) return false;
+            if (!Array.isArray(parsed.sheets) || parsed.sheets.length === 0) return false;
+            for (let i = 0; i < parsed.filters.length; i++) {
+                const f = parsed.filters[i];
+                if (
+                    !f ||
+                    typeof f.uid !== "string" ||
+                    f.style !== "cutout" ||
+                    !f.icon ||
+                    typeof f.icon.url !== "string" ||
+                    !f.icon.url.startsWith("https://") ||
+                    f.overlay !== true ||
+                    typeof f.overlayImageUrl !== "string" ||
+                    !f.overlayImageUrl.startsWith("https://")
+                ) {
+                    return false;
+                }
+            }
+            for (let i = 0; i < parsed.sheets.length; i++) {
+                const s = parsed.sheets[i];
+                if (!s || !Array.isArray(s.filterIds) || s.filterIds.length === 0) return false;
+            }
+            return true;
         }
 
         // 4. Bộ Caption Đếm Ngược Sự Kiện Động (tự tính ngày/giờ thực tế theo múi giờ Việt Nam UTC+7)
@@ -164,8 +182,10 @@
             }
         })();
 
-        // 5. Bật Icon Đếm Ngược Camera 3s/10s (camera_viewfinder_controls) + Caption AI LNN News & Quote (VertexAI Rewrite)
+        // 5. Bật Icon Đếm Ngược Camera 3s/10s (camera_viewfinder_controls) + Video 30s + Caption AI LNN News & Quote (VertexAI Rewrite)
         (function enableTimerAndAiCaptions() {
+            RAW_ENTRIES.video_30s_enabled = "true";
+            RAW_ENTRIES.allow_30s_video = "true";
             RAW_ENTRIES.camera_viewfinder_controls = "true";
             RAW_ENTRIES.camera_viewfinder_controls_enabled = "true";
             RAW_ENTRIES.camera_timer_enabled = "true";
@@ -212,11 +232,69 @@
 
             let obj = {};
             try { obj = JSON.parse(body); } catch (e) { obj = {}; }
-            obj.entries = Object.assign(obj.entries || {}, RAW_ENTRIES);
-            obj.state = "UPDATE";
-            obj.templateVersion = String(nowMs);
-            body = JSON.stringify(obj);
-            $done({ body });
+
+            let finished = false;
+            let timerId = null;
+            function finishWithConfig(activeFilters, activeSheets) {
+                if (finished) return;
+                finished = true;
+                if (timerId !== null && typeof clearTimeout === "function") {
+                    clearTimeout(timerId);
+                }
+                const safeFilters = (Array.isArray(activeFilters) && activeFilters.length > 0) ? activeFilters : PB_FILTERS;
+                const safeSheets = (Array.isArray(activeSheets) && activeSheets.length > 0) ? activeSheets : PB_SHEETS;
+                try {
+                    if (RAW_ENTRIES.camera_filter_config) {
+                        RAW_ENTRIES.camera_filter_config = JSON.stringify(attachPb(JSON.parse(RAW_ENTRIES.camera_filter_config), safeFilters, safeSheets));
+                    }
+                    if (RAW_ENTRIES.celebrity_camera_filter_config) {
+                        const cel = JSON.parse(RAW_ENTRIES.celebrity_camera_filter_config);
+                        if (cel.cameraFilterConfig) cel.cameraFilterConfig = attachPb(cel.cameraFilterConfig, safeFilters, safeSheets);
+                        RAW_ENTRIES.celebrity_camera_filter_config = JSON.stringify(cel);
+                    }
+                } catch (e) {
+                    console.log("AttachPB Error: " + e);
+                }
+                obj.entries = Object.assign(obj.entries || {}, RAW_ENTRIES);
+                obj.state = "UPDATE";
+                obj.templateVersion = String(nowMs);
+                body = JSON.stringify(obj);
+                $done({ body });
+            }
+
+            const defaultRemoteUrl = "https://vincenttrick.pages.dev/assets/photobooth/remote_filters.json";
+            const argStr = (typeof $argument === "string") ? $argument.trim() : "";
+            const remoteUrl = /^https:\/\/[a-z0-9.-]+\/assets\/photobooth\/remote_filters\.json$/i.test(argStr) ? argStr : defaultRemoteUrl;
+
+            if (typeof $httpClient === "object" && $httpClient && typeof $httpClient.get === "function") {
+                try {
+                    if (typeof setTimeout === "function") {
+                        timerId = setTimeout(function () {
+                            finishWithConfig(PB_FILTERS, PB_SHEETS);
+                        }, 2500);
+                    }
+                    $httpClient.get({ url: remoteUrl + "?t=" + nowMs, timeout: 2.5 }, function (err, resp, data) {
+                        try {
+                            const statusOk = !resp || typeof resp.status !== "number" || resp.status === 200;
+                            if (!err && statusOk && data) {
+                                const parsed = JSON.parse(data);
+                                if (isValidRemotePayload(parsed)) {
+                                    finishWithConfig(parsed.filters, parsed.sheets);
+                                    return;
+                                }
+                            }
+                        } catch (parseErr) {
+                            console.log("Remote filters parse fallback: " + parseErr);
+                        }
+                        finishWithConfig(PB_FILTERS, PB_SHEETS);
+                    });
+                } catch (httpErr) {
+                    console.log("Remote filters fetch fallback: " + httpErr);
+                    finishWithConfig(PB_FILTERS, PB_SHEETS);
+                }
+            } else {
+                finishWithConfig(PB_FILTERS, PB_SHEETS);
+            }
         } else {
             $done({ body });
         }

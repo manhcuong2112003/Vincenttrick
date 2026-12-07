@@ -15,10 +15,11 @@
      - `feature_discovery_popup_config` (Popup hiệu ứng vàng *"Đã mở khoá GOLD thành công!"*).
      - `all_widget_frames`, `available_widget_frames`, `custom_widget_frames_list`, `widget_frames` (Khung **Hoàng Gia Gold VIP 👑**).
      - `is_gold`, `gold_enabled`, `locket_gold_enabled`, `gold_badge_profile_menu`, `gold_custom_app_icons`.
-   - Luôn trả về HTTP response header `ETag: String(Date.now())` cùng body `"templateVersion": String(Date.now())`, `"state": "UPDATE"` để ép Firebase iOS SDK nạp cấu hình mới ngay lập tức.
+   - Luôn dùng `$done({ body })` cho cả `revenuecat_gold.js` và `locket_gold_30s.js` (tuyệt đối không truyền lại `$response.headers` gốc của HTTP/2 gây lỗi giải mã `NSURLSession`), đồng thời giữ `"templateVersion": String(Date.now())`, `"state": "UPDATE"` trong body kết hợp `deleteHeader.js` xóa `If-None-Match`.
 2. **Bắt Buộc Chặn QUIC (`UDP 443`) & Kênh Firebase Realtime Trong `[Rule]` của `locket.module`:**
    - Luôn giữ quy tắc `AND,((PROTOCOL,UDP),(DEST-PORT,443)),REJECT` để ép `NSURLSession` trên iOS hạ từ QUIC (HTTP/3) xuống TCP HTTPS (tránh việc kết nối Firebase đi vòng qua bộ giải mã MITM của Shadowrocket).
    - Chặn `DOMAIN,firebaseremoteconfigrealtime.googleapis.com,REJECT` và `DOMAIN,appattest.apple.com,REJECT` để ngăn Google đẩy luồng Realtime ghi đè lại cấu hình gốc.
+   - **Tuyệt đối cấm** đưa `firebaseappcheck.googleapis.com` hoặc `firebasevertexai.googleapis.com` vào `[MITM]` (sẽ làm hỏng App Check và gây mất Gold VIP ngay lập tức).
 3. **Bao Phủ Đầy Đủ `rc-cdn.revenuecat.com` & `sdk.revenuecat.com` Trong `[MITM]` và `[Script]`:**
    - Kịch bản `revenuecat` và danh sách `hostname` trong `[MITM]` phải bao phủ cả `api.revenuecat.com`, `rc-cdn.revenuecat.com`, `sdk.revenuecat.com`, `revenuecat.com` để tiêm đủ 160 quyền VIP, 7 Product Entitlement Mappings và 16 Offerings.
 4. **Xóa `ETag` Trong `deleteHeader.js` Bằng Chuỗi Rỗng `""` (Không Dùng Toán Tử `delete`):**
@@ -28,6 +29,7 @@
    - Thiết bị chỉ cần: Cài Shadowrocket ➔ Thêm `locket.module` ➔ Bật HTTPS Decryption & Tin cậy chứng chỉ MITM của máy ➔ Bật VPN và dùng Locket.
 
 ## 3. Đồng Bộ Git & GitHub Actions
+- **Chỉ Push Khi Cập Nhật Module:** Tuyệt đối không commit/push mã nguồn lên Git bừa bãi hoặc cho các chỉnh sửa tạm, file nháp. Chỉ thực hiện commit & push khi có thay đổi chính thức phục vụ cập nhật các module Shadowrocket (`.module`, `locket_gold_30s.js`, `deleteHeader.js`, `Vincent-DNS.mobileconfig`) nhằm giữ lịch sử Git tinh gọn, tránh tạo quá nhiều commit rác.
 - Trước khi `git push origin main`, luôn chạy `git pull --rebase -X theirs origin main` để tránh xung đột với commit tự động từ GitHub Actions.
 - Khi đẩy từ Windows, sử dụng remote có tiền tố username `https://manhcuong2112003@github.com/manhcuong2112003/Vincenttrick.git` để khớp với token lưu trong Windows Credential Manager.
 
@@ -42,6 +44,19 @@
      - `entitlements.Gold` active = true, `expires_date` năm 2099.
      - `entries.is_gold` = "true".
      - `entries.can_record_30s_video` = "true".
+4. **Bắt Buộc Phá Cache `script-path` Trong TẤT CẢ File `.module` (`locket.module` & `combo.module`) Khi Cập Nhật Script:**
+   - Shadowrocket lưu cache file `.js` theo đúng chuỗi URL `script-path`. Nếu chỉ sửa `locket_gold_30s.js` mà giữ nguyên URL, người dùng bấm Update Module vẫn chạy bản cũ (gây lệch phiên bản giữa các máy).
+   - **Quy tắc:** Mỗi lần push bản cập nhật chính thức cho `locket_gold_30s.js`, luôn tăng tham số `?v=YYYYMMDDx` trên cả 2 dòng `script-path` trong **cả `locket.module` và `combo.module`** (ví dụ `?v=20261120b` → `?v=20261120c`), và kiểm tra khi debug rằng URL live trên `vincenttrick.pages.dev` đã đồng bộ đúng bản mới nhất.
+5. **Kiểm Tra Nghiêm Ngặt Schema `RemoteFilter` Của `Locket 2.73.0` (Tránh Mất Nút Filter):**
+   - Trong `camera_filter_config` và `celebrity_camera_filter_config`, mọi phần tử thuộc `remoteFilters` bắt buộc phải thỏa mãn:
+     - `"style": "cutout"` (tuyệt đối không dùng `"standard"` hay giá trị ngoài enum của Locket).
+     - `"icon": { "url": "https://...", "sfSymbol": "sparkles" }` (`icon.url` là `URL` non-optional, thiếu sẽ làm hỏng toàn bộ bộ giải mã JSON).
+     - `"overlay": true` và `"overlayImageUrl": "https://..."` (không để `null`).
+   - Bắt buộc tích hợp kiểm tra 3 điều kiện trên vào bước kiểm thử Node.js sandbox trước khi commit.
+6. **Không Bật Caption `VertexAI` (`quote`, `breaking_news`):**
+   - Hai loại caption động này yêu cầu Apple App Attest + Firebase App Check gốc và sẽ báo `Tap to retry` dưới Shadowrocket MITM; luôn dùng `static_content` thay thế.
+7. **Quy Trình 2 Lần Mở Sau Khi Cài Lại Locket / Update Module:**
+   - Lần mở 1 chỉ nạp Gold và `fetch()` Firebase ngầm; bắt buộc vuốt tắt Locket và mở lại lần 2 (với VPN đang BẬT và `firebaseremoteconfig.googleapis.com` hiện `MITM`) để `activate()` toàn bộ Filter.
 
 ## 5. Nguyên Tắc Chống Hồi Quy & Cô Lập Tính Năng (Regression Prevention Invariant)
 1. **Tuyệt Đối Không Phá Hỏng Tính Năng Cốt Lõi Khi Thêm Tính Năng Mới:**
@@ -63,3 +78,7 @@
      2. **Trụ cột 2 (Firebase Remote Config):** Đủ 1,014 cờ, `is_gold: "true"`, `video_30s: "true"`, ETag động.
      3. **Trụ cột 3 (App Stability):** `functions_domains` an toàn, không làm đứt gãy kết nối với backend Locket.
      4. **Trụ cột 4 (Zero Side-Effects):** Xác nhận rõ việc sửa lỗi B không tạo ra bất kỳ thay đổi tiêu cực nào lên tính năng A.
+
+## 6. Quy Chuẩn Backend Render Free 512MB (`photobooth-server`)
+- Resize ảnh đầu vào về `<= 1080px` trước khi tách nền/ghép; dùng `Image.composite` trên `RGB`; tắt memory arena `onnxruntime` (`enable_mem_pattern=False`, `enable_cpu_mem_arena=False`, `intra_op_num_threads=1`).
+- Duy trì TTL (`300s`) và `force_refresh` trên `MANIFEST_CACHE` để khung Photobooth mới tự cập nhật không cần Restart Render.

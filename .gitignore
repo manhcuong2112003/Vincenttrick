@@ -9,6 +9,7 @@ exaample
 # Không bao giờ đẩy khóa SSH, chứng chỉ TLS, token hoặc thư mục triển khai VPS lên GitHub
 vps-deploy/
 *.key
+*.pub
 *.pem
 *.crt
 .env

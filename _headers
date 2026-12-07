@@ -22,3 +22,13 @@
 /links_cache.json
   Cache-Control: no-cache, no-store, must-revalidate
   Pragma: no-cache
+
+/assets/photobooth/remote_filters.json
+  Content-Type: application/json; charset=utf-8
+  Access-Control-Allow-Origin: *
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/assets/photobooth/manifest.json
+  Content-Type: application/json; charset=utf-8
+  Access-Control-Allow-Origin: *
+  Cache-Control: no-cache, no-store, must-revalidate

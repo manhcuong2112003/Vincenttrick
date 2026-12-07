@@ -1,6 +1,6 @@
 /**
  * Cloudflare Worker: Locket Filter Backend (AI-Powered + Transparent Reverse Proxy)
- * Domain: https://locket-filter.manhcuong2112003.workers.dev/
+ * Domain: https://vincenttrick.manhcuong2112003.workers.dev/
  */
 
 let lastDebugInfo = {
@@ -24,9 +24,9 @@ const MONITOR_CACHE_URL = "https://monitor.cache.local/v1/photobooth-state";
 const DEFAULT_PHOTOBOOTH_SERVER_URL = "https://vincent-dns.duckdns.org:9999";
 
 // Phiên bản Module đồng bộ cứng mỗi lần update locket.module / combo.module (kiểm tra bởi sync_locket_captions.js)
-const MODULE_VERSION = "20261207b";
-const MODULE_UPDATED_AT = "03/12/2026";
-const MODULE_CHANGELOG = "Sửa triệt để lỗi xoay mãi của LNN News & Trích dẫn AI bằng cách xử lý trực tiếp Cloud Function ImageCaptionGenerator trên Worker (0đ Vision AI) và gỡ bỏ hoàn toàn firebasevertexai khỏi MITM.";
+const MODULE_VERSION = "20261207c";
+const MODULE_UPDATED_AT = "07/12/2026";
+const MODULE_CHANGELOG = "Nâng cấp Server-Driven Config (tự cập nhật khung Photobooth & Filter động không cần Update Module), vá đủ cờ Video 30s, tối ưu RAM/Async VPS và tăng cường bảo mật.";
 
 async function syncDebugToRender(env, payload) {
     const pbServerUrl = getPhotoboothServerUrl(env);
@@ -46,7 +46,9 @@ async function fetchDebugFromRender(env) {
     const pbServerUrl = getPhotoboothServerUrl(env);
     if (!pbServerUrl) return null;
     try {
-        const r = await fetch(`${pbServerUrl}/last-debug`);
+        const headers = {};
+        if (env?.PHOTOBOOTH_SECRET) headers["X-API-Secret"] = env.PHOTOBOOTH_SECRET;
+        const r = await fetch(`${pbServerUrl}/last-debug`, { headers });
         if (r.ok) return await r.json();
     } catch { }
     return null;
@@ -84,6 +86,41 @@ function getPhotoboothUserKey(request) {
         return token.slice(-32);
     }
     return request.headers.get("cf-connecting-ip") || "default_user";
+}
+
+function isPlausibleFirebaseBearer(authHeader) {
+    if (!authHeader || !authHeader.startsWith("Bearer ")) return false;
+    const token = authHeader.slice(7).trim();
+    const parts = token.split(".");
+    if (parts.length !== 3 || !parts[0] || !parts[1] || !parts[2]) return false;
+    try {
+        let b64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+        while (b64.length % 4 !== 0) b64 += "=";
+        const payload = JSON.parse(atob(b64));
+        return Boolean(payload && typeof payload === "object" && (payload.user_id || payload.sub));
+    } catch {
+        return false;
+    }
+}
+
+function isAllowedAssetImageUrl(rawUrl) {
+    if (!rawUrl || typeof rawUrl !== "string") return false;
+    try {
+        const u = new URL(rawUrl);
+        if (u.protocol !== "https:") return false;
+        const h = u.hostname.toLowerCase();
+        return (
+            h === "firebasestorage.googleapis.com" ||
+            h === "storage.googleapis.com" ||
+            h.endsWith(".firebasestorage.app") ||
+            h === "vincenttrick.pages.dev" ||
+            h.endsWith(".vincenttrick.pages.dev") ||
+            h === "lh3.googleusercontent.com" ||
+            h.endsWith(".googleusercontent.com")
+        );
+    } catch {
+        return false;
+    }
 }
 
 async function loadMonitorState() {
@@ -485,13 +522,7 @@ const FILTER_PROMPTS = {
 
     // Weather AI fallback (không nhuộm xanh, không bịa thêm người)
     ai_blizzard_snow: "Keep all people, faces, poses, objects, and original natural lighting completely unchanged. Only add delicate pure white snow crystals softly falling in the air with natural depth and zero color tint",
-    ai_scorching_sun: "Keep all people, faces, poses, objects, and background completely unchanged. Only add natural warm golden sunlight beams and soft optical lens flare from the top corner",
-
-    // Bộ 4 Tài Xế Công Nghệ (0đ trên FLUX.2 Klein 4B — đã tinh chỉnh né từ khóa bị chặn)
-    ai_driver_grab: "Show the person in the photo with the exact same face, pose and background, wearing a realistic vibrant green and black zip-up motorbike courier windbreaker jacket with white stripes on the sleeves and a matching vibrant green open-face motorbike helmet on their head",
-    ai_driver_be: "Show the person in the photo with the exact same face, pose and background, wearing a realistic bright yellow and dark navy blue zip-up motorbike driver windbreaker jacket with 'be' logo on the chest and a bright yellow open-face motorbike helmet on their head",
-    ai_driver_xanhsm: "Show the person in the photo with the exact same face, pose and background, wearing a realistic cyan turquoise zip-up motorbike driver windbreaker jacket with white 'Xanh SM' text on the chest and a cyan turquoise open-face motorbike helmet on their head",
-    ai_driver_shopeefood: "Show the person in the photo with the exact same face, pose and background, wearing a realistic bright orange-red food delivery zip-up motorbike windbreaker jacket with white sporty stripes on the sleeves and a matching bright orange-red open-face motorbike helmet on their head"
+    ai_scorching_sun: "Keep all people, faces, poses, objects, and background completely unchanged. Only add natural warm golden sunlight beams and soft optical lens flare from the top corner"
 };
 
 const PURE_SELFIE_ANCHOR_PROMPT = "Edit image 0: Keep the person in image 0 on the left with their exact same face, expression, hair, pose, outfit, and background unchanged. Place the person from image 1 right beside them on the right side wearing a simple casual black t-shirt, matching the exact same head size and eye level as the person in image 0, leaning in close shoulder-to-shoulder smiling naturally at the camera for a candid two-person smartphone selfie matching the exact lighting, shadows, and camera grain of image 0.";
@@ -813,7 +844,7 @@ export default {
         if (url.pathname === "/last-payload") {
             const dashPass = (env?.DASHBOARD_PASS || "").trim();
             const keyParam = url.searchParams.get("key") || "";
-            if (dashPass && keyParam !== dashPass) {
+            if (!dashPass || keyParam !== dashPass) {
                 return new Response("Unauthorized", { status: 401 });
             }
             let dbg = lastDebugInfo;
@@ -834,8 +865,8 @@ export default {
         if (url.pathname === "/dashboard" || url.pathname === "/api/ping") {
             const dashPass = (env?.DASHBOARD_PASS || "").trim();
             const keyParam = url.searchParams.get("key") || "";
-            if (dashPass && keyParam !== dashPass) {
-                return new Response("Unauthorized. Vui lòng thêm ?key=MAT_KHAU vào cuối đường link.", { status: 401 });
+            if (!dashPass || keyParam !== dashPass) {
+                return new Response("Unauthorized. Vui lòng cấu hình DASHBOARD_PASS và thêm ?key=MAT_KHAU vào cuối đường link.", { status: 401 });
             }
             if (url.pathname === "/api/ping") {
                 const st = await pingPhotoboothServer(env, "dashboard");
@@ -854,7 +885,7 @@ export default {
         if (url.pathname === "/setup-telegram") {
             const dashPass = (env?.DASHBOARD_PASS || "").trim();
             const keyParam = url.searchParams.get("key") || "";
-            if (dashPass && keyParam !== dashPass) {
+            if (!dashPass || keyParam !== dashPass) {
                 return new Response("Unauthorized", { status: 401 });
             }
             const token = (env?.TELEGRAM_BOT_TOKEN || "").trim();
@@ -881,7 +912,7 @@ export default {
                     const cb = update.callback_query;
                     const cbChatId = cb?.message?.chat?.id ? String(cb.message.chat.id) : "";
                     const data = String(cb?.data || "");
-                    if (cbChatId && (!allowedChatId || cbChatId === allowedChatId) && data.startsWith("gen:")) {
+                    if (cbChatId && allowedChatId && cbChatId === allowedChatId && data.startsWith("gen:")) {
                         const scope = data.slice(4);
                         try {
                             if (scope.startsWith("module:")) {
@@ -905,7 +936,7 @@ export default {
                 const chatId = msg?.chat?.id ? String(msg.chat.id) : "";
                 const text = (msg?.text || "").trim();
 
-                if (chatId && (!allowedChatId || chatId === allowedChatId)) {
+                if (chatId && allowedChatId && chatId === allowedChatId) {
                     const serverUrl = getPhotoboothServerUrl(env);
                     if (
                         text === "🔗 Tạo Link Cài Đặt (All-in-One)" ||
@@ -991,7 +1022,7 @@ export default {
             }
             if (request.method === "GET") {
                 const userKey = url.searchParams.get("userKey") || "default_user";
-                const r = await fetch(`${pbServerUrl}/custom-frame?userKey=${encodeURIComponent(userKey)}`);
+                const r = await fetch(`${pbServerUrl}/custom-frame?userKey=${encodeURIComponent(userKey)}`, { headers: pbHeaders });
                 return new Response(await r.text(), {
                     status: r.status,
                     headers: { "Content-Type": "application/json; charset=utf-8", "Access-Control-Allow-Origin": "*" }
@@ -1102,7 +1133,7 @@ export default {
             const secretHeader = (request.headers.get("x-api-secret") || "").trim();
             const expectedSecret = (env?.PHOTOBOOTH_SECRET || "").trim();
             const hasValidSecret = expectedSecret && secretHeader === expectedSecret;
-            if (!authHeader.startsWith("Bearer ") && !hasValidSecret) {
+            if (!isPlausibleFirebaseBearer(authHeader) && !hasValidSecret) {
                 return new Response(JSON.stringify({
                     error: { status: "UNAUTHENTICATED", message: "Missing Locket Bearer token" }
                 }), {
@@ -1362,6 +1393,9 @@ export default {
                     }
 
                     if (foundImageUrl) {
+                        if (!isAllowedAssetImageUrl(foundImageUrl)) {
+                            throw new Error("Disallowed imageUrl host");
+                        }
                         const storageFetchStartedAt = Date.now();
                         const storageFetchController = new AbortController();
                         const storageFetchTimeout = setTimeout(() => storageFetchController.abort(), 12000);
@@ -1448,6 +1482,9 @@ export default {
                 if (referenceImageBase64) {
                     refPhotoBytes = new Uint8Array(base64ToArrayBuffer(referenceImageBase64));
                 } else if (referenceImageUrl) {
+                    if (!isAllowedAssetImageUrl(referenceImageUrl)) {
+                        throw new Error("Disallowed referenceImageUrl host");
+                    }
                     try {
                         const refResp = await fetch(referenceImageUrl, {
                             headers: { "User-Agent": "Mozilla/5.0" },
@@ -1586,12 +1623,13 @@ export default {
                 lastDebugInfo.timestamp = new Date().toISOString();
                 console.error("LOCKET_RESULT:", JSON.stringify(lastDebugInfo.lastResult));
                 if (ctx && typeof ctx.waitUntil === "function") {
-                    ctx.waitUntil(
+                    ctx.waitUntil(Promise.all([
+                        syncDebugToRender(env, lastDebugInfo),
                         sendTelegram(
                             env,
                             `⚠️ <b>Lỗi xử lý Filter / Photobooth</b>\n• Filter: <code>${filterId}</code>\n• Lỗi: <code>${err.message}</code>\n• Lúc: <code>${formatVnTime(lastDebugInfo.timestamp)}</code>`
                         )
-                    );
+                    ]));
                 }
                 return new Response(JSON.stringify({
                     error: {

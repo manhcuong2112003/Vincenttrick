@@ -15,16 +15,34 @@ const rcPath = path.join(ROOT, "revenuecat_gold.js");
 const fbPath = path.join(ROOT, "locket_gold_30s.js");
 const locketModPath = path.join(ROOT, "locket.module");
 const comboModPath = path.join(ROOT, "combo.module");
+const betaModPath = path.join(ROOT, "locket_beta.module");
+const remoteFiltersPath = path.join(ROOT, "assets", "photobooth", "remote_filters.json");
+const manifestPath = path.join(ROOT, "assets", "photobooth", "manifest.json");
 
-function runSandbox(code, url, bodyObj) {
+function runSandbox(code, url, bodyObj, extraGlobals = {}) {
+  let doneCalls = 0;
   let result = null;
-  vm.runInNewContext(code, {
+  vm.runInNewContext(code, Object.assign({
     $request: { url, headers: {} },
     $response: { status: 200, headers: {}, body: JSON.stringify(bodyObj) },
-    $done: (res) => { result = res; },
-    console, Date, JSON, Object, Array, String, Number, Boolean, Math
-  });
-  return result;
+    $done: (res) => {
+      doneCalls += 1;
+      result = res;
+    },
+    console, Date, JSON, Object, Array, String, Number, Boolean, Math, setTimeout, clearTimeout
+  }, extraGlobals));
+  return { result, doneCalls };
+}
+
+function validateRemoteFilterList(filters, label) {
+  if (!Array.isArray(filters) || filters.length === 0) {
+    throw new Error(`${label} filters must be a non-empty array`);
+  }
+  for (const f of filters) {
+    if (f.style !== "cutout" || !f.icon?.url?.startsWith("https://") || f.overlay !== true || !f.overlayImageUrl?.startsWith("https://")) {
+      throw new Error(`Invalid RemoteFilter schema: ${label} -> ${f.uid}`);
+    }
+  }
 }
 
 function main() {
@@ -32,15 +50,17 @@ function main() {
   const fbCode = fs.readFileSync(fbPath, "utf8");
 
   // 1. Trụ cột 1: RevenueCat (revenuecat_gold.js)
-  const rcRes = runSandbox(rcCode, "https://api.revenuecat.com/v1/subscribers/sync_test_uid", {
+  const { result: rcRes, doneCalls: rcDone } = runSandbox(rcCode, "https://api.revenuecat.com/v1/subscribers/sync_test_uid", {
     subscriber: { original_app_user_id: "sync_test_uid", entitlements: {}, subscriptions: {} }
   });
+  if (rcDone !== 1) throw new Error(`Expected $done called 1x in revenuecat_gold.js, got ${rcDone}`);
   const rcBody = JSON.parse(rcRes.body);
   if (rcBody.subscriber.original_app_user_id !== "sync_test_uid") throw new Error("UID not preserved");
   if (rcBody.subscriber.entitlements.Gold?.expires_date !== "2099-12-31T23:59:59Z") throw new Error("Gold expiry invalid");
 
-  // 2. Trụ cột 2 & 3: Firebase Remote Config + App Stability
-  const fbRes = runSandbox(fbCode, "https://firebaseremoteconfig.googleapis.com/v1/projects/locket/namespaces/firebase:fetch", { entries: {} });
+  // 2. Trụ cột 2 & 3: Firebase Remote Config + App Stability (Offline Fallback mode)
+  const { result: fbRes, doneCalls: fbDone } = runSandbox(fbCode, "https://firebaseremoteconfig.googleapis.com/v1/projects/locket/namespaces/firebase:fetch", { entries: {} });
+  if (fbDone !== 1) throw new Error(`Expected $done called 1x in offline fallback, got ${fbDone}`);
   const fbBody = JSON.parse(fbRes.body);
   const entryCount = Object.keys(fbBody.entries).length;
   if (entryCount < 1014) throw new Error(`Expected >=1014 entries, got ${entryCount}`);
@@ -48,7 +68,7 @@ function main() {
     throw new Error("Core Gold/30s flags missing");
   }
   // Rule 3 AGENTS.md: Bắt buộc kiểm tra các cờ quan trọng không bị false/undefined
-  for (const reqFlag of ["photo_reply_enabled", "reply_moment_photo_enabled", "direct_message_camera_enabled"]) {
+  for (const reqFlag of ["video_30s", "video_30s_enabled", "allow_30s_video", "photo_reply_enabled", "reply_moment_photo_enabled", "direct_message_camera_enabled"]) {
     if (fbBody.entries[reqFlag] !== "true") {
       throw new Error(`Required flag ${reqFlag} must be "true", got ${fbBody.entries[reqFlag]}`);
     }
@@ -87,33 +107,131 @@ function main() {
   const quotes = JSON.parse(fbBody.entries.quote_caption_options || "[]");
   if (quotes.length < 10) throw new Error("Too few quote_caption_options");
 
-  // 4. Kiểm tra Schema RemoteFilter (Locket 2.73.0)
+  // 4. Kiểm tra Schema RemoteFilter (Locket 2.73.0) + remote_filters.json vs manifest.json
   for (const key of ["camera_filter_config", "celebrity_camera_filter_config"]) {
     let cfg = JSON.parse(fbBody.entries[key]);
     if (cfg.cameraFilterConfig) cfg = cfg.cameraFilterConfig;
-    for (const f of cfg.remoteFilters) {
-      if (f.style !== "cutout" || !f.icon?.url?.startsWith("https://") || f.overlay !== true || !f.overlayImageUrl?.startsWith("https://")) {
-        throw new Error(`Invalid RemoteFilter schema: ${key} -> ${f.uid}`);
+    validateRemoteFilterList(cfg.remoteFilters, key);
+  }
+
+  const remoteCfg = JSON.parse(fs.readFileSync(remoteFiltersPath, "utf8"));
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+  validateRemoteFilterList(remoteCfg.filters, "remote_filters.json");
+  if (!Array.isArray(remoteCfg.sheets) || remoteCfg.sheets.length === 0) {
+    throw new Error("remote_filters.json sheets must be non-empty");
+  }
+  const remoteIds = new Set(remoteCfg.filters.map(f => f.uid));
+  for (const s of remoteCfg.sheets) {
+    if (!Array.isArray(s.filterIds) || s.filterIds.length === 0) {
+      throw new Error(`Empty sheet in remote_filters.json: ${JSON.stringify(s.title)}`);
+    }
+    for (const fid of s.filterIds) {
+      if (!remoteIds.has(fid)) {
+        throw new Error(`Sheet filterId '${fid}' missing in remote_filters.json filters`);
       }
     }
   }
+  for (const fid of remoteIds) {
+    if (fid.startsWith("photobooth_") && !fid.startsWith("photobooth_custom_") && !manifest.frames[fid]) {
+      throw new Error(`Photobooth filter '${fid}' in remote_filters.json missing in manifest.json`);
+    }
+  }
 
-  // 5. Kiểm tra đồng bộ cache-buster ?v= trong locket.module, combo.module & MODULE_VERSION trong worker.js
+  // 4b. Giả lập $httpClient.get (thành công + JSON lỗi + quá giờ timeout)
+  let capturedUrl = "";
+  const testRemotePayload = JSON.stringify({
+    version: "test_remote",
+    filters: [{
+      uid: "photobooth_remote_smoke_test",
+      name: "Remote Smoke Test",
+      prompt: "test",
+      productUrl: null,
+      style: "cutout",
+      icon: { url: "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_locket_4cut.png", sfSymbol: "sparkles" },
+      overlay: true,
+      overlayImageUrl: "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_locket_4cut.png",
+      referenceImages: []
+    }],
+    sheets: [{ title: { en: "Remote Test", vi: "Remote Test" }, filterIds: ["photobooth_remote_smoke_test"] }]
+  });
+  const { result: okRes, doneCalls: okDone } = runSandbox(
+    fbCode,
+    "https://firebaseremoteconfig.googleapis.com/v1/projects/locket/namespaces/firebase:fetch",
+    { entries: {} },
+    {
+      $argument: "https://beta.vincenttrick.pages.dev/assets/photobooth/remote_filters.json",
+      $httpClient: {
+        get: (opts, cb) => {
+          capturedUrl = opts.url;
+          cb(null, { status: 200 }, testRemotePayload);
+        }
+      }
+    }
+  );
+  if (okDone !== 1) throw new Error(`Expected 1x $done on remote success, got ${okDone}`);
+  if (!capturedUrl.startsWith("https://beta.vincenttrick.pages.dev/assets/photobooth/remote_filters.json")) {
+    throw new Error(`Expected beta URL override, got ${capturedUrl}`);
+  }
+  const okEntries = JSON.parse(okRes.body).entries;
+  if (okEntries.is_gold !== "true" || !JSON.parse(okEntries.camera_filter_config).remoteFilters.some(f => f.uid === "photobooth_remote_smoke_test")) {
+    throw new Error("Remote filter injection failed or broke Gold flag");
+  }
+
+  const { result: badRes, doneCalls: badDone } = runSandbox(
+    fbCode,
+    "https://firebaseremoteconfig.googleapis.com/v1/projects/locket/namespaces/firebase:fetch",
+    { entries: {} },
+    {
+      $httpClient: {
+        get: (_opts, cb) => cb(null, { status: 200 }, "{invalid_json")
+      }
+    }
+  );
+  if (badDone !== 1) throw new Error(`Expected 1x $done on malformed remote JSON, got ${badDone}`);
+  const badEntries = JSON.parse(badRes.body).entries;
+  if (badEntries.is_gold !== "true" || !JSON.parse(badEntries.camera_filter_config).remoteFilters.some(f => f.uid === "photobooth_locket_4cut")) {
+    throw new Error("Malformed remote JSON did not fall back safely");
+  }
+
+  // Case timeout giả lập (sử dụng fake timer đồng bộ 2500ms để test guard 1x $done)
+  let fakeCb = null;
+  let timedOutRes = null;
+  let timedOutDone = 0;
+  vm.runInNewContext(fbCode, {
+    $request: { url: "https://firebaseremoteconfig.googleapis.com/v1/projects/locket/namespaces/firebase:fetch", headers: {} },
+    $response: { status: 200, headers: {}, body: JSON.stringify({ entries: {} }) },
+    $done: (r) => { timedOutDone += 1; timedOutRes = r; },
+    $httpClient: { get: (_opts, _cb) => { /* intentionally never calls back */ } },
+    setTimeout: (fn) => { fakeCb = fn; return 1; },
+    clearTimeout: () => {},
+    console, Date, JSON, Object, Array, String, Number, Boolean, Math
+  });
+  if (typeof fakeCb !== "function") throw new Error("Expected timeout timer registration");
+  fakeCb();
+  if (timedOutDone !== 1 || JSON.parse(timedOutRes.body).entries.is_gold !== "true") {
+    throw new Error("Timeout fallback guard failed");
+  }
+
+  // 5. Kiểm tra đồng bộ cache-buster ?v= trong locket.module, combo.module, locket_beta.module & MODULE_VERSION trong worker.js
   const locketMod = fs.readFileSync(locketModPath, "utf8");
   const comboMod = fs.readFileSync(comboModPath, "utf8");
+  const betaMod = fs.readFileSync(betaModPath, "utf8");
   const workerJs = fs.readFileSync(path.join(ROOT, "worker.js"), "utf8");
   const vL = [...locketMod.matchAll(/\?v=([0-9a-z]+)/g)].map(m => m[1]);
   const vC = [...comboMod.matchAll(/\?v=([0-9a-z]+)/g)].map(m => m[1]);
+  const vB = [...betaMod.matchAll(/\?v=([0-9a-z]+)/g)].map(m => m[1]);
   const wMatch = workerJs.match(/const\s+MODULE_VERSION\s*=\s*"([0-9a-z]+)"/);
   const vW = wMatch ? wMatch[1] : null;
-  if (new Set([...vL, ...vC, vW]).size !== 1 || !vW) {
-    throw new Error(`Version mismatch: locket=${vL.join(",")} combo=${vC.join(",")} worker=${vW}`);
+  if (new Set([...vL, ...vC, ...vB, vW]).size !== 1 || !vW) {
+    throw new Error(`Version mismatch: locket=${vL.join(",")} combo=${vC.join(",")} beta=${vB.join(",")} worker=${vW}`);
   }
 
   console.log("SYNC_AND_4_PILLAR_PASS:", {
     version: vL[0],
     rcBytes: rcCode.length,
     fbBytes: fbCode.length,
+    remoteFilters: remoteCfg.filters.length,
+    remoteSheets: remoteCfg.sheets.length,
     entries: entryCount,
     quotes: quotes.length
   });

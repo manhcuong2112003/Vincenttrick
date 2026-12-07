@@ -113,6 +113,7 @@ export async function onRequest(context) {
         path === "/dns-query" ||
         path.startsWith("/assets/") ||
         path === "/locket.module" ||
+        path === "/locket_beta.module" ||
         path === "/combo.module" ||
         path === "/youtube.module" ||
         path === "/revenuecat_gold.js" ||
