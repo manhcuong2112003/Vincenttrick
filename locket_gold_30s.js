@@ -49,177 +49,177 @@
             return cfg;
         }
 
-        // 4. Bộ Caption Đếm Ngược Sự Kiện Động (tự tính ngày/giờ thực tế theo múi giờ Việt Nam UTC+7)
-        (function injectCountdownCaptions() {
-            const vnDate = new Date(nowMs + 7 * 3600 * 1000);
-            const y = vnDate.getUTCFullYear(), m = vnDate.getUTCMonth(), d = vnDate.getUTCDate();
-            const hr = vnDate.getUTCHours(), dow = vnDate.getUTCDay();
-            const todayMs = Date.UTC(y, m, d);
+            // 4. Bộ Caption Đếm Ngược Sự Kiện Động (tự tính ngày/giờ thực tế theo múi giờ Việt Nam UTC+7)
+            (function injectCountdownCaptions() {
+                const vnDate = new Date(nowMs + 7 * 3600 * 1000);
+                const y = vnDate.getUTCFullYear(), m = vnDate.getUTCMonth(), d = vnDate.getUTCDate();
+                const hr = vnDate.getUTCHours(), dow = vnDate.getUTCDay();
+                const todayMs = Date.UTC(y, m, d);
 
-            function untilSolar(mon, day) {
-                let t = Date.UTC(y, mon - 1, day);
-                let ty = y;
-                if (t < todayMs) { ty = y + 1; t = Date.UTC(ty, mon - 1, day); }
-                return { days: Math.round((t - todayMs) / 86400000), year: ty };
-            }
-
-            const tetDates = [[2026,2,17],[2027,2,6],[2028,1,26],[2029,2,13],[2030,2,3],[2031,1,23]];
-            let tetInfo = { days: 60, year: y + 1 };
-            for (let i = 0; i < tetDates.length; i++) {
-                const td = Date.UTC(tetDates[i][0], tetDates[i][1] - 1, tetDates[i][2]);
-                if (td >= todayMs) {
-                    tetInfo = { days: Math.round((td - todayMs) / 86400000), year: tetDates[i][0] };
-                    break;
+                function untilSolar(mon, day) {
+                    let t = Date.UTC(y, mon - 1, day);
+                    let ty = y;
+                    if (t < todayMs) { ty = y + 1; t = Date.UTC(ty, mon - 1, day); }
+                    return { days: Math.round((t - todayMs) / 86400000), year: ty };
                 }
-            }
 
-            const xmas = untilSolar(12, 25);
-            const newYear = untilSolar(1, 1);
-            const val = untilSolar(2, 14);
-            const exam = untilSolar(6, 26);
+                const tetDates = [[2026, 2, 17], [2027, 2, 6], [2028, 1, 26], [2029, 2, 13], [2030, 2, 3], [2031, 1, 23]];
+                let tetInfo = { days: 60, year: y + 1 };
+                for (let i = 0; i < tetDates.length; i++) {
+                    const td = Date.UTC(tetDates[i][0], tetDates[i][1] - 1, tetDates[i][2]);
+                    if (td >= todayMs) {
+                        tetInfo = { days: Math.round((td - todayMs) / 86400000), year: tetDates[i][0] };
+                        break;
+                    }
+                }
 
-            const holidays = [
-                {
-                    days: xmas.days,
-                    id: "caption:cd_xmas",
-                    emoji: "🎄",
-                    colors: ["#15803D", "#DC2626"],
-                    text: xmas.days === 0 ? "Giáng Sinh An Lành • Merry Christmas!" : ("Còn " + xmas.days + " ngày tới Giáng Sinh")
-                },
-                {
-                    days: newYear.days,
-                    id: "caption:cd_newyear",
-                    emoji: "🎆",
-                    colors: ["#4F46E5", "#9333EA"],
-                    text: newYear.days === 0 ? ("Happy New Year " + newYear.year + "!") : ("Đếm ngược " + newYear.days + " ngày sang năm " + newYear.year)
-                },
-                {
-                    days: tetInfo.days,
-                    id: "caption:cd_tet",
-                    emoji: "🧧",
-                    colors: ["#DC2626", "#D97706"],
-                    text: tetInfo.days === 0 ? "Chúc Mừng Năm Mới • Vạn Sự Như Ý!" : ("Còn " + tetInfo.days + " ngày nữa tới Tết Nguyên Đán")
-                },
-                {
-                    days: val.days,
-                    id: "caption:cd_valentine",
-                    emoji: "💘",
-                    colors: ["#E11D48", "#FB7185"],
-                    text: val.days === 0 ? "Happy Valentine's Day 14/2!" : ("Còn " + val.days + " ngày tới Valentine 14/2")
-                },
-                {
-                    days: exam.days,
-                    id: "caption:cd_thpt",
-                    emoji: "📚",
-                    colors: ["#1D4ED8", "#0284C7"],
-                    text: exam.days === 0 ? "Bình tĩnh tự tin • Thi tốt nhé!" : ("Đếm ngược " + exam.days + " ngày thi THPT")
-                }
-            ].sort(function (a, b) { return a.days - b.days; });
+                const xmas = untilSolar(12, 25);
+                const newYear = untilSolar(1, 1);
+                const val = untilSolar(2, 14);
+                const exam = untilSolar(6, 26);
 
-            const cdItems = [];
-            // Luôn có 2 mục đếm ngược hằng ngày (Hết ngày + Cuối tuần)
-            cdItems.push({
-                overlay_id: "caption:cd_hours_left",
-                source: "remote",
-                caption: {
-                    type: "static_content",
-                    text: "Còn " + Math.max(1, 24 - hr) + "h nữa hết ngày hôm nay",
-                    text_color: "#FFFFFF",
-                    max_lines: 1,
-                    background: { colors: ["#18181B", "#3F3F46"] },
-                    icon: { type: "emoji", data: "⏳" }
-                }
-            });
-            cdItems.push({
-                overlay_id: "caption:cd_weekend",
-                source: "remote",
-                caption: {
-                    type: "static_content",
-                    text: (dow === 0 || dow === 6) ? "Cuối tuần xả hơi thôi!" : ("Còn " + (6 - dow) + " ngày tới cuối tuần"),
-                    text_color: "#FFFFFF",
-                    max_lines: 1,
-                    background: { colors: ["#0D9488", "#059669"] },
-                    icon: { type: "emoji", data: "🥂" }
-                }
-            });
-            for (let i = 0; i < holidays.length; i++) {
-                const h = holidays[i];
+                const holidays = [
+                    {
+                        days: xmas.days,
+                        id: "caption:cd_xmas",
+                        emoji: "🎄",
+                        colors: ["#15803D", "#DC2626"],
+                        text: xmas.days === 0 ? "Giáng Sinh An Lành • Merry Christmas!" : ("Còn " + xmas.days + " ngày tới Giáng Sinh")
+                    },
+                    {
+                        days: newYear.days,
+                        id: "caption:cd_newyear",
+                        emoji: "🎆",
+                        colors: ["#4F46E5", "#9333EA"],
+                        text: newYear.days === 0 ? ("Happy New Year " + newYear.year + "!") : ("Đếm ngược " + newYear.days + " ngày sang năm " + newYear.year)
+                    },
+                    {
+                        days: tetInfo.days,
+                        id: "caption:cd_tet",
+                        emoji: "🧧",
+                        colors: ["#DC2626", "#D97706"],
+                        text: tetInfo.days === 0 ? "Chúc Mừng Năm Mới • Vạn Sự Như Ý!" : ("Còn " + tetInfo.days + " ngày nữa tới Tết Nguyên Đán")
+                    },
+                    {
+                        days: val.days,
+                        id: "caption:cd_valentine",
+                        emoji: "💘",
+                        colors: ["#E11D48", "#FB7185"],
+                        text: val.days === 0 ? "Happy Valentine's Day 14/2!" : ("Còn " + val.days + " ngày tới Valentine 14/2")
+                    },
+                    {
+                        days: exam.days,
+                        id: "caption:cd_thpt",
+                        emoji: "📚",
+                        colors: ["#1D4ED8", "#0284C7"],
+                        text: exam.days === 0 ? "Bình tĩnh tự tin • Thi tốt nhé!" : ("Đếm ngược " + exam.days + " ngày thi THPT")
+                    }
+                ].sort(function (a, b) { return a.days - b.days; });
+
+                const cdItems = [];
+                // Luôn có 2 mục đếm ngược hằng ngày (Hết ngày + Cuối tuần)
                 cdItems.push({
-                    overlay_id: h.id,
+                    overlay_id: "caption:cd_hours_left",
                     source: "remote",
                     caption: {
                         type: "static_content",
-                        text: h.text,
+                        text: "Còn " + Math.max(1, 24 - hr) + "h nữa hết ngày hôm nay",
                         text_color: "#FFFFFF",
                         max_lines: 1,
-                        background: { colors: h.colors },
-                        icon: { type: "emoji", data: h.emoji }
+                        background: { colors: ["#18181B", "#3F3F46"] },
+                        icon: { type: "emoji", data: "⏳" }
                     }
                 });
-            }
-
-            const cdSection = { section: "⏳ Đếm Ngược Sự Kiện", items: cdItems };
-            const ovKeys = ["overlay_items", "overlay_holiday_captions"];
-            for (let k = 0; k < ovKeys.length; k++) {
-                const key = ovKeys[k];
-                if (!RAW_ENTRIES[key]) continue;
-                try {
-                    const arr = JSON.parse(RAW_ENTRIES[key]).filter(function (s) {
-                        return !(s && s.section && s.section.includes("Đếm Ngược"));
-                    });
-                    arr.splice(1, 0, cdSection);
-                    RAW_ENTRIES[key] = JSON.stringify(arr);
-                } catch (e) {}
-            }
-        })();
-
-        // 5. Bật Icon Đếm Ngược Camera 3s/10s (camera_viewfinder_controls) + Video 30s + Caption AI LNN News & Quote (VertexAI Rewrite)
-        (function enableTimerAndAiCaptions() {
-            RAW_ENTRIES.video_30s_enabled = "true";
-            RAW_ENTRIES.allow_30s_video = "true";
-            RAW_ENTRIES.camera_viewfinder_controls = "true";
-            RAW_ENTRIES.camera_viewfinder_controls_enabled = "true";
-            RAW_ENTRIES.camera_timer_enabled = "true";
-            RAW_ENTRIES.camera_viewfinder_shop_button_hidden = "false";
-            RAW_ENTRIES.breaking_news_caption_enabled = "true";
-            RAW_ENTRIES.quote_caption_enabled = "true";
-            RAW_ENTRIES.quote_captions_enabled = "true";
-
-            for (const fgKey of ["feature_gates", "feature_gates_override"]) {
-                if (!RAW_ENTRIES[fgKey]) continue;
-                try {
-                    const fg = JSON.parse(RAW_ENTRIES[fgKey]);
-                    fg.camera_viewfinder_controls = "enabled";
-                    fg.camera_timer = "enabled";
-                    RAW_ENTRIES[fgKey] = JSON.stringify(fg);
-                } catch (e) {}
-            }
-
-            try {
-                const dyn = JSON.parse(RAW_ENTRIES.overlay_dynamic_captions || "[]");
-                if (!dyn.includes("breaking_news")) dyn.unshift("breaking_news");
-                if (!dyn.includes("quote")) dyn.unshift("quote");
-                RAW_ENTRIES.overlay_dynamic_captions = JSON.stringify(dyn);
-            } catch (e) {}
-
-            for (const key of ["overlay_items", "overlay_holiday_captions"]) {
-                if (!RAW_ENTRIES[key]) continue;
-                try {
-                    const arr = JSON.parse(RAW_ENTRIES[key]);
-                    const gen = arr.find(function (s) { return s && s.section && s.section.includes("General"); });
-                    if (gen && Array.isArray(gen.items)) {
-                        gen.items = gen.items.filter(function (it) {
-                            return it.overlay_id !== "caption:breaking_news" && it.overlay_id !== "caption:quote";
-                        });
-                        gen.items.splice(1, 0,
-                            { overlay_id: "caption:breaking_news", source: "local", caption: { type: "breaking_news" } },
-                            { overlay_id: "caption:quote", source: "local", caption: { type: "quote" } }
-                        );
+                cdItems.push({
+                    overlay_id: "caption:cd_weekend",
+                    source: "remote",
+                    caption: {
+                        type: "static_content",
+                        text: (dow === 0 || dow === 6) ? "Cuối tuần xả hơi thôi!" : ("Còn " + (6 - dow) + " ngày tới cuối tuần"),
+                        text_color: "#FFFFFF",
+                        max_lines: 1,
+                        background: { colors: ["#0D9488", "#059669"] },
+                        icon: { type: "emoji", data: "🥂" }
                     }
-                    RAW_ENTRIES[key] = JSON.stringify(arr);
-                } catch (e) {}
-            }
-        })();
+                });
+                for (let i = 0; i < holidays.length; i++) {
+                    const h = holidays[i];
+                    cdItems.push({
+                        overlay_id: h.id,
+                        source: "remote",
+                        caption: {
+                            type: "static_content",
+                            text: h.text,
+                            text_color: "#FFFFFF",
+                            max_lines: 1,
+                            background: { colors: h.colors },
+                            icon: { type: "emoji", data: h.emoji }
+                        }
+                    });
+                }
+
+                const cdSection = { section: "⏳ Đếm Ngược Sự Kiện", items: cdItems };
+                const ovKeys = ["overlay_items", "overlay_holiday_captions"];
+                for (let k = 0; k < ovKeys.length; k++) {
+                    const key = ovKeys[k];
+                    if (!RAW_ENTRIES[key]) continue;
+                    try {
+                        const arr = JSON.parse(RAW_ENTRIES[key]).filter(function (s) {
+                            return !(s && s.section && s.section.includes("Đếm Ngược"));
+                        });
+                        arr.splice(1, 0, cdSection);
+                        RAW_ENTRIES[key] = JSON.stringify(arr);
+                    } catch (e) { }
+                }
+            })();
+
+            // 5. Bật Icon Đếm Ngược Camera 3s/10s (camera_viewfinder_controls) + Video 30s + Caption AI LNN News & Quote (VertexAI Rewrite)
+            (function enableTimerAndAiCaptions() {
+                RAW_ENTRIES.video_30s_enabled = "true";
+                RAW_ENTRIES.allow_30s_video = "true";
+                RAW_ENTRIES.camera_viewfinder_controls = "true";
+                RAW_ENTRIES.camera_viewfinder_controls_enabled = "true";
+                RAW_ENTRIES.camera_timer_enabled = "true";
+                RAW_ENTRIES.camera_viewfinder_shop_button_hidden = "false";
+                RAW_ENTRIES.breaking_news_caption_enabled = "true";
+                RAW_ENTRIES.quote_caption_enabled = "true";
+                RAW_ENTRIES.quote_captions_enabled = "true";
+
+                for (const fgKey of ["feature_gates", "feature_gates_override"]) {
+                    if (!RAW_ENTRIES[fgKey]) continue;
+                    try {
+                        const fg = JSON.parse(RAW_ENTRIES[fgKey]);
+                        fg.camera_viewfinder_controls = "enabled";
+                        fg.camera_timer = "enabled";
+                        RAW_ENTRIES[fgKey] = JSON.stringify(fg);
+                    } catch (e) { }
+                }
+
+                try {
+                    const dyn = JSON.parse(RAW_ENTRIES.overlay_dynamic_captions || "[]");
+                    if (!dyn.includes("breaking_news")) dyn.unshift("breaking_news");
+                    if (!dyn.includes("quote")) dyn.unshift("quote");
+                    RAW_ENTRIES.overlay_dynamic_captions = JSON.stringify(dyn);
+                } catch (e) { }
+
+                for (const key of ["overlay_items", "overlay_holiday_captions"]) {
+                    if (!RAW_ENTRIES[key]) continue;
+                    try {
+                        const arr = JSON.parse(RAW_ENTRIES[key]);
+                        const gen = arr.find(function (s) { return s && s.section && s.section.includes("General"); });
+                        if (gen && Array.isArray(gen.items)) {
+                            gen.items = gen.items.filter(function (it) {
+                                return it.overlay_id !== "caption:breaking_news" && it.overlay_id !== "caption:quote";
+                            });
+                            gen.items.splice(1, 0,
+                                { overlay_id: "caption:breaking_news", source: "local", caption: { type: "breaking_news" } },
+                                { overlay_id: "caption:quote", source: "local", caption: { type: "quote" } }
+                            );
+                        }
+                        RAW_ENTRIES[key] = JSON.stringify(arr);
+                    } catch (e) { }
+                }
+            })();
 
             let obj = {};
             try { obj = JSON.parse(body); } catch (e) { obj = {}; }
@@ -237,7 +237,8 @@
                 return true;
             }
 
-            const isBetaHook = (typeof $script !== "undefined" && $script && typeof $script.name === "string" && $script.name.indexOf("beta") !== -1);
+            const isMainHook = (typeof $script !== "undefined" && $script && typeof $script.name === "string" && $script.name === "locketFirebase");
+            const isBetaHook = !isMainHook;
             const REMOTE_HOST = isBetaHook ? "https://beta.vincenttrick.pages.dev" : "https://vincenttrick.pages.dev";
             const REMOTE_FILTERS_URL = REMOTE_HOST + "/assets/photobooth/remote_filters.json";
             const CACHE_KEY = isBetaHook ? "vincent_pb_remote_beta_v1" : "vincent_pb_remote_main_v1";

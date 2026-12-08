@@ -24,7 +24,7 @@ const MONITOR_CACHE_URL = "https://monitor.cache.local/v1/photobooth-state";
 const DEFAULT_PHOTOBOOTH_SERVER_URL = "https://vincent-dns.duckdns.org:9999";
 
 // Phiên bản Module đồng bộ cứng mỗi lần update locket.module / combo.module (kiểm tra bởi sync_locket_captions.js)
-const MODULE_VERSION = "20261209a";
+const MODULE_VERSION = "20261209b";
 const MODULE_UPDATED_AT = "08/12/2026";
 const MODULE_CHANGELOG = "Bổ sung bộ 5 Sticker Noel Hướng B+ (VPS dò mặt 5 điểm gắn Mũ/Râu/Sừng/Kính + sticker viền trắng, 0 tốn AI) & kích hoạt Auto-Sync remote_filters.json không cần Update Module.";
 

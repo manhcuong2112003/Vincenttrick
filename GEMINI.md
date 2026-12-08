@@ -44,9 +44,10 @@
      - `entitlements.Gold` active = true, `expires_date` năm 2099.
      - `entries.is_gold` = "true".
      - `entries.can_record_30s_video` = "true".
-4. **Bắt Buộc Phá Cache `script-path` Trong TẤT CẢ File `.module` (`locket.module` & `combo.module`) Khi Cập Nhật Script:**
-   - Shadowrocket lưu cache file `.js` theo đúng chuỗi URL `script-path`. Nếu chỉ sửa `locket_gold_30s.js` mà giữ nguyên URL, người dùng bấm Update Module vẫn chạy bản cũ (gây lệch phiên bản giữa các máy).
-   - **Quy tắc:** Mỗi lần push bản cập nhật chính thức cho `locket_gold_30s.js`, luôn tăng tham số `?v=YYYYMMDDx` trên cả 2 dòng `script-path` trong **cả `locket.module` và `combo.module`** (ví dụ `?v=20261120b` → `?v=20261120c`), và kiểm tra khi debug rằng URL live trên `vincenttrick.pages.dev` đã đồng bộ đúng bản mới nhất.
+4. **Phá Cache Script, Cô Lập Beta & Auto-Sync `remote_filters.json` (`locket.module`, `locket_beta.module`, `combo.module`):**
+   - Tăng `?v=YYYYMMDDx` trên **tất cả** `script-path` (kể cả `deleteHeader.js`) trong cả 3 file `.module` và `MODULE_VERSION` của `worker.js` mỗi khi cập nhật module chính thức.
+   - Giữ tên script tiền tố `beta_*` trong `locket_beta.module` để không xung đột khi cài song song `locket.module`, và luôn giữ `DOMAIN-SUFFIX,vincenttrick.pages.dev,DIRECT` trong `[Rule]`.
+   - Với Auto-Sync `remote_filters.json` trong `locket_gold_30s.js`: `$httpClient.get` trong Shadowrocket dùng đơn vị **giây** (`timeout: 2`, cấm truyền ms `4000`), không truyền URL qua `$argument`, bắt buộc kèm `$persistentStore` cache + `setTimeout(..., 2200)` failsafe và kiểm tra schema hợp lệ trước khi lưu cache.
 5. **Kiểm Tra Nghiêm Ngặt Schema `RemoteFilter` Của `Locket 2.73.0` (Tránh Mất Nút Filter):**
    - Trong `camera_filter_config` và `celebrity_camera_filter_config`, mọi phần tử thuộc `remoteFilters` bắt buộc phải thỏa mãn:
      - `"style": "cutout"` (tuyệt đối không dùng `"standard"` hay giá trị ngoài enum của Locket).
@@ -79,7 +80,12 @@
      2. **Trụ cột 2 (Firebase Remote Config):** Đủ 1,014 cờ, `is_gold: "true"`, `video_30s: "true"`, ETag động.
      3. **Trụ cột 3 (App Stability):** `functions_domains` an toàn, không làm đứt gãy kết nối với backend Locket.
      4. **Trụ cột 4 (Zero Side-Effects):** Xác nhận rõ việc sửa lỗi B không tạo ra bất kỳ thay đổi tiêu cực nào lên tính năng A.
+5. **Tiết Kiệm Quota Cloudflare AI & Tránh Retry Kép (`worker.js`):**
+   - Toàn bộ filter ghép khung, sticker PNG/dò mặt, selfie idol cutout, weather và depth text (`photobooth*`, `ai_selfie_*`, `stk_xmas_*`, `stk_christmas_bell`, `depth_*`, `ai_blizzard_snow`, `ai_scorching_sun`) phải ưu tiên định tuyến qua `forwardToVpsRender` trên VPS (0 tốn AI Neurons).
+   - Cấm retry FLUX lần 2 khi lỗi là `429`, `quota`, `neurons`, `capacity`, `unauthenticated` hoặc `timeout`. Lưu ý nhắc người dùng `npx wrangler deploy` mỗi khi sửa routing trong `worker.js` (nếu terminal chưa xác thực `wrangler`).
 
 ## 6. Quy Chuẩn Backend Render Free 512MB (`photobooth-server`)
 - Resize ảnh đầu vào về `<= 1080px` trước khi tách nền/ghép; dùng `Image.composite` trên `RGB`; tắt memory arena `onnxruntime` (`enable_mem_pattern=False`, `enable_cpu_mem_arena=False`, `intra_op_num_threads=1`).
+- Mọi `onnxruntime.InferenceSession` (`u2netp`, `yunet`) phải khởi tạo trong `threading.Lock()` để tránh nhân đôi RAM khi chạy đồng thời; decode ảnh trên worker thread (`asyncio.to_thread`), và khi tải ảnh từ Cloudflare Pages phải kiểm tra `"image/" in content-type` trước khi mở bằng PIL (tránh lỗi HTML `200 OK` fallback).
 - Duy trì TTL (`300s`) và `force_refresh` trên `MANIFEST_CACHE` để khung Photobooth mới tự cập nhật không cần Restart Render.
+- **An toàn thao tác deploy VPS (`ssh`/`scp`):** Mọi lệnh `ssh`/`scp` từ Windows bắt buộc thêm `-o BatchMode=yes -o ConnectTimeout=10`, và các lệnh build/deploy chạy nền phải đặt `NotificationTimeoutSeconds` để không bao giờ bị treo im lặng.

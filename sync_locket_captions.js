@@ -154,6 +154,16 @@ function main() {
     }
   }
 
+  // 4b. Đảm bảo fallback PB_FILTERS & PB_SHEETS trong locket_gold_30s.js khớp với remote_filters.json
+  const pbMatch = fbCode.match(/const PB_FILTERS = (\[.*?\]);/);
+  const psMatch = fbCode.match(/const PB_SHEETS = (\[.*?\]);/);
+  if (!pbMatch || !psMatch) throw new Error("Missing PB_FILTERS / PB_SHEETS in locket_gold_30s.js");
+  const fbFilters = JSON.parse(pbMatch[1]);
+  const fbSheets = JSON.parse(psMatch[1]);
+  if (fbFilters.length !== remoteCfg.filters.length || fbSheets.length !== remoteCfg.sheets.length) {
+    throw new Error(`Fallback out of sync: locket_gold_30s.js has ${fbFilters.length}/${fbSheets.length} vs remote_filters.json ${remoteCfg.filters.length}/${remoteCfg.sheets.length}`);
+  }
+
   // 5. Kiểm tra đồng bộ cache-buster ?v= và DIRECT rule trong locket.module, combo.module, locket_beta.module & MODULE_VERSION trong worker.js
   const locketMod = fs.readFileSync(locketModPath, "utf8");
   const comboMod = fs.readFileSync(comboModPath, "utf8");
