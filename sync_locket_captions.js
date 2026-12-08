@@ -39,7 +39,16 @@ function validateRemoteFilterList(filters, label) {
     throw new Error(`${label} filters must be a non-empty array`);
   }
   for (const f of filters) {
-    if (f.style !== "cutout" || !f.icon?.url?.startsWith("https://") || f.overlay !== true || !f.overlayImageUrl?.startsWith("https://")) {
+    if (
+      f.style !== "cutout" ||
+      !f.icon?.url?.startsWith("https://") ||
+      f.overlay !== true ||
+      !f.overlayImageUrl?.startsWith("https://") ||
+      !Array.isArray(f.colors) ||
+      f.colors.length < 2 ||
+      typeof f.textColor !== "string" ||
+      !f.textColor.startsWith("#")
+    ) {
       throw new Error(`Invalid RemoteFilter schema: ${label} -> ${f.uid}`);
     }
   }

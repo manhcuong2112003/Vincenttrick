@@ -1,6 +1,6 @@
 {
-  "version": "20261207g",
-  "updatedAt": "2026-12-07T09:57:12.780Z",
+  "version": "20261208a",
+  "updatedAt": "2026-12-08T03:48:25.789Z",
   "filters": [
     {
       "uid": "photobooth_xmas_nativity_1cut",
@@ -1299,11 +1299,16 @@
       "name": "29 Tết • Bánh Chưng Xanh 🌿",
       "prompt": "photobooth tet 29",
       "productUrl": null,
-      "style": "cutout",
+      "colors": [
+        "#15803D",
+        "#FACC15"
+      ],
       "icon": {
         "url": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_tet_29.png",
         "sfSymbol": "sparkles"
       },
+      "textColor": "#FFFFFF",
+      "style": "cutout",
       "overlay": true,
       "overlayImageUrl": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_tet_29.png",
       "referenceImages": []
@@ -1313,11 +1318,16 @@
       "name": "Mồng 1 • Quý Mùi 2027 🐐",
       "prompt": "photobooth tet mung1",
       "productUrl": null,
-      "style": "cutout",
+      "colors": [
+        "#B91C1C",
+        "#FACC15"
+      ],
       "icon": {
         "url": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_tet_mung1.png",
         "sfSymbol": "sparkles"
       },
+      "textColor": "#FFFFFF",
+      "style": "cutout",
       "overlay": true,
       "overlayImageUrl": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_tet_mung1.png",
       "referenceImages": []
@@ -1327,11 +1337,16 @@
       "name": "Mồng 2 • Hoa Đào Khoe Sắc 🌸",
       "prompt": "photobooth tet mung2",
       "productUrl": null,
-      "style": "cutout",
+      "colors": [
+        "#BE185D",
+        "#F9A8D4"
+      ],
       "icon": {
         "url": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_tet_mung2.png",
         "sfSymbol": "sparkles"
       },
+      "textColor": "#FFFFFF",
+      "style": "cutout",
       "overlay": true,
       "overlayImageUrl": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_tet_mung2.png",
       "referenceImages": []
@@ -1341,11 +1356,16 @@
       "name": "Mồng 3 • Chúc Mừng Năm Mới 🎆",
       "prompt": "photobooth tet mung3",
       "productUrl": null,
-      "style": "cutout",
+      "colors": [
+        "#991B1B",
+        "#F59E0B"
+      ],
       "icon": {
         "url": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_tet_mung3.png",
         "sfSymbol": "sparkles"
       },
+      "textColor": "#FFFFFF",
+      "style": "cutout",
       "overlay": true,
       "overlayImageUrl": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_tet_mung3.png",
       "referenceImages": []
@@ -1355,11 +1375,16 @@
       "name": "Tết Đỏ Lồng Đèn (Strip) 🏮",
       "prompt": "photobooth tet red strip",
       "productUrl": null,
-      "style": "cutout",
+      "colors": [
+        "#B91C1C",
+        "#FFF5E6"
+      ],
       "icon": {
         "url": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_tet_red_strip.png",
         "sfSymbol": "sparkles"
       },
+      "textColor": "#FFFFFF",
+      "style": "cutout",
       "overlay": true,
       "overlayImageUrl": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_tet_red_strip.png",
       "referenceImages": []
@@ -1369,11 +1394,16 @@
       "name": "Tết Đến Xuân Về 2x2 🧧",
       "prompt": "photobooth tet green 2x2",
       "productUrl": null,
-      "style": "cutout",
+      "colors": [
+        "#16A34A",
+        "#FAF7EE"
+      ],
       "icon": {
         "url": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_tet_green_2x2.png",
         "sfSymbol": "sparkles"
       },
+      "textColor": "#FFFFFF",
+      "style": "cutout",
       "overlay": true,
       "overlayImageUrl": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_tet_green_2x2.png",
       "referenceImages": []
@@ -1383,11 +1413,16 @@
       "name": "Tết Carô Bánh Chưng (Strip) 🌿",
       "prompt": "photobooth tet green strip",
       "productUrl": null,
-      "style": "cutout",
+      "colors": [
+        "#15803D",
+        "#991B1B"
+      ],
       "icon": {
         "url": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_tet_green_strip.png",
         "sfSymbol": "sparkles"
       },
+      "textColor": "#FFFFFF",
+      "style": "cutout",
       "overlay": true,
       "overlayImageUrl": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_tet_green_strip.png",
       "referenceImages": []

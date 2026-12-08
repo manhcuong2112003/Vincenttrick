@@ -52,6 +52,7 @@
      - `"style": "cutout"` (tuyệt đối không dùng `"standard"` hay giá trị ngoài enum của Locket).
      - `"icon": { "url": "https://...", "sfSymbol": "sparkles" }` (`icon.url` là `URL` non-optional, thiếu sẽ làm hỏng toàn bộ bộ giải mã JSON).
      - `"overlay": true` và `"overlayImageUrl": "https://..."` (không để `null`).
+     - `"colors": ["#...", "#..."]` (mảng ít nhất 2 mã màu hex) và `"textColor": "#FFFFFF"` (thiếu sẽ khiến Swift `JSONDecoder` âm thầm loại bỏ filter khỏi danh sách!).
    - Bắt buộc tích hợp kiểm tra 3 điều kiện trên vào bước kiểm thử Node.js sandbox trước khi commit.
 6. **Không Bật Caption `VertexAI` (`quote`, `breaking_news`):**
    - Hai loại caption động này yêu cầu Apple App Attest + Firebase App Check gốc và sẽ báo `Tap to retry` dưới Shadowrocket MITM; luôn dùng `static_content` thay thế.
