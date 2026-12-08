@@ -9,7 +9,7 @@ function setHeaderValue(headers, key, value) {
     headers[key] = value;
 }
 
-const modifiedHeaders = $request.headers || {};
+var modifiedHeaders = $request.headers || {};
 
 const headersToModify = {
     "X-RevenueCat-ETag": "",

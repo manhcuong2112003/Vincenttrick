@@ -31,32 +31,6 @@
             if (Array.isArray(cfg.sheetFilters)) cfg.sheetFilters = cfg.sheetFilters.concat(activeSheets);
             return cfg;
         }
-        function isValidRemotePayload(parsed) {
-            if (!parsed || typeof parsed !== "object") return false;
-            if (!Array.isArray(parsed.filters) || parsed.filters.length === 0) return false;
-            if (!Array.isArray(parsed.sheets) || parsed.sheets.length === 0) return false;
-            for (let i = 0; i < parsed.filters.length; i++) {
-                const f = parsed.filters[i];
-                if (
-                    !f ||
-                    typeof f.uid !== "string" ||
-                    f.style !== "cutout" ||
-                    !f.icon ||
-                    typeof f.icon.url !== "string" ||
-                    !f.icon.url.startsWith("https://") ||
-                    f.overlay !== true ||
-                    typeof f.overlayImageUrl !== "string" ||
-                    !f.overlayImageUrl.startsWith("https://")
-                ) {
-                    return false;
-                }
-            }
-            for (let i = 0; i < parsed.sheets.length; i++) {
-                const s = parsed.sheets[i];
-                if (!s || !Array.isArray(s.filterIds) || s.filterIds.length === 0) return false;
-            }
-            return true;
-        }
 
         // 4. Bộ Caption Đếm Ngược Sự Kiện Động (tự tính ngày/giờ thực tế theo múi giờ Việt Nam UTC+7)
         (function injectCountdownCaptions() {
@@ -233,84 +207,23 @@
             let obj = {};
             try { obj = JSON.parse(body); } catch (e) { obj = {}; }
 
-            const defaultRemoteUrl = "https://vincenttrick.pages.dev/assets/photobooth/remote_filters.json";
-            const argStr = (typeof $argument === "string") ? $argument.trim().replace(/^["']+|["']+$/g, "") : "";
-            const remoteUrl = /^https:\/\/[a-z0-9.-]+\/assets\/photobooth\/remote_filters\.json$/i.test(argStr) ? argStr : defaultRemoteUrl;
-            const originMatch = remoteUrl.match(/^https:\/\/[^/]+/);
-            const assetOrigin = originMatch ? originMatch[0] : "https://vincenttrick.pages.dev";
-
-            let finished = false;
-            let timerId = null;
-            function finishWithConfig(activeFilters, activeSheets) {
-                if (finished) return;
-                finished = true;
-                if (timerId !== null && typeof clearTimeout === "function") {
-                    clearTimeout(timerId);
+            try {
+                if (RAW_ENTRIES.camera_filter_config) {
+                    RAW_ENTRIES.camera_filter_config = JSON.stringify(attachPb(JSON.parse(RAW_ENTRIES.camera_filter_config), PB_FILTERS, PB_SHEETS));
                 }
-                let safeFilters = (Array.isArray(activeFilters) && activeFilters.length > 0) ? activeFilters : PB_FILTERS;
-                if (assetOrigin !== "https://vincenttrick.pages.dev") {
-                    safeFilters = safeFilters.map(function (f) {
-                        const copy = Object.assign({}, f);
-                        if (copy.icon && typeof copy.icon.url === "string") {
-                            copy.icon = Object.assign({}, copy.icon, {
-                                url: copy.icon.url.replace("https://vincenttrick.pages.dev", assetOrigin)
-                            });
-                        }
-                        if (typeof copy.overlayImageUrl === "string") {
-                            copy.overlayImageUrl = copy.overlayImageUrl.replace("https://vincenttrick.pages.dev", assetOrigin);
-                        }
-                        return copy;
-                    });
+                if (RAW_ENTRIES.celebrity_camera_filter_config) {
+                    const cel = JSON.parse(RAW_ENTRIES.celebrity_camera_filter_config);
+                    if (cel.cameraFilterConfig) cel.cameraFilterConfig = attachPb(cel.cameraFilterConfig, PB_FILTERS, PB_SHEETS);
+                    RAW_ENTRIES.celebrity_camera_filter_config = JSON.stringify(cel);
                 }
-                const safeSheets = (Array.isArray(activeSheets) && activeSheets.length > 0) ? activeSheets : PB_SHEETS;
-                try {
-                    if (RAW_ENTRIES.camera_filter_config) {
-                        RAW_ENTRIES.camera_filter_config = JSON.stringify(attachPb(JSON.parse(RAW_ENTRIES.camera_filter_config), safeFilters, safeSheets));
-                    }
-                    if (RAW_ENTRIES.celebrity_camera_filter_config) {
-                        const cel = JSON.parse(RAW_ENTRIES.celebrity_camera_filter_config);
-                        if (cel.cameraFilterConfig) cel.cameraFilterConfig = attachPb(cel.cameraFilterConfig, safeFilters, safeSheets);
-                        RAW_ENTRIES.celebrity_camera_filter_config = JSON.stringify(cel);
-                    }
-                } catch (e) {
-                    console.log("AttachPB Error: " + e);
-                }
-                obj.entries = Object.assign(obj.entries || {}, RAW_ENTRIES);
-                obj.state = "UPDATE";
-                obj.templateVersion = String(nowMs);
-                body = JSON.stringify(obj);
-                $done({ body });
+            } catch (e) {
+                console.log("AttachPB Error: " + e);
             }
-
-            if (typeof $httpClient === "object" && $httpClient && typeof $httpClient.get === "function") {
-                try {
-                    if (typeof setTimeout === "function") {
-                        timerId = setTimeout(function () {
-                            finishWithConfig(PB_FILTERS, PB_SHEETS);
-                        }, 4000);
-                    }
-                    $httpClient.get({ url: remoteUrl + "?t=" + nowMs, timeout: 4000, headers: { "Cache-Control": "no-cache" } }, function (err, resp, data) {
-                        try {
-                            const statusOk = !resp || typeof resp.status !== "number" || resp.status === 200;
-                            if (!err && statusOk && data) {
-                                const parsed = JSON.parse(data);
-                                if (isValidRemotePayload(parsed)) {
-                                    finishWithConfig(parsed.filters, parsed.sheets);
-                                    return;
-                                }
-                            }
-                        } catch (parseErr) {
-                            console.log("Remote filters parse fallback: " + parseErr);
-                        }
-                        finishWithConfig(PB_FILTERS, PB_SHEETS);
-                    });
-                } catch (httpErr) {
-                    console.log("Remote filters fetch fallback: " + httpErr);
-                    finishWithConfig(PB_FILTERS, PB_SHEETS);
-                }
-            } else {
-                finishWithConfig(PB_FILTERS, PB_SHEETS);
-            }
+            obj.entries = Object.assign(obj.entries || {}, RAW_ENTRIES);
+            obj.state = "UPDATE";
+            obj.templateVersion = String(nowMs);
+            body = JSON.stringify(obj);
+            $done({ body });
         } else {
             $done({ body });
         }
