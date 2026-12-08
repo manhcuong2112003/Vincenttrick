@@ -24,9 +24,9 @@ const MONITOR_CACHE_URL = "https://monitor.cache.local/v1/photobooth-state";
 const DEFAULT_PHOTOBOOTH_SERVER_URL = "https://vincent-dns.duckdns.org:9999";
 
 // Phiên bản Module đồng bộ cứng mỗi lần update locket.module / combo.module (kiểm tra bởi sync_locket_captions.js)
-const MODULE_VERSION = "20261208b";
+const MODULE_VERSION = "20261209a";
 const MODULE_UPDATED_AT = "08/12/2026";
-const MODULE_CHANGELOG = "Bổ sung bộ 6 khung Photobooth Noel mới (2x2 Đỏ, Đêm Giáng Sinh 1 Ô, Strip Kẹo Gậy, Strip Bánh Gừng, Vintage Cổ Điển 2x2 & Rừng Thông Nơ Đỏ 6 Ô), tách tên script beta_* chống xung đột và thêm ?v= cho deleteHeader.js.";
+const MODULE_CHANGELOG = "Bổ sung bộ 5 Sticker Noel Hướng B+ (VPS dò mặt 5 điểm gắn Mũ/Râu/Sừng/Kính + sticker viền trắng, 0 tốn AI) & kích hoạt Auto-Sync remote_filters.json không cần Update Module.";
 
 async function syncDebugToRender(env, payload) {
     const pbServerUrl = getPhotoboothServerUrl(env);
@@ -1262,6 +1262,58 @@ export default {
                             if (!referenceImageUrl && !referenceImageBase64) referenceImageUrl = selfieRefUrl;
                             promptText = PURE_SELFIE_ANCHOR_PROMPT;
                         }
+                    }
+
+                    // Chuyển tiếp Sticker Noel Hướng B+ (stk_xmas_*) sang Server VPS dò mặt 0 tốn AI
+                    if (filterId.startsWith("stk_xmas_") && pbServerUrl) {
+                        const stHeaders = { "Content-Type": "application/json" };
+                        if (env?.PHOTOBOOTH_SECRET) {
+                            stHeaders["X-API-Secret"] = env.PHOTOBOOTH_SECRET;
+                        }
+                        const stResp = await fetch(`${pbServerUrl}/sticker-render`, {
+                            method: "POST",
+                            headers: stHeaders,
+                            body: JSON.stringify({
+                                filterId,
+                                imageUrl: foundImageUrl,
+                                imageBase64,
+                                authorization: request.headers.get("authorization") || ""
+                            })
+                        });
+                        if (!stResp.ok) {
+                            const errTxt = await stResp.text();
+                            throw new Error(`Sticker Server HTTP ${stResp.status}: ${errTxt.slice(0, 160)}`);
+                        }
+                        const stJson = await stResp.json();
+                        if (!stJson?.outputUrl) {
+                            throw new Error("Sticker Server did not return outputUrl");
+                        }
+                        const finalPayload = {
+                            result: {
+                                status: 200,
+                                data: { outputUrl: stJson.outputUrl },
+                                outputUrl: stJson.outputUrl,
+                                errors: []
+                            }
+                        };
+                        lastDebugInfo.lastResult = {
+                            status: "ok",
+                            mode: "vps-sticker-render",
+                            filterId,
+                            renderMs: stJson.renderMs,
+                            totalMs: Date.now() - startTime,
+                            outputBytes: stJson.outputBytes,
+                            outputUrl: stJson.outputUrl
+                        };
+                        console.log("LOCKET_RESULT:", JSON.stringify(lastDebugInfo.lastResult));
+                        ctx.waitUntil(syncDebugToRender(env, lastDebugInfo));
+                        return new Response(JSON.stringify(finalPayload), {
+                            status: 200,
+                            headers: {
+                                "Content-Type": "application/json; charset=utf-8",
+                                "Access-Control-Allow-Origin": "*"
+                            }
+                        });
                     }
 
                     // Chuyển tiếp Weather (Tuyết Rơi / Nắng Chói) sang VPS (<0.5s): giữ 100% mặt/người gốc, 0 lớp phủ xanh, 0 bịa thêm người

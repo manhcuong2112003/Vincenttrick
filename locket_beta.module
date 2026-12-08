@@ -12,17 +12,18 @@ DOMAIN-SUFFIX,sentry.io,REJECT
 DOMAIN-SUFFIX,crashlytics.com,REJECT
 DOMAIN-SUFFIX,amplitude.com,REJECT
 DOMAIN-SUFFIX,appsflyersdk.com,REJECT
+DOMAIN-SUFFIX,vincenttrick.pages.dev,DIRECT
 AND,((PROTOCOL,UDP),(DEST-PORT,443)),REJECT
 
 [Script]
 # 1. Xóa ETag / If-None-Match (tên riêng beta_* tránh đè script khi có locket.module)
-beta_deleteHeader = type=http-request,pattern=^https?:\/\/((api|rc-cdn|sdk)\.revenuecat\.com|revenuecat\.com|firebaseremoteconfig\.googleapis\.com)\/.+,script-path=https://beta.vincenttrick.pages.dev/deleteHeader.js?v=20261208b,timeout=60
+beta_deleteHeader = type=http-request,pattern=^https?:\/\/((api|rc-cdn|sdk)\.revenuecat\.com|revenuecat\.com|firebaseremoteconfig\.googleapis\.com)\/.+,script-path=https://beta.vincenttrick.pages.dev/deleteHeader.js?v=20261209a,timeout=60
 
 # 2. Mở khóa toàn bộ API RevenueCat (Subscribers, Receipts, Offerings, Product Mapping trên cả api & rc-cdn)
-beta_revenuecat = type=http-response,pattern=^https?:\/\/((api|rc-cdn|sdk)\.revenuecat\.com|revenuecat\.com)\/.+\/(receipts|subscribers|offerings|product_entitlement_mapping).*,script-path=https://beta.vincenttrick.pages.dev/revenuecat_gold.js?v=20261208b,requires-body=true,max-size=-1,timeout=60
+beta_revenuecat = type=http-response,pattern=^https?:\/\/((api|rc-cdn|sdk)\.revenuecat\.com|revenuecat\.com)\/.+\/(receipts|subscribers|offerings|product_entitlement_mapping).*,script-path=https://beta.vincenttrick.pages.dev/revenuecat_gold.js?v=20261209a,requires-body=true,max-size=-1,timeout=60
 
-# 3. Mở khóa toàn bộ 1,056+ cờ Firebase Remote Config + Photobooth Noel & Tết 2027
-beta_locketFirebase = type=http-response,pattern=^https?:\/\/firebaseremoteconfig\.googleapis\.com\/.+,script-path=https://beta.vincenttrick.pages.dev/locket_gold_30s.js?v=20261208b,requires-body=true,max-size=-1,timeout=60
+# 3. Mở khóa toàn bộ 1,056+ cờ Firebase Remote Config + Auto-Sync remote_filters.json từ kênh BETA
+beta_locketFirebase = type=http-response,pattern=^https?:\/\/firebaseremoteconfig\.googleapis\.com\/.+,script-path=https://beta.vincenttrick.pages.dev/locket_gold_30s.js?v=20261209a,requires-body=true,max-size=-1,timeout=60
 
 [MITM]
 hostname = %APPEND% api.revenuecat.com, revenuecat.com, rc-cdn.revenuecat.com, sdk.revenuecat.com, firebaseremoteconfig.googleapis.com, api.locketcamera.com, *.locketcamera.com, *cloudfunctions.net

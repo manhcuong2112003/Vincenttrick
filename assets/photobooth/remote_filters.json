@@ -1,7 +1,102 @@
 {
-  "version": "20261208b",
+  "version": "20261209a",
   "updatedAt": "2026-12-08",
   "filters": [
+    {
+      "uid": "stk_xmas_reindeer_set",
+      "name": "Tuần Lộc Noel (Sừng + Mũi) 🦌",
+      "prompt": "Christmas reindeer antlers headband and glowing red Rudolph nose",
+      "productUrl": null,
+      "colors": [
+        "#B45309",
+        "#DC2626"
+      ],
+      "icon": {
+        "url": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_stk_xmas_reindeer_set.png",
+        "sfSymbol": "sparkles"
+      },
+      "textColor": "#FFFFFF",
+      "style": "cutout",
+      "overlay": true,
+      "overlayImageUrl": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_stk_xmas_reindeer_set.png",
+      "referenceImages": []
+    },
+    {
+      "uid": "stk_xmas_santa_beard",
+      "name": "Ông Già Noel (Nón + Râu) 🎅",
+      "prompt": "Christmas Santa red velvet hat white beard and holiday glasses",
+      "productUrl": null,
+      "colors": [
+        "#DC2626",
+        "#991B1B"
+      ],
+      "icon": {
+        "url": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_stk_xmas_santa_beard.png",
+        "sfSymbol": "sparkles"
+      },
+      "textColor": "#FFFFFF",
+      "style": "cutout",
+      "overlay": true,
+      "overlayImageUrl": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_stk_xmas_santa_beard.png",
+      "referenceImages": []
+    },
+    {
+      "uid": "stk_xmas_glasses_hat",
+      "name": "Nón & Kính Noel 🎄",
+      "prompt": "Christmas Santa hat round holiday glasses and gingerbread corner sticker",
+      "productUrl": null,
+      "colors": [
+        "#16A34A",
+        "#DC2626"
+      ],
+      "icon": {
+        "url": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_stk_xmas_glasses_hat.png",
+        "sfSymbol": "sparkles"
+      },
+      "textColor": "#FFFFFF",
+      "style": "cutout",
+      "overlay": true,
+      "overlayImageUrl": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_stk_xmas_glasses_hat.png",
+      "referenceImages": []
+    },
+    {
+      "uid": "stk_xmas_elf_party",
+      "name": "Yêu Tinh Giáng Sinh 🧝",
+      "prompt": "Christmas green elf hat red Rudolph nose and Ho Ho Ho sticker",
+      "productUrl": null,
+      "colors": [
+        "#15803D",
+        "#CA8A04"
+      ],
+      "icon": {
+        "url": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_stk_xmas_elf_party.png",
+        "sfSymbol": "sparkles"
+      },
+      "textColor": "#FFFFFF",
+      "style": "cutout",
+      "overlay": true,
+      "overlayImageUrl": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_stk_xmas_elf_party.png",
+      "referenceImages": []
+    },
+    {
+      "uid": "stk_xmas_props_pack",
+      "name": "Full Bộ Sticker Noel 🎁",
+      "prompt": "Christmas reindeer headband with full festive photo prop die-cut stickers",
+      "productUrl": null,
+      "colors": [
+        "#1D4ED8",
+        "#DC2626"
+      ],
+      "icon": {
+        "url": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_stk_xmas_props_pack.png",
+        "sfSymbol": "sparkles"
+      },
+      "textColor": "#FFFFFF",
+      "style": "cutout",
+      "overlay": true,
+      "overlayImageUrl": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_stk_xmas_props_pack.png",
+      "referenceImages": []
+    },
     {
       "uid": "photobooth_xmas_nativity_1cut",
       "name": "Giáng Sinh Hang Đá",
@@ -1543,6 +1638,19 @@
     }
   ],
   "sheets": [
+    {
+      "title": {
+        "en": "Christmas Stickers 🎅",
+        "vi": "Sticker Noel 🎅"
+      },
+      "filterIds": [
+        "stk_xmas_reindeer_set",
+        "stk_xmas_santa_beard",
+        "stk_xmas_glasses_hat",
+        "stk_xmas_elf_party",
+        "stk_xmas_props_pack"
+      ]
+    },
     {
       "title": {
         "en": "Chụp Chung Idol AI ✨",
