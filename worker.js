@@ -24,9 +24,9 @@ const MONITOR_CACHE_URL = "https://monitor.cache.local/v1/photobooth-state";
 const DEFAULT_PHOTOBOOTH_SERVER_URL = "https://vincent-dns.duckdns.org:9999";
 
 // Phiên bản Module đồng bộ cứng mỗi lần update locket.module / combo.module (kiểm tra bởi sync_locket_captions.js)
-const MODULE_VERSION = "20261208a";
+const MODULE_VERSION = "20261208b";
 const MODULE_UPDATED_AT = "08/12/2026";
-const MODULE_CHANGELOG = "Thêm bộ 7 khung Tết 2027 (29 Tết Bánh Chưng, Mồng 1 Quý Mùi, Mồng 2 Hoa Đào, Mồng 3 Năm Mới & mẫu Tết Đỏ/Xanh) kèm chữ ký vincent, hỗ trợ tự cập nhật qua remote_filters.json.";
+const MODULE_CHANGELOG = "Bổ sung bộ 6 khung Photobooth Noel mới (2x2 Đỏ, Đêm Giáng Sinh 1 Ô, Strip Kẹo Gậy, Strip Bánh Gừng, Vintage Cổ Điển 2x2 & Rừng Thông Nơ Đỏ 6 Ô), tách tên script beta_* chống xung đột và thêm ?v= cho deleteHeader.js.";
 
 async function syncDebugToRender(env, payload) {
     const pbServerUrl = getPhotoboothServerUrl(env);

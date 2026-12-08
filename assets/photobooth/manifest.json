@@ -1807,6 +1807,239 @@
           "radius": 0
         }
       ]
+    },
+    "photobooth_xmas_red_2x2": {
+      "id": "photobooth_xmas_red_2x2",
+      "title": "Noel Đỏ Ấm Áp 2x2 🎄",
+      "category": "xmas",
+      "shots": 4,
+      "tone": "warm",
+      "no_frame": false,
+      "frame_file": "frames/photobooth_xmas_red_2x2.png",
+      "icon_file": "icons/icon_photobooth_xmas_red_2x2.png",
+      "slots": [
+        {
+          "x": 152,
+          "y": 218,
+          "w": 844,
+          "h": 768,
+          "radius": 18
+        },
+        {
+          "x": 1052,
+          "y": 218,
+          "w": 844,
+          "h": 768,
+          "radius": 18
+        },
+        {
+          "x": 152,
+          "y": 1036,
+          "w": 844,
+          "h": 768,
+          "radius": 18
+        },
+        {
+          "x": 1052,
+          "y": 1036,
+          "w": 844,
+          "h": 768,
+          "radius": 18
+        }
+      ]
+    },
+    "photobooth_xmas_night_1cut": {
+      "id": "photobooth_xmas_night_1cut",
+      "title": "Đêm Giáng Sinh 1 Ô ⛄",
+      "category": "xmas",
+      "shots": 1,
+      "tone": "normal",
+      "no_frame": false,
+      "frame_file": "frames/photobooth_xmas_night_1cut.png",
+      "icon_file": "icons/icon_photobooth_xmas_night_1cut.png",
+      "slots": [
+        {
+          "x": 300,
+          "y": 170,
+          "w": 1448,
+          "h": 1448,
+          "radius": 28
+        }
+      ]
+    },
+    "photobooth_xmas_candy_strip": {
+      "id": "photobooth_xmas_candy_strip",
+      "title": "Kẹo Gậy Đỏ Xanh (Strip) 🍬",
+      "category": "xmas",
+      "shots": 4,
+      "tone": "warm",
+      "no_frame": false,
+      "frame_file": "frames/photobooth_xmas_candy_strip.png",
+      "icon_file": "icons/icon_photobooth_xmas_candy_strip.png",
+      "slots": [
+        {
+          "x": 740,
+          "y": 178,
+          "w": 568,
+          "h": 378,
+          "radius": 14
+        },
+        {
+          "x": 740,
+          "y": 594,
+          "w": 568,
+          "h": 378,
+          "radius": 14
+        },
+        {
+          "x": 740,
+          "y": 1010,
+          "w": 568,
+          "h": 378,
+          "radius": 14
+        },
+        {
+          "x": 740,
+          "y": 1426,
+          "w": 568,
+          "h": 378,
+          "radius": 14
+        }
+      ]
+    },
+    "photobooth_xmas_ginger_strip": {
+      "id": "photobooth_xmas_ginger_strip",
+      "title": "Bánh Gừng Noel (Strip) 🍪",
+      "category": "xmas",
+      "shots": 4,
+      "tone": "warm",
+      "no_frame": false,
+      "frame_file": "frames/photobooth_xmas_ginger_strip.png",
+      "icon_file": "icons/icon_photobooth_xmas_ginger_strip.png",
+      "slots": [
+        {
+          "x": 740,
+          "y": 204,
+          "w": 568,
+          "h": 374,
+          "radius": 24
+        },
+        {
+          "x": 740,
+          "y": 616,
+          "w": 568,
+          "h": 374,
+          "radius": 24
+        },
+        {
+          "x": 740,
+          "y": 1028,
+          "w": 568,
+          "h": 374,
+          "radius": 24
+        },
+        {
+          "x": 740,
+          "y": 1440,
+          "w": 568,
+          "h": 374,
+          "radius": 24
+        }
+      ]
+    },
+    "photobooth_xmas_vintage_2x2": {
+      "id": "photobooth_xmas_vintage_2x2",
+      "title": "Noel Vintage Cổ Điển 2x2 📜",
+      "category": "xmas",
+      "shots": 4,
+      "tone": "warm",
+      "no_frame": false,
+      "frame_file": "frames/photobooth_xmas_vintage_2x2.png",
+      "icon_file": "icons/icon_photobooth_xmas_vintage_2x2.png",
+      "slots": [
+        {
+          "x": 236,
+          "y": 232,
+          "w": 710,
+          "h": 740,
+          "radius": 0
+        },
+        {
+          "x": 1102,
+          "y": 232,
+          "w": 710,
+          "h": 740,
+          "radius": 0
+        },
+        {
+          "x": 236,
+          "y": 1084,
+          "w": 710,
+          "h": 730,
+          "radius": 0
+        },
+        {
+          "x": 1102,
+          "y": 1084,
+          "w": 710,
+          "h": 730,
+          "radius": 0
+        }
+      ]
+    },
+    "photobooth_xmas_ribbon_6cut": {
+      "id": "photobooth_xmas_ribbon_6cut",
+      "title": "Rừng Thông Nơ Đỏ (6 Ô) 🎀",
+      "category": "xmas",
+      "shots": 6,
+      "tone": "cl1",
+      "no_frame": false,
+      "frame_file": "frames/photobooth_xmas_ribbon_6cut.png",
+      "icon_file": "icons/icon_photobooth_xmas_ribbon_6cut.png",
+      "slots": [
+        {
+          "x": 192,
+          "y": 212,
+          "w": 770,
+          "h": 510,
+          "radius": 0
+        },
+        {
+          "x": 1086,
+          "y": 212,
+          "w": 770,
+          "h": 510,
+          "radius": 24
+        },
+        {
+          "x": 192,
+          "y": 772,
+          "w": 770,
+          "h": 510,
+          "radius": 24
+        },
+        {
+          "x": 1086,
+          "y": 772,
+          "w": 770,
+          "h": 510,
+          "radius": 0
+        },
+        {
+          "x": 192,
+          "y": 1332,
+          "w": 770,
+          "h": 510,
+          "radius": 0
+        },
+        {
+          "x": 1086,
+          "y": 1332,
+          "w": 770,
+          "h": 510,
+          "radius": 24
+        }
+      ]
     }
   }
 }

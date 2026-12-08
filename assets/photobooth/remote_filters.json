@@ -1,6 +1,6 @@
 {
-  "version": "20261208a",
-  "updatedAt": "2026-12-08T03:48:25.789Z",
+  "version": "20261208b",
+  "updatedAt": "2026-12-08",
   "filters": [
     {
       "uid": "photobooth_xmas_nativity_1cut",
@@ -1426,6 +1426,120 @@
       "overlay": true,
       "overlayImageUrl": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_tet_green_strip.png",
       "referenceImages": []
+    },
+    {
+      "uid": "photobooth_xmas_red_2x2",
+      "name": "Noel Đỏ Ấm Áp 2x2 🎄",
+      "prompt": "photobooth xmas red 2x2",
+      "productUrl": null,
+      "colors": [
+        "#991B1B",
+        "#DC2626"
+      ],
+      "icon": {
+        "url": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_xmas_red_2x2.png",
+        "sfSymbol": "sparkles"
+      },
+      "textColor": "#FFFFFF",
+      "style": "cutout",
+      "overlay": true,
+      "overlayImageUrl": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_xmas_red_2x2.png",
+      "referenceImages": []
+    },
+    {
+      "uid": "photobooth_xmas_night_1cut",
+      "name": "Đêm Giáng Sinh 1 Ô ⛄",
+      "prompt": "photobooth xmas night 1cut",
+      "productUrl": null,
+      "colors": [
+        "#1E3A8A",
+        "#3B82F6"
+      ],
+      "icon": {
+        "url": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_xmas_night_1cut.png",
+        "sfSymbol": "sparkles"
+      },
+      "textColor": "#FFFFFF",
+      "style": "cutout",
+      "overlay": true,
+      "overlayImageUrl": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_xmas_night_1cut.png",
+      "referenceImages": []
+    },
+    {
+      "uid": "photobooth_xmas_candy_strip",
+      "name": "Kẹo Gậy Đỏ Xanh (Strip) 🍬",
+      "prompt": "photobooth xmas candy strip",
+      "productUrl": null,
+      "colors": [
+        "#DC2626",
+        "#15803D"
+      ],
+      "icon": {
+        "url": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_xmas_candy_strip.png",
+        "sfSymbol": "sparkles"
+      },
+      "textColor": "#FFFFFF",
+      "style": "cutout",
+      "overlay": true,
+      "overlayImageUrl": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_xmas_candy_strip.png",
+      "referenceImages": []
+    },
+    {
+      "uid": "photobooth_xmas_ginger_strip",
+      "name": "Bánh Gừng Noel (Strip) 🍪",
+      "prompt": "photobooth xmas ginger strip",
+      "productUrl": null,
+      "colors": [
+        "#B45309",
+        "#F59E0B"
+      ],
+      "icon": {
+        "url": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_xmas_ginger_strip.png",
+        "sfSymbol": "sparkles"
+      },
+      "textColor": "#FFFFFF",
+      "style": "cutout",
+      "overlay": true,
+      "overlayImageUrl": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_xmas_ginger_strip.png",
+      "referenceImages": []
+    },
+    {
+      "uid": "photobooth_xmas_vintage_2x2",
+      "name": "Noel Vintage Cổ Điển 2x2 📜",
+      "prompt": "photobooth xmas vintage 2x2",
+      "productUrl": null,
+      "colors": [
+        "#7F1D1D",
+        "#D97706"
+      ],
+      "icon": {
+        "url": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_xmas_vintage_2x2.png",
+        "sfSymbol": "sparkles"
+      },
+      "textColor": "#FFFFFF",
+      "style": "cutout",
+      "overlay": true,
+      "overlayImageUrl": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_xmas_vintage_2x2.png",
+      "referenceImages": []
+    },
+    {
+      "uid": "photobooth_xmas_ribbon_6cut",
+      "name": "Rừng Thông Nơ Đỏ (6 Ô) 🎀",
+      "prompt": "photobooth xmas ribbon 6cut",
+      "productUrl": null,
+      "colors": [
+        "#065F46",
+        "#DC2626"
+      ],
+      "icon": {
+        "url": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_xmas_ribbon_6cut.png",
+        "sfSymbol": "sparkles"
+      },
+      "textColor": "#FFFFFF",
+      "style": "cutout",
+      "overlay": true,
+      "overlayImageUrl": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_xmas_ribbon_6cut.png",
+      "referenceImages": []
     }
   ],
   "sheets": [
@@ -1567,6 +1681,12 @@
         "vi": "Giáng Sinh & Mùa Đông 🎄"
       },
       "filterIds": [
+        "photobooth_xmas_red_2x2",
+        "photobooth_xmas_night_1cut",
+        "photobooth_xmas_candy_strip",
+        "photobooth_xmas_ginger_strip",
+        "photobooth_xmas_vintage_2x2",
+        "photobooth_xmas_ribbon_6cut",
         "photobooth_xmas_santa_1cut",
         "photobooth_xmas_nativity_1cut"
       ]
