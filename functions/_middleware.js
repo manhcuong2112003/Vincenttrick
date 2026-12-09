@@ -121,6 +121,8 @@ export async function onRequest(context) {
         path === "/combo.module" ||
         path === "/youtube.module" ||
         path === "/vincent.conf" ||
+        path === "/vincent_combo.conf" ||
+        path === "/vincent_youtube.conf" ||
         path === "/revenuecat_gold.js" ||
         path === "/locket_gold_30s.js" ||
         path === "/deleteHeader.js" ||
