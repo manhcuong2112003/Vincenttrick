@@ -442,10 +442,6 @@ const FILTER_PROMPTS = {
     founding_father: "Show the person in the photo with the exact same pose and background, wearing a classic 18th-century white powdered curly colonial wig",
     Founding_father: "Show the person in the photo with the exact same pose and background, wearing a classic 18th-century white powdered curly colonial wig",
 
-    // Hiệu ứng Thời tiết AI (FLUX.2 Klein 4B — tự nhiên, không đổi nền/không phủ màu gắt)
-    ai_blizzard_snow: "Keep the exact same person, face, pose, clothing, lighting, and natural colors of the original photo and background with no blue color tint or overlay. Only add realistic white snowflakes gently falling through the air and a light natural dusting of white snow on their hair and shoulders.",
-    ai_scorching_sun: "Keep the exact same person, face, pose, clothing, and exact original background. Do not change the background into a desert and do not add any extra people. Only add natural warm golden sunlight beams and soft lens flare shining across the photo.",
-
     // Looks & Hair
     bye_brows: "Show the person in the photo with the exact same pose and background, with their eyebrows smoothly removed while keeping their face and expression identical",
     no_eyebrows: "Show the person in the photo with the exact same pose and background, with their eyebrows smoothly removed while keeping their face and expression identical",
@@ -1292,6 +1288,8 @@ export default {
                         const storageFetchStartedAt = Date.now();
                         const storageFetchController = new AbortController();
                         const storageFetchTimeout = setTimeout(() => storageFetchController.abort(), 12000);
+                        const refFetchController = new AbortController();
+                        const refFetchTimeout = setTimeout(() => refFetchController.abort(), 10000);
                         try {
                             const storageHeaders = {
                                 "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)"
@@ -1308,7 +1306,12 @@ export default {
                                 }
                             } catch { }
 
-                            const imgResp = await fetch(foundImageUrl, {
+                            const wantRefUrl = !referenceImageBase64 && referenceImageUrl;
+                            if (wantRefUrl && !isAllowedAssetImageUrl(referenceImageUrl)) {
+                                throw new Error("Disallowed referenceImageUrl host");
+                            }
+
+                            const fetchMainPromise = fetch(foundImageUrl, {
                                 headers: storageHeaders,
                                 cf: {
                                     image: {
@@ -1320,23 +1323,46 @@ export default {
                                 },
                                 signal: storageFetchController.signal
                             });
+                            const fetchRefPromise = wantRefUrl
+                                ? fetch(referenceImageUrl, {
+                                    headers: { "User-Agent": "Mozilla/5.0" },
+                                    cf: { image: { width: 511, height: 511, fit: "scale-down", format: "jpeg" } },
+                                    signal: refFetchController.signal
+                                }).catch((refErr) => {
+                                    console.warn("Ref image fetch error:", refErr.message);
+                                    return null;
+                                })
+                                : Promise.resolve(null);
+
+                            const [imgResp, refResp] = await Promise.all([fetchMainPromise, fetchRefPromise]);
                             fetchMs = Date.now() - storageFetchStartedAt;
                             storageStatus = imgResp.status;
                             cfResizedHeader = imgResp.headers.get("cf-resized");
 
+                            const readTasks = [];
                             if (imgResp.ok) {
-                                const buf = await imgResp.arrayBuffer();
-                                rawPhotoBytes = new Uint8Array(buf);
-                                inputBytesLen = rawPhotoBytes.byteLength;
-                                inputImageResized = true;
+                                readTasks.push(imgResp.arrayBuffer().then((buf) => {
+                                    rawPhotoBytes = new Uint8Array(buf);
+                                    inputBytesLen = rawPhotoBytes.byteLength;
+                                    inputImageResized = true;
+                                }));
                             } else {
-                                await imgResp.body?.cancel();
+                                readTasks.push(imgResp.body?.cancel());
                             }
+                            if (refResp && refResp.ok) {
+                                readTasks.push(refResp.arrayBuffer().then((buf) => {
+                                    refPhotoBytes = new Uint8Array(buf);
+                                }));
+                            } else if (refResp) {
+                                readTasks.push(refResp.body?.cancel());
+                            }
+                            await Promise.all(readTasks);
                         } catch (fetchErr) {
                             fetchMs = Date.now() - storageFetchStartedAt;
                             console.error("Storage fetch error:", fetchErr.message);
                         } finally {
                             clearTimeout(storageFetchTimeout);
+                            clearTimeout(refFetchTimeout);
                         }
                     }
                 } else if (contentType.includes("multipart/form-data")) {
@@ -1374,20 +1400,25 @@ export default {
 
                 if (referenceImageBase64) {
                     refPhotoBytes = new Uint8Array(base64ToArrayBuffer(referenceImageBase64));
-                } else if (referenceImageUrl) {
+                } else if (referenceImageUrl && !refPhotoBytes) {
                     if (!isAllowedAssetImageUrl(referenceImageUrl)) {
                         throw new Error("Disallowed referenceImageUrl host");
                     }
+                    const refCtrl = new AbortController();
+                    const refTimer = setTimeout(() => refCtrl.abort(), 10000);
                     try {
                         const refResp = await fetch(referenceImageUrl, {
                             headers: { "User-Agent": "Mozilla/5.0" },
-                            cf: { image: { width: 511, height: 511, fit: "scale-down", format: "jpeg" } }
+                            cf: { image: { width: 511, height: 511, fit: "scale-down", format: "jpeg" } },
+                            signal: refCtrl.signal
                         });
                         if (refResp.ok) {
                             refPhotoBytes = new Uint8Array(await refResp.arrayBuffer());
                         }
                     } catch (refErr) {
                         console.warn("Ref image fetch error:", refErr.message);
+                    } finally {
+                        clearTimeout(refTimer);
                     }
                 }
 
@@ -1413,12 +1444,24 @@ export default {
                     aiForm.append("width", "512");
                     aiForm.append("height", "512");
                     const aiFormResponse = new Response(aiForm);
-                    const rawAiOutput = await env.AI.run("@cf/black-forest-labs/flux-2-klein-4b", {
-                        multipart: {
-                            body: aiFormResponse.body,
-                            contentType: aiFormResponse.headers.get("content-type")
-                        }
+                    let aiTimeoutId;
+                    const aiTimeoutPromise = new Promise((_, reject) => {
+                        aiTimeoutId = setTimeout(() => reject(new Error("FLUX AI timed out after 22s")), 22000);
                     });
+                    let rawAiOutput;
+                    try {
+                        rawAiOutput = await Promise.race([
+                            env.AI.run("@cf/black-forest-labs/flux-2-klein-4b", {
+                                multipart: {
+                                    body: aiFormResponse.body,
+                                    contentType: aiFormResponse.headers.get("content-type")
+                                }
+                            }),
+                            aiTimeoutPromise
+                        ]);
+                    } finally {
+                        clearTimeout(aiTimeoutId);
+                    }
                     let aiBuffer = null;
                     if (rawAiOutput) {
                         if (rawAiOutput instanceof ArrayBuffer) {
