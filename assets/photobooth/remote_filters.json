@@ -4,7 +4,7 @@
   "filters": [
     {
       "uid": "stk_xmas_reindeer_set",
-      "name": "Tuần Lộc Noel (Sừng + Mũi) 🦌",
+      "name": "Tuần Lộc Noel 🦌",
       "prompt": "Christmas reindeer antlers headband and glowing red Rudolph nose",
       "productUrl": null,
       "colors": [
@@ -23,7 +23,7 @@
     },
     {
       "uid": "stk_xmas_santa_beard",
-      "name": "Ông Già Noel (Nón + Râu) 🎅",
+      "name": "Ông Già Noel 🎅",
       "prompt": "Christmas Santa red velvet hat white beard and holiday glasses",
       "productUrl": null,
       "colors": [
@@ -80,7 +80,7 @@
     },
     {
       "uid": "stk_xmas_props_pack",
-      "name": "Full Bộ Sticker Noel 🎁",
+      "name": "Sticker Noel 🎁",
       "prompt": "Christmas reindeer headband with full festive photo prop die-cut stickers",
       "productUrl": null,
       "colors": [
