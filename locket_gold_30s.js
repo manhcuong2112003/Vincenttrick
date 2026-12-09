@@ -237,8 +237,7 @@
                 return true;
             }
 
-            const isMainHook = (typeof $script !== "undefined" && $script && typeof $script.name === "string" && $script.name === "locketFirebase");
-            const isBetaHook = !isMainHook;
+            const isBetaHook = (typeof $script !== "undefined" && $script && typeof $script.name === "string" && $script.name.indexOf("beta_") === 0);
             const REMOTE_HOST = isBetaHook ? "https://beta.vincenttrick.pages.dev" : "https://vincenttrick.pages.dev";
             const REMOTE_FILTERS_URL = REMOTE_HOST + "/assets/photobooth/remote_filters.json";
             const CACHE_KEY = isBetaHook ? "vincent_pb_remote_beta_v1" : "vincent_pb_remote_main_v1";
