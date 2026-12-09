@@ -116,6 +116,7 @@ export async function onRequest(context) {
         path === "/locket_beta.module" ||
         path === "/combo.module" ||
         path === "/youtube.module" ||
+        path === "/vincent.conf" ||
         path === "/revenuecat_gold.js" ||
         path === "/locket_gold_30s.js" ||
         path === "/deleteHeader.js" ||
