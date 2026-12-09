@@ -2,6 +2,7 @@
 // Yêu cầu bind KV Namespace "ONE_TIME_LINKS" (cùng KV với Worker Telegram Bot)
 // và biến bí mật (Secret) "LINK_SECRET" trên Cloudflare Pages Settings.
 
+const ENABLE_ONE_TIME_GATE = false; // Tạm tắt cổng token 1 lần (đổi thành true để bật lại)
 const SESSION_COOKIE = "vt_sess";
 const SESSION_TTL_SEC = 900; // 15 phút để hoàn tất cài Shadowrocket + DNS trên đúng Safari đó
 const LINK_PREVIEW_BOTS = /TelegramBot|facebookexternalhit|Facebot|WhatsApp|Zalo|Twitterbot|Discordbot|Slackbot|LinkedInBot/i;
@@ -104,6 +105,9 @@ ${ANTI_INSPECT_SCRIPT}
 }
 
 export async function onRequest(context) {
+    if (!ENABLE_ONE_TIME_GATE) {
+        return context.next();
+    }
     const { request, env, next } = context;
     const url = new URL(request.url);
     const path = url.pathname;
