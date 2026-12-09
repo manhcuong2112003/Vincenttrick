@@ -6,6 +6,11 @@
   Access-Control-Allow-Origin: *
   Cache-Control: no-cache, no-store, must-revalidate
 
+/*.conf
+  Content-Type: text/plain; charset=utf-8
+  Access-Control-Allow-Origin: *
+  Cache-Control: no-cache, no-store, must-revalidate
+
 /*.js
   Content-Type: text/javascript; charset=utf-8
   Access-Control-Allow-Origin: *
