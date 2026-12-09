@@ -154,11 +154,26 @@ function main() {
     }
   }
 
-  // 5. Kiểm tra đồng bộ cache-buster ?v= trong locket.module, combo.module, locket_beta.module & MODULE_VERSION trong worker.js
+  // 4b. Đảm bảo fallback PB_FILTERS & PB_SHEETS trong locket_gold_30s.js khớp với remote_filters.json
+  const pbMatch = fbCode.match(/const PB_FILTERS = (\[.*?\]);/);
+  const psMatch = fbCode.match(/const PB_SHEETS = (\[.*?\]);/);
+  if (!pbMatch || !psMatch) throw new Error("Missing PB_FILTERS / PB_SHEETS in locket_gold_30s.js");
+  const fbFilters = JSON.parse(pbMatch[1]);
+  const fbSheets = JSON.parse(psMatch[1]);
+  if (fbFilters.length !== remoteCfg.filters.length || fbSheets.length !== remoteCfg.sheets.length) {
+    throw new Error(`Fallback out of sync: locket_gold_30s.js has ${fbFilters.length}/${fbSheets.length} vs remote_filters.json ${remoteCfg.filters.length}/${remoteCfg.sheets.length}`);
+  }
+
+  // 5. Kiểm tra đồng bộ cache-buster ?v= và DIRECT rule trong locket.module, combo.module, locket_beta.module & MODULE_VERSION trong worker.js
   const locketMod = fs.readFileSync(locketModPath, "utf8");
   const comboMod = fs.readFileSync(comboModPath, "utf8");
   const betaMod = fs.readFileSync(betaModPath, "utf8");
   const workerJs = fs.readFileSync(path.join(ROOT, "worker.js"), "utf8");
+  for (const [mName, mTxt] of [["locket.module", locketMod], ["combo.module", comboMod], ["locket_beta.module", betaMod]]) {
+    if (!mTxt.includes("DOMAIN-SUFFIX,vincenttrick.pages.dev,DIRECT")) {
+      throw new Error(`Missing DOMAIN-SUFFIX,vincenttrick.pages.dev,DIRECT in ${mName}`);
+    }
+  }
   const vL = [...locketMod.matchAll(/\?v=([0-9a-z]+)/g)].map(m => m[1]);
   const vC = [...comboMod.matchAll(/\?v=([0-9a-z]+)/g)].map(m => m[1]);
   const vB = [...betaMod.matchAll(/\?v=([0-9a-z]+)/g)].map(m => m[1]);
@@ -168,6 +183,64 @@ function main() {
     throw new Error(`Version mismatch: locket=${vL.join(",")} combo=${vC.join(",")} beta=${vB.join(",")} worker=${vW}`);
   }
 
+  // 6. Kiểm thử chế độ Auto-Sync ($httpClient.get + $persistentStore) & Error Fallback
+  const memStore = {};
+  let requestedUrl = "";
+  const dynamicProbe = Object.assign({}, remoteCfg, {
+    filters: [{
+      uid: "stk_xmas_dynamic_probe",
+      name: "Probe Dynamic 🎁",
+      prompt: "probe",
+      productUrl: null,
+      colors: ["#DC2626", "#16A34A"],
+      icon: { url: "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_stk_xmas_reindeer_set.png", sfSymbol: "sparkles" },
+      textColor: "#FFFFFF",
+      style: "cutout",
+      overlay: true,
+      overlayImageUrl: "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_stk_xmas_reindeer_set.png",
+      referenceImages: []
+    }, ...remoteCfg.filters]
+  });
+  const { result: asyncOkRes, doneCalls: asyncOkDone } = runSandbox(fbCode, "https://firebaseremoteconfig.googleapis.com/v1/projects/locket/namespaces/firebase:fetch", { entries: {} }, {
+    $script: { name: "beta_locketFirebase" },
+    $persistentStore: {
+      read: k => memStore[k] || null,
+      write: (v, k) => { memStore[k] = String(v); return true; }
+    },
+    $httpClient: {
+      get: (req, cb) => {
+        requestedUrl = req.url;
+        cb(null, { status: 200 }, JSON.stringify(dynamicProbe));
+      }
+    }
+  });
+  if (asyncOkDone !== 1) throw new Error(`Expected async $done once, got ${asyncOkDone}`);
+  if (!requestedUrl.startsWith("https://beta.vincenttrick.pages.dev/assets/photobooth/remote_filters.json")) {
+    throw new Error(`Unexpected beta remote URL: ${requestedUrl}`);
+  }
+  const asyncCfg = JSON.parse(JSON.parse(asyncOkRes.body).entries.camera_filter_config);
+  if (!asyncCfg.remoteFilters.some(f => f.uid === "stk_xmas_dynamic_probe")) {
+    throw new Error("Dynamic filter from $httpClient.get not injected!");
+  }
+  if (!memStore.vincent_pb_remote_beta_v1) throw new Error("$persistentStore cache not populated");
+
+  // Lần gọi sau mạng lỗi -> lấy từ $persistentStore vẫn có stk_xmas_dynamic_probe!
+  const { result: cacheRes, doneCalls: cacheDone } = runSandbox(fbCode, "https://firebaseremoteconfig.googleapis.com/v1/projects/locket/namespaces/firebase:fetch", { entries: {} }, {
+    $script: { name: "beta_locketFirebase" },
+    $persistentStore: {
+      read: k => memStore[k] || null,
+      write: (v, k) => { memStore[k] = String(v); return true; }
+    },
+    $httpClient: {
+      get: (_req, cb) => cb("network timeout", null, null)
+    }
+  });
+  if (cacheDone !== 1) throw new Error(`Expected cache fallback $done once, got ${cacheDone}`);
+  const cacheCfg = JSON.parse(JSON.parse(cacheRes.body).entries.camera_filter_config);
+  if (!cacheCfg.remoteFilters.some(f => f.uid === "stk_xmas_dynamic_probe")) {
+    throw new Error("$persistentStore cache fallback failed!");
+  }
+
   console.log("SYNC_AND_4_PILLAR_PASS:", {
     version: vL[0],
     rcBytes: rcCode.length,
@@ -175,7 +248,8 @@ function main() {
     remoteFilters: remoteCfg.filters.length,
     remoteSheets: remoteCfg.sheets.length,
     entries: entryCount,
-    quotes: quotes.length
+    quotes: quotes.length,
+    autoSyncTested: true
   });
 }
 

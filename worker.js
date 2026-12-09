@@ -24,9 +24,9 @@ const MONITOR_CACHE_URL = "https://monitor.cache.local/v1/photobooth-state";
 const DEFAULT_PHOTOBOOTH_SERVER_URL = "https://vincent-dns.duckdns.org:9999";
 
 // Phiên bản Module đồng bộ cứng mỗi lần update locket.module / combo.module (kiểm tra bởi sync_locket_captions.js)
-const MODULE_VERSION = "20261208b";
+const MODULE_VERSION = "20261209b";
 const MODULE_UPDATED_AT = "08/12/2026";
-const MODULE_CHANGELOG = "Bổ sung bộ 6 khung Photobooth Noel mới (2x2 Đỏ, Đêm Giáng Sinh 1 Ô, Strip Kẹo Gậy, Strip Bánh Gừng, Vintage Cổ Điển 2x2 & Rừng Thông Nơ Đỏ 6 Ô), tách tên script beta_* chống xung đột và thêm ?v= cho deleteHeader.js.";
+const MODULE_CHANGELOG = "Bổ sung bộ 5 Sticker Noel Hướng B+ (VPS dò mặt 5 điểm gắn Mũ/Râu/Sừng/Kính + sticker viền trắng, 0 tốn AI) & kích hoạt Auto-Sync remote_filters.json không cần Update Module.";
 
 async function syncDebugToRender(env, payload) {
     const pbServerUrl = getPhotoboothServerUrl(env);
@@ -1175,51 +1175,52 @@ export default {
                     referenceImageBase64 = (json?.data?.referenceImageBase64 || json?.referenceImageBase64 || "").trim();
                     referenceImageUrl = (json?.data?.referenceImageUrl || json?.referenceImageUrl || "").trim();
 
-                    // Chuyển tiếp riêng Photobooth sang Server 2K
-                    if (filterId.startsWith("photobooth") && pbServerUrl) {
-                        const pbStart = Date.now();
-                        const pbHeaders = { "Content-Type": "application/json" };
-                        if (env?.PHOTOBOOTH_SECRET) {
-                            pbHeaders["X-API-Secret"] = env.PHOTOBOOTH_SECRET;
+                    async function forwardToVpsRender(endpoint, mode, extraBody = {}) {
+                        const headers = { "Content-Type": "application/json" };
+                        if (env?.PHOTOBOOTH_SECRET) headers["X-API-Secret"] = env.PHOTOBOOTH_SECRET;
+                        const ctrl = new AbortController();
+                        const timer = setTimeout(() => ctrl.abort(), 25000);
+                        let resp;
+                        try {
+                            resp = await fetch(`${pbServerUrl}${endpoint}`, {
+                                method: "POST",
+                                headers,
+                                signal: ctrl.signal,
+                                body: JSON.stringify(Object.assign({
+                                    filterId,
+                                    imageUrl: foundImageUrl,
+                                    imageBase64,
+                                    authorization: request.headers.get("authorization") || ""
+                                }, extraBody))
+                            });
+                        } finally {
+                            clearTimeout(timer);
                         }
-                        const pbResp = await fetch(`${pbServerUrl}/photobooth`, {
-                            method: "POST",
-                            headers: pbHeaders,
-                            body: JSON.stringify({
-                                filterId,
-                                userKey: getPhotoboothUserKey(request),
-                                imageUrl: foundImageUrl,
-                                imageBase64,
-                                authorization: request.headers.get("authorization") || ""
-                            })
-                        });
-                        if (!pbResp.ok) {
-                            const errTxt = await pbResp.text();
-                            throw new Error(`Photobooth Server HTTP ${pbResp.status}: ${errTxt.slice(0, 160)}`);
+                        if (!resp.ok) {
+                            const errTxt = await resp.text();
+                            throw new Error(`VPS ${endpoint} HTTP ${resp.status}: ${errTxt.slice(0, 160)}`);
                         }
-                        const pbJson = await pbResp.json();
-                        if (!pbJson?.outputUrl) {
-                            throw new Error("Photobooth Server did not return outputUrl");
+                        const vpsJson = await resp.json();
+                        if (!vpsJson?.outputUrl) {
+                            throw new Error(`VPS ${endpoint} did not return outputUrl`);
                         }
-
                         const finalPayload = {
                             result: {
                                 status: 200,
-                                data: { outputUrl: pbJson.outputUrl },
-                                outputUrl: pbJson.outputUrl,
+                                data: { outputUrl: vpsJson.outputUrl },
+                                outputUrl: vpsJson.outputUrl,
                                 errors: []
                             }
                         };
-                        lastDebugInfo.lastResult = {
+                        lastDebugInfo.lastResult = Object.assign({
                             status: "ok",
-                            mode: "photobooth-2k-server",
+                            mode,
                             filterId,
-                            shot: pbJson.shot,
-                            renderMs: pbJson.renderMs,
+                            renderMs: vpsJson.renderMs,
                             totalMs: Date.now() - startTime,
-                            outputBytes: pbJson.outputBytes,
-                            outputUrl: pbJson.outputUrl
-                        };
+                            outputBytes: vpsJson.outputBytes,
+                            outputUrl: vpsJson.outputUrl
+                        }, vpsJson.shot !== undefined ? { shot: vpsJson.shot } : {}, vpsJson.text ? { text: vpsJson.text } : {});
                         console.log("LOCKET_RESULT:", JSON.stringify(lastDebugInfo.lastResult));
                         ctx.waitUntil(syncDebugToRender(env, lastDebugInfo));
                         return new Response(JSON.stringify(finalPayload), {
@@ -1231,143 +1232,35 @@ export default {
                         });
                     }
 
-                    // Pure FLUX Anchored cho 7 Idol ATSH (góc nhìn thẳng tự nhiên); riêng Tokuda (ai_selfie_chutich) dùng Hybrid VPS + FLUX hòa sáng không ref để né 3030
-                    if (filterId === "ai_selfie_chutich" && pbServerUrl) {
-                        const sbHeaders = { "Content-Type": "application/json" };
-                        if (env?.PHOTOBOOTH_SECRET) sbHeaders["X-API-Secret"] = env.PHOTOBOOTH_SECRET;
-                        const sbResp = await fetch(`${pbServerUrl}/selfie-blend`, {
-                            method: "POST",
-                            headers: sbHeaders,
-                            body: JSON.stringify({
-                                filterId,
-                                imageUrl: foundImageUrl,
-                                imageBase64,
-                                authorization: request.headers.get("authorization") || "",
-                                returnPreviewBase64: true
-                            })
-                        });
-                        if (sbResp.ok) {
-                            const sbJson = await sbResp.json();
-                            if (sbJson?.previewBase64) {
-                                foundImageUrl = "";
-                                imageBase64 = sbJson.previewBase64;
-                                referenceImageUrl = "";
-                                referenceImageBase64 = "";
-                                promptText = "Edit image 0: Seamlessly blend the two people in image 0 into one genuine candid smartphone selfie taken together in the same room. Remove any cutout edges and naturally harmonize lighting, shadows, skin tones, and shoulder contact while keeping both people's exact faces, poses, clothes, and background unchanged.";
+                    if (pbServerUrl) {
+                        if (filterId.startsWith("photobooth")) {
+                            return await forwardToVpsRender("/photobooth", "photobooth-2k-server", { userKey: getPhotoboothUserKey(request) });
+                        }
+                        if (filterId.startsWith("stk_xmas_") || filterId === "stk_christmas_bell") {
+                            return await forwardToVpsRender("/sticker-render", "vps-sticker-render");
+                        }
+                        if (filterId.startsWith("ai_selfie_")) {
+                            // Toàn bộ 8 Selfie Idol dùng VPS /selfie-blend: 0 tốn Cloudflare AI Neurons, giữ 100% mặt thật & tránh 3030
+                            try {
+                                return await forwardToVpsRender("/selfie-blend", "vps-selfie-blend");
+                            } catch (sbErr) {
+                                console.warn("VPS selfie-blend failed, falling back to FLUX:", sbErr.message);
                             }
                         }
-                    } else if (filterId.startsWith("ai_selfie_")) {
+                        if (filterId === "ai_blizzard_snow" || filterId === "ai_scorching_sun") {
+                            return await forwardToVpsRender("/weather-render", "vps-weather-render");
+                        }
+                        if (filterId.startsWith("depth_")) {
+                            return await forwardToVpsRender("/depth-text-render", "depth-text-server", { userKey: getPhotoboothUserKey(request) });
+                        }
+                    }
+
+                    if (filterId.startsWith("ai_selfie_")) {
                         const selfieRefUrl = AI_SELFIE_REFS[filterId] || AI_SELFIE_REFS[filterId.toLowerCase()];
                         if (selfieRefUrl) {
                             if (!referenceImageUrl && !referenceImageBase64) referenceImageUrl = selfieRefUrl;
                             promptText = PURE_SELFIE_ANCHOR_PROMPT;
                         }
-                    }
-
-                    // Chuyển tiếp Weather (Tuyết Rơi / Nắng Chói) sang VPS (<0.5s): giữ 100% mặt/người gốc, 0 lớp phủ xanh, 0 bịa thêm người
-                    if ((filterId === "ai_blizzard_snow" || filterId === "ai_scorching_sun") && pbServerUrl) {
-                        const wrHeaders = { "Content-Type": "application/json" };
-                        if (env?.PHOTOBOOTH_SECRET) {
-                            wrHeaders["X-API-Secret"] = env.PHOTOBOOTH_SECRET;
-                        }
-                        const wrResp = await fetch(`${pbServerUrl}/weather-render`, {
-                            method: "POST",
-                            headers: wrHeaders,
-                            body: JSON.stringify({
-                                filterId,
-                                imageUrl: foundImageUrl,
-                                imageBase64,
-                                authorization: request.headers.get("authorization") || ""
-                            })
-                        });
-                        if (!wrResp.ok) {
-                            const errTxt = await wrResp.text();
-                            throw new Error(`Weather Server HTTP ${wrResp.status}: ${errTxt.slice(0, 160)}`);
-                        }
-                        const wrJson = await wrResp.json();
-                        if (!wrJson?.outputUrl) {
-                            throw new Error("Weather Server did not return outputUrl");
-                        }
-                        const finalPayload = {
-                            result: {
-                                status: 200,
-                                data: { outputUrl: wrJson.outputUrl },
-                                outputUrl: wrJson.outputUrl,
-                                errors: []
-                            }
-                        };
-                        lastDebugInfo.lastResult = {
-                            status: "ok",
-                            mode: "vps-weather-render",
-                            filterId,
-                            renderMs: wrJson.renderMs,
-                            totalMs: Date.now() - startTime,
-                            outputBytes: wrJson.outputBytes,
-                            outputUrl: wrJson.outputUrl
-                        };
-                        console.log("LOCKET_RESULT:", JSON.stringify(lastDebugInfo.lastResult));
-                        ctx.waitUntil(syncDebugToRender(env, lastDebugInfo));
-                        return new Response(JSON.stringify(finalPayload), {
-                            status: 200,
-                            headers: {
-                                "Content-Type": "application/json; charset=utf-8",
-                                "Access-Control-Allow-Origin": "*"
-                            }
-                        });
-                    }
-
-                    // Chuyển tiếp riêng Depth Text (chữ sau chủ thể) sang Server Python
-                    if (filterId.startsWith("depth_") && pbServerUrl) {
-                        const dtHeaders = { "Content-Type": "application/json" };
-                        if (env?.PHOTOBOOTH_SECRET) {
-                            dtHeaders["X-API-Secret"] = env.PHOTOBOOTH_SECRET;
-                        }
-                        const dtResp = await fetch(`${pbServerUrl}/depth-text-render`, {
-                            method: "POST",
-                            headers: dtHeaders,
-                            body: JSON.stringify({
-                                filterId,
-                                userKey: getPhotoboothUserKey(request),
-                                imageUrl: foundImageUrl,
-                                imageBase64,
-                                authorization: request.headers.get("authorization") || ""
-                            })
-                        });
-                        if (!dtResp.ok) {
-                            const errTxt = await dtResp.text();
-                            throw new Error(`Depth Text Server HTTP ${dtResp.status}: ${errTxt.slice(0, 160)}`);
-                        }
-                        const dtJson = await dtResp.json();
-                        if (!dtJson?.outputUrl) {
-                            throw new Error("Depth Text Server did not return outputUrl");
-                        }
-                        const finalPayload = {
-                            result: {
-                                status: 200,
-                                data: { outputUrl: dtJson.outputUrl },
-                                outputUrl: dtJson.outputUrl,
-                                errors: []
-                            }
-                        };
-                        lastDebugInfo.lastResult = {
-                            status: "ok",
-                            mode: "depth-text-server",
-                            filterId,
-                            text: dtJson.text,
-                            renderMs: dtJson.renderMs,
-                            totalMs: Date.now() - startTime,
-                            outputBytes: dtJson.outputBytes,
-                            outputUrl: dtJson.outputUrl
-                        };
-                        console.log("LOCKET_RESULT:", JSON.stringify(lastDebugInfo.lastResult));
-                        ctx.waitUntil(syncDebugToRender(env, lastDebugInfo));
-                        return new Response(JSON.stringify(finalPayload), {
-                            status: 200,
-                            headers: {
-                                "Content-Type": "application/json; charset=utf-8",
-                                "Access-Control-Allow-Origin": "*"
-                            }
-                        });
                     }
 
                     // Ưu tiên tuyệt đối Multi-Image Reference Filters (giữ nguyên promptText nếu Hybrid Selfie đã thiết lập)
@@ -1553,12 +1446,18 @@ export default {
                 try {
                     finalPhotoBytes = await runFluxWithPrompt(promptText);
                 } catch (firstAiErr) {
-                    console.warn(`First AI run failed for ${filterId} (${firstAiErr.message}), retrying with safe prompt...`);
+                    const errMsg = firstAiErr?.message || "";
+                    // Không retry khi lỗi do hết quota / giới hạn / timeout / auth để tránh đốt gấp đôi Neurons
+                    if (/quota|limit|429|neurons|capacity|unauthenticated|timed?\s*out/i.test(errMsg)) {
+                        throw firstAiErr;
+                    }
+                    console.warn(`First AI run failed for ${filterId} (${errMsg}), retrying once with safe prompt...`);
                     const safeFallbackPrompt = filterId.startsWith("ai_selfie_")
-                        ? "Edit image 0: Keep the person in image 0 unchanged on the left. Add the person from image 1 smiling naturally beside them on the right in a candid two-person selfie matching the lighting of image 0."
+                        ? PURE_SELFIE_ANCHOR_PROMPT
                         : (refPhotoBytes
                             ? "Show the person in image 0 with the exact same face, hair, pose, and background, wearing the jacket from image 1"
                             : "Show the person in the photo with the exact same pose and background, with a vibrant festive aesthetic camera filter");
+                    if (safeFallbackPrompt === promptText) throw firstAiErr;
                     finalPhotoBytes = await runFluxWithPrompt(safeFallbackPrompt, true);
                 }
                 aiMs = Date.now() - aiStartedAt;
