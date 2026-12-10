@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>PayloadDisplayName</key>
+	<string>Vincent Locket Gold DNS</string>
+	<key>PayloadDescription</key>
+	<string>Mở khóa Locket Gold VIP, Video 30s &amp; 86 Filter/Sticker không cần Shadowrocket. Sau khi cài xong, vào Cài đặt &gt; Cài đặt chung &gt; Giới thiệu &gt; Cài đặt tin cậy chứng nhận và bật xanh Vincent Locket Gold Root CA.</string>
+	<key>PayloadIdentifier</key>
+	<string>com.vincenttrick.locketgold.dns.profile</string>
+	<key>PayloadOrganization</key>
+	<string>Vincenttrick</string>
+	<key>PayloadRemovalDisallowed</key>
+	<false/>
+	<key>PayloadType</key>
+	<string>Configuration</string>
+	<key>PayloadUUID</key>
+	<string>A1B2C3D4-5E6F-4789-9ABC-112233445566</string>
+	<key>PayloadVersion</key>
+	<integer>1</integer>
+	<key>PayloadContent</key>
+	<array>
+		<dict>
+			<key>PayloadType</key>
+			<string>com.apple.dnsSettings.managed</string>
+			<key>PayloadVersion</key>
+			<integer>1</integer>
+			<key>PayloadIdentifier</key>
+			<string>com.vincenttrick.locketgold.dns.doh</string>
+			<key>PayloadUUID</key>
+			<string>B2C3D4E5-6F70-489A-BCDE-223344556677</string>
+			<key>PayloadDisplayName</key>
+			<string>Vincent Locket Split-DNS</string>
+			<key>PayloadDescription</key>
+			<string>Chỉ định tuyến riêng 9 domain của Locket (RevenueCat &amp; Firebase Remote Config); mọi ứng dụng và trang web khác đi mạng gốc bình thường.</string>
+			<key>DNSSettings</key>
+			<dict>
+				<key>DNSProtocol</key>
+				<string>HTTPS</string>
+				<key>ServerURL</key>
+				<string>https://vincenttrick.pages.dev/locket-dns</string>
+				<key>SupplementalMatchDomains</key>
+				<array>
+					<string>api.revenuecat.com</string>
+					<string>rc-cdn.revenuecat.com</string>
+					<string>sdk.revenuecat.com</string>
+					<string>revenuecat.com</string>
+					<string>firebaseremoteconfig.googleapis.com</string>
+					<string>firebaseremoteconfigrealtime.googleapis.com</string>
+					<string>appattest.apple.com</string>
+					<string>firebaselogging.googleapis.com</string>
+					<string>firebaselogging-pa.googleapis.com</string>
+				</array>
+			</dict>
+			<key>OnDemandRules</key>
+			<array>
+				<dict>
+					<key>Action</key>
+					<string>Connect</string>
+				</dict>
+			</array>
+		</dict>
+		<dict>
+			<key>PayloadType</key>
+			<string>com.apple.security.root</string>
+			<key>PayloadVersion</key>
+			<integer>1</integer>
+			<key>PayloadIdentifier</key>
+			<string>com.vincenttrick.locketgold.dns.rootca</string>
+			<key>PayloadUUID</key>
+			<string>C3D4E5F6-7081-49AB-CDEF-334455667788</string>
+			<key>PayloadDisplayName</key>
+			<string>Vincent Locket Gold Root CA</string>
+			<key>PayloadDescription</key>
+			<string>Vào Cài đặt &gt; Cài đặt chung &gt; Giới thiệu &gt; Cài đặt tin cậy chứng nhận và bật xanh Vincent Locket Gold Root CA.</string>
+			<key>PayloadContent</key>
+			<data>
+			MIID8zCCAtugAwIBAgIUd//JlPQBUXBnccnTYj/OXl+fs2AwDQYJKoZIhvcNAQEL
+			BQAwgYAxCzAJBgNVBAYTAlZOMQwwCgYDVQQIDANIQ00xDDAKBgNVBAcMA0hDTTEV
+			MBMGA1UECgwMVmluY2VudHRyaWNrMRgwFgYDVQQLDA9WaW5jZW50IFJvb3QgQ0Ex
+			JDAiBgNVBAMMG1ZpbmNlbnQgTG9ja2V0IEdvbGQgUm9vdCBDQTAeFw0yNjEyMTAw
+			ODE2NDRaFw0zNjEyMDcwODE2NDRaMIGAMQswCQYDVQQGEwJWTjEMMAoGA1UECAwD
+			SENNMQwwCgYDVQQHDANIQ00xFTATBgNVBAoMDFZpbmNlbnR0cmljazEYMBYGA1UE
+			CwwPVmluY2VudCBSb290IENBMSQwIgYDVQQDDBtWaW5jZW50IExvY2tldCBHb2xk
+			IFJvb3QgQ0EwggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQC4mJcx013X
+			hlvyGh35n+vCw2Cc8Qs4gwO3e4GgU18has1xZSGAl5HwM1Vx1A6NXWzqvHS5qwJp
+			krhRQ7IlfTJXjL8De6E7cOLk023nwv4ustru5CGhWFe8SPIReRd/iG1oH/KwErwr
+			B2WYLNSQOHz/SIJ9k7upOH563s7wDZGetpSVE16DzlV3A1LN/e6LJTmJECSZKsBw
+			PvJ7iEUtX/eDt9q6hKvHXOocZ8dYZAepjHarvq+h53/diIz6irk86wPxV7JF+wU3
+			4gwFDspQwNvDmPc/yZExIvNAxtGRyK44sGMtyC4yg6PmL7qip0z8VOR9Eprk4Yc7
+			miMFRg2VIcoFAgMBAAGjYzBhMB0GA1UdDgQWBBQT321espFasIB9aK0TtVpgkosx
+			sDAfBgNVHSMEGDAWgBQT321espFasIB9aK0TtVpgkosxsDAPBgNVHRMBAf8EBTAD
+			AQH/MA4GA1UdDwEB/wQEAwIBhjANBgkqhkiG9w0BAQsFAAOCAQEApU5o+B86ol6B
+			mPWr+obgr1riNTl0bhoq1ZUI6sY8esDAq9kwBpN86d5UgO3D/y4kh3DmKDz8ihXY
+			UMoWEYMyRl+ztmmI/9pVD8RqQqywxcKz6Z+NcUoaKOZaEgszXAG1hRfE3X9VwbOS
+			niSDSKMJheqyJWz7PlLSzfU6JqQo0KWPfkSKgNJo8Q/PIWi7YvJsYohUWyfoGDd3
+			hwxTS2BX87ZpD9zRtVinSl9ukuy6xrdqpzvhyVembIrE94bBTcsGDM6okgDBzt0h
+			yvgeR2krq4z2wRGdLLuATPuYc+raDv1LnMItQfCU2OMCLV6vULjF5pcsOqBkgzdV
+			QBWWp0tHEg==
+			</data>
+		</dict>
+	</array>
+</dict>
+</plist>

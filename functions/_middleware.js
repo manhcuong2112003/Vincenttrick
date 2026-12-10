@@ -115,6 +115,8 @@ export async function onRequest(context) {
     // 1. Luôn mở trực tiếp các file .module, script chạy nền của Shadowrocket/DNS & assets tĩnh (không dùng link 1-lần cho module)
     if (
         path === "/dns-query" ||
+        path === "/locket-dns" ||
+        path === "/Vincent-Locket-DNS.mobileconfig" ||
         path.startsWith("/assets/") ||
         path === "/locket.module" ||
         path === "/locket_beta.module" ||
