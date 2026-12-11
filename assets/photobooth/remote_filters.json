@@ -3,6 +3,44 @@
   "updatedAt": "2026-12-08",
   "filters": [
     {
+      "uid": "photobooth_moon_purple_2x2",
+      "name": "Moon Tím Phai 2×2 🌙",
+      "prompt": "Moonlight fading purple lavender 2x2 4-cut photobooth frame",
+      "productUrl": null,
+      "colors": [
+        "#5B21B6",
+        "#DDD6FE"
+      ],
+      "icon": {
+        "url": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_moon_purple_2x2.png",
+        "sfSymbol": "sparkles"
+      },
+      "textColor": "#FFFFFF",
+      "style": "cutout",
+      "overlay": true,
+      "overlayImageUrl": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_moon_purple_2x2.png",
+      "referenceImages": []
+    },
+    {
+      "uid": "photobooth_moon_purple_1cut",
+      "name": "Moon Tím Phai 1 Ô 🌙",
+      "prompt": "Moonlight fading purple lavender 1-cut photobooth frame",
+      "productUrl": null,
+      "colors": [
+        "#4C1D95",
+        "#C4B5FD"
+      ],
+      "icon": {
+        "url": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_moon_purple_1cut.png",
+        "sfSymbol": "sparkles"
+      },
+      "textColor": "#FFFFFF",
+      "style": "cutout",
+      "overlay": true,
+      "overlayImageUrl": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_moon_purple_1cut.png",
+      "referenceImages": []
+    },
+    {
       "uid": "stk_xmas_reindeer_set",
       "name": "Tuần Lộc Noel 🦌",
       "prompt": "Christmas reindeer antlers headband and glowing red Rudolph nose",
@@ -1711,10 +1749,56 @@
     },
     {
       "title": {
-        "en": "Anh Trai Say Hi",
-        "vi": "Anh Trai Say Hi 🎤"
+        "en": "1-Cut Frames 📸",
+        "vi": "Khung 1 Ô 📸"
       },
       "filterIds": [
+        "photobooth_moon_purple_1cut",
+        "photobooth_xmas_nativity_1cut",
+        "photobooth_xmas_santa_1cut",
+        "photobooth_tet_cherry_1cut",
+        "photobooth_tet_couplet_1cut",
+        "photobooth_tet_lantern_1cut",
+        "photobooth_tet_lixi_1cut",
+        "photobooth_1cut_music_wall",
+        "photobooth_1cut_music_bw",
+        "photobooth_1cut_music_blur",
+        "photobooth_xmas_night_1cut"
+      ]
+    },
+    {
+      "title": {
+        "en": "2-Cut Frames ✌️",
+        "vi": "Khung 2 Ô ✌️"
+      },
+      "filterIds": [
+        "photobooth_2cut_truoc_sau",
+        "photobooth_2cut_khen_che"
+      ]
+    },
+    {
+      "title": {
+        "en": "4-Cut Frames 🎞️",
+        "vi": "Khung 4 Ô 🎞️"
+      },
+      "filterIds": [
+        "photobooth_moon_purple_2x2",
+        "photobooth_tet_cherry_4cut",
+        "photobooth_tet_couplet_4cut",
+        "photobooth_shinchan_orange_2x2",
+        "photobooth_shinchan_orange_strip",
+        "photobooth_shinchan_pastel_1x4",
+        "photobooth_shinchan_pastel_2x2",
+        "photobooth_cortis_martin_1x4",
+        "photobooth_cortis_martin_2x2",
+        "photobooth_cortis_keonho_1x4",
+        "photobooth_cortis_keonho_2x2",
+        "photobooth_cortis_seonghyeon_1x4",
+        "photobooth_cortis_seonghyeon_2x2",
+        "photobooth_cortis_juhoon_1x4",
+        "photobooth_cortis_juhoon_2x2",
+        "photobooth_cortis_james_1x4",
+        "photobooth_cortis_james_2x2",
         "photobooth_atsh_quanghung",
         "photobooth_atsh_quanghung_2x2",
         "photobooth_atsh_hieuthuhai",
@@ -1728,33 +1812,7 @@
         "photobooth_atsh_isaac",
         "photobooth_atsh_isaac_2x2",
         "photobooth_atsh_negav",
-        "photobooth_atsh_negav_2x2"
-      ]
-    },
-    {
-      "title": {
-        "en": "CORTIS Photobooth 🎞️",
-        "vi": "CORTIS Photobooth 🎞️"
-      },
-      "filterIds": [
-        "photobooth_cortis_martin_1x4",
-        "photobooth_cortis_martin_2x2",
-        "photobooth_cortis_keonho_1x4",
-        "photobooth_cortis_keonho_2x2",
-        "photobooth_cortis_seonghyeon_1x4",
-        "photobooth_cortis_seonghyeon_2x2",
-        "photobooth_cortis_juhoon_1x4",
-        "photobooth_cortis_juhoon_2x2",
-        "photobooth_cortis_james_1x4",
-        "photobooth_cortis_james_2x2"
-      ]
-    },
-    {
-      "title": {
-        "en": "Tet Holiday",
-        "vi": "Filter Tết 🌸"
-      },
-      "filterIds": [
+        "photobooth_atsh_negav_2x2",
         "photobooth_tet_29",
         "photobooth_tet_mung1",
         "photobooth_tet_mung2",
@@ -1762,63 +1820,20 @@
         "photobooth_tet_red_strip",
         "photobooth_tet_green_2x2",
         "photobooth_tet_green_strip",
-        "photobooth_tet_cherry_1cut",
-        "photobooth_tet_cherry_4cut",
-        "photobooth_tet_couplet_1cut",
-        "photobooth_tet_couplet_4cut",
-        "photobooth_tet_lantern_1cut",
-        "photobooth_tet_lixi_1cut"
-      ]
-    },
-    {
-      "title": {
-        "en": "Crayon Shinchan",
-        "vi": "Crayon Shinchan 🖍️"
-      },
-      "filterIds": [
-        "photobooth_shinchan_orange_2x2",
-        "photobooth_shinchan_orange_strip",
-        "photobooth_shinchan_orange_6cut",
-        "photobooth_shinchan_pastel_2x2",
-        "photobooth_shinchan_pastel_1x4"
-      ]
-    },
-    {
-      "title": {
-        "en": "Christmas & Winter",
-        "vi": "Giáng Sinh & Mùa Đông 🎄"
-      },
-      "filterIds": [
         "photobooth_xmas_red_2x2",
-        "photobooth_xmas_night_1cut",
         "photobooth_xmas_candy_strip",
         "photobooth_xmas_ginger_strip",
-        "photobooth_xmas_vintage_2x2",
-        "photobooth_xmas_ribbon_6cut",
-        "photobooth_xmas_santa_1cut",
-        "photobooth_xmas_nativity_1cut"
+        "photobooth_xmas_vintage_2x2"
       ]
     },
     {
       "title": {
-        "en": "Trend & Pastel Frames",
-        "vi": "Trend 🔥"
+        "en": "6-Cut Frames ✨",
+        "vi": "Khung 6 Ô ✨"
       },
       "filterIds": [
-        "photobooth_2cut_truoc_sau",
-        "photobooth_2cut_khen_che",
-        "photobooth_1cut_music_wall"
-      ]
-    },
-    {
-      "title": {
-        "en": "Photobooth 1-Cut",
-        "vi": "Khung 1 Ô"
-      },
-      "filterIds": [
-        "photobooth_1cut_music_wall",
-        "photobooth_1cut_music_bw",
-        "photobooth_1cut_music_blur"
+        "photobooth_shinchan_orange_6cut",
+        "photobooth_xmas_ribbon_6cut"
       ]
     }
   ]

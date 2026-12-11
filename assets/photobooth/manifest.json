@@ -2040,6 +2040,61 @@
           "radius": 24
         }
       ]
+    },
+    "photobooth_moon_purple_1cut": {
+      "name": "Moon Tím Phai 1 Ô 🌙",
+      "category": "Moon & Pastel",
+      "shots": 1,
+      "tone": "normal",
+      "frame_file": "frames/photobooth_moon_purple_1cut.png",
+      "icon_file": "icons/icon_photobooth_moon_purple_1cut.png",
+      "slots": [
+        {
+          "x": 150,
+          "y": 145,
+          "w": 1104,
+          "h": 1084,
+          "radius": 36
+        }
+      ]
+    },
+    "photobooth_moon_purple_2x2": {
+      "name": "Moon Tím Phai 2×2 🌙",
+      "category": "Moon & Pastel",
+      "shots": 4,
+      "tone": "normal",
+      "frame_file": "frames/photobooth_moon_purple_2x2.png",
+      "icon_file": "icons/icon_photobooth_moon_purple_2x2.png",
+      "slots": [
+        {
+          "x": 340,
+          "y": 340,
+          "w": 663,
+          "h": 663,
+          "radius": 36
+        },
+        {
+          "x": 1044,
+          "y": 340,
+          "w": 663,
+          "h": 663,
+          "radius": 36
+        },
+        {
+          "x": 340,
+          "y": 1044,
+          "w": 663,
+          "h": 663,
+          "radius": 36
+        },
+        {
+          "x": 1043,
+          "y": 1044,
+          "w": 664,
+          "h": 663,
+          "radius": 36
+        }
+      ]
     }
   }
 }
