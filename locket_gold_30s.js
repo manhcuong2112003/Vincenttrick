@@ -158,6 +158,23 @@
                     });
                 }
 
+                const specialSection = {
+                    section: "🌙 Vincent Special",
+                    items: [
+                        {
+                            overlay_id: "caption:trang_mun_moon_v1",
+                            source: "remote",
+                            caption: {
+                                type: "static_content",
+                                text: "🌙 Trang Mun cinh đẹp nhất thế giới",
+                                text_color: "#FFFFFF",
+                                max_lines: 1,
+                                background: { colors: ["#3B0764", "#6B21A8", "#9333EA"] },
+                                icon: { type: "emoji", data: "✨" }
+                            }
+                        }
+                    ]
+                };
                 const cdSection = { section: "⏳ Đếm Ngược Sự Kiện", items: cdItems };
                 const ovKeys = ["overlay_items", "overlay_holiday_captions"];
                 for (let k = 0; k < ovKeys.length; k++) {
@@ -165,9 +182,9 @@
                     if (!RAW_ENTRIES[key]) continue;
                     try {
                         const arr = JSON.parse(RAW_ENTRIES[key]).filter(function (s) {
-                            return !(s && s.section && s.section.includes("Đếm Ngược"));
+                            return !(s && s.section && (s.section.includes("Đếm Ngược") || s.section.includes("Vincent Special")));
                         });
-                        arr.splice(1, 0, cdSection);
+                        arr.splice(1, 0, specialSection, cdSection);
                         RAW_ENTRIES[key] = JSON.stringify(arr);
                     } catch (e) { }
                 }
