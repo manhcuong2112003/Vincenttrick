@@ -116,7 +116,8 @@ export async function onRequest(context) {
     if (
         path === "/dns-query" ||
         path === "/locket-dns" ||
-        path === "/Vincent-Locket-DNS.mobileconfig" ||
+        path.startsWith("/locket-dns/") ||
+        path.startsWith("/dl-dns/") ||
         path.startsWith("/assets/") ||
         path === "/locket.module" ||
         path === "/locket_beta.module" ||

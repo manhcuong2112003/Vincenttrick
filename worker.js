@@ -198,14 +198,214 @@ async function createOneTimeToken(env, scope) {
 
 const MAIN_REPLY_KEYBOARD = {
     keyboard: [
-        [{ text: "🔗 Tạo Link Cài Đặt (All-in-One)" }, { text: "📦 Link Module Gốc" }],
-        [{ text: "🔐 Cổng Token (Bật/Tắt)" }, { text: `🏷️ Module v${MODULE_VERSION}` }],
+        [{ text: "🔗 Tạo Link Cài Đặt (All-in-One)" }, { text: "👑 Quản Lý Locket DNS" }],
+        [{ text: "🔐 Cổng Token (Bật/Tắt)" }, { text: "📦 Link Module Gốc" }],
         [{ text: "📊 Status" }, { text: "⚡ Ping Server" }, { text: "🧾 Last Log" }]
     ],
     resize_keyboard: true,
     is_persistent: true,
     input_field_placeholder: "Chọn nút bên dưới hoặc gõ lệnh..."
 };
+
+function randomHex(byteLen) {
+    const b = new Uint8Array(byteLen);
+    crypto.getRandomValues(b);
+    return Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+}
+
+function escapeHtml(str) {
+    return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+async function loadDnsUsers(env) {
+    const raw = await env.ONE_TIME_LINKS.get("dns_index");
+    if (!raw) return [];
+    let tokens = [];
+    try { tokens = JSON.parse(raw); } catch { return []; }
+    const rows = await Promise.all(tokens.map(async (tok) => {
+        const uRaw = await env.ONE_TIME_LINKS.get(`dns_user:${tok}`);
+        if (!uRaw) return null;
+        try { return JSON.parse(uRaw); } catch { return null; }
+    }));
+    return rows.filter(Boolean);
+}
+
+async function saveDnsIndex(env, tokens) {
+    await env.ONE_TIME_LINKS.put("dns_index", JSON.stringify(Array.from(new Set(tokens))));
+}
+
+async function createDnsDownloadLink(env, user, pagesBase) {
+    const code = randomHex(16);
+    const expAt = Date.now() + 30 * 60 * 1000;
+    await env.ONE_TIME_LINKS.put(
+        `dns_dl:${code}`,
+        JSON.stringify({ token: user.token, name: user.name, left: 3, expAt }),
+        { expirationTtl: 1800 }
+    );
+    return `${pagesBase}/dl-dns/${code}`;
+}
+
+function formatDnsExpiry(user) {
+    if (user.status !== "active") return "🚫 Đã thu hồi";
+    if (!user.expiresAt) return "♾️ Vĩnh viễn";
+    const diffMs = Number(user.expiresAt) - Date.now();
+    if (diffMs <= 0) return "⏳ Hết hạn";
+    const hrs = Math.ceil(diffMs / 3600000);
+    return hrs <= 48 ? `✅ Còn ${hrs}h` : `✅ Còn ${Math.ceil(hrs / 24)} ngày`;
+}
+
+function findDnsUser(users, query) {
+    const q = String(query || "").trim().toLowerCase();
+    if (!q) return null;
+    return users.find((u) => u.id.toLowerCase() === q || u.name.toLowerCase() === q)
+        || users.find((u) => u.name.toLowerCase().includes(q));
+}
+
+async function handleDnsAdminCommand(env, text, pagesBase) {
+    if (!env?.ONE_TIME_LINKS) {
+        await sendTelegram(env, "❌ Chưa gắn KV Namespace <code>ONE_TIME_LINKS</code>.", MAIN_REPLY_KEYBOARD);
+        return;
+    }
+
+    if (text === "👑 Quản Lý Locket DNS" || text === "/dns") {
+        const users = await loadDnsUsers(env);
+        const now = Date.now();
+        const activeCount = users.filter((u) => u.status === "active" && (!u.expiresAt || u.expiresAt > now)).length;
+        const msg = [
+            `👑 <b>QUẢN LÝ LOCKET GOLD DNS</b>`,
+            `• Đang hoạt động: <b>${activeCount}</b> / Tổng: <b>${users.length}</b> khách`,
+            ``,
+            `<b>Lệnh quản lý nhanh:</b>`,
+            `• <code>/cap Tên 30</code> — Cấp gói 30 ngày (<code>0</code> = vĩnh viễn)`,
+            `• <code>/trial Tên</code> — Cấp dùng thử 24 giờ`,
+            `• <code>/ds</code> — Xem danh sách khách &amp; hạn dùng`,
+            `• <code>/giahan Tên_hoặc_ID 30</code> — Gia hạn (không cần cài lại)`,
+            `• <code>/thuhoi Tên_hoặc_ID</code> — Thu hồi quyền ngay`,
+            `• <code>/relink Tên_hoặc_ID</code> — Cấp lại link tải (30p / 3 lượt)`
+        ].join("\n");
+        await sendTelegram(env, msg, MAIN_REPLY_KEYBOARD);
+        return;
+    }
+
+    if (text.startsWith("/ds")) {
+        const users = await loadDnsUsers(env);
+        if (!users.length) {
+            await sendTelegram(env, "📋 Chưa có khách Locket DNS nào. Gõ <code>/cap Tên 30</code> hoặc <code>/trial Tên</code> để tạo mới.", MAIN_REPLY_KEYBOARD);
+            return;
+        }
+        const lines = users.slice(-30).reverse().map((u) =>
+            `• <code>${u.id}</code> | <b>${escapeHtml(u.name)}</b> — ${formatDnsExpiry(u)}`
+        );
+        await sendTelegram(env, `📋 <b>DANH SÁCH KHÁCH LOCKET DNS (${users.length}):</b>\n\n${lines.join("\n")}`, MAIN_REPLY_KEYBOARD);
+        return;
+    }
+
+    if (text.startsWith("/trial") || text.startsWith("/dungthu") || text.startsWith("/cap")) {
+        const isTrial = text.startsWith("/trial") || text.startsWith("/dungthu");
+        const parts = text.split(/\s+/).slice(1);
+        let name = "";
+        let days = isTrial ? 1 : 30;
+        if (isTrial) {
+            name = parts.join(" ").trim();
+        } else {
+            if (parts.length >= 2 && /^\d+$/.test(parts[parts.length - 1])) {
+                days = Number(parts.pop());
+            }
+            name = parts.join(" ").trim();
+        }
+        if (!name) {
+            await sendTelegram(env, isTrial ? "⚠️ Cú pháp: <code>/trial TênKhách</code>" : "⚠️ Cú pháp: <code>/cap TênKhách 30</code> (<code>0</code> = vĩnh viễn)", MAIN_REPLY_KEYBOARD);
+            return;
+        }
+        const token = randomHex(16);
+        const now = Date.now();
+        const user = {
+            id: token.slice(0, 6),
+            name: name.slice(0, 40),
+            token,
+            status: "active",
+            plan: isTrial ? "trial_24h" : (days === 0 ? "lifetime" : `${days}d`),
+            createdAt: now,
+            expiresAt: days === 0 ? 0 : now + days * 86400000
+        };
+        await env.ONE_TIME_LINKS.put(`dns_user:${token}`, JSON.stringify(user));
+        const existing = await loadDnsUsers(env);
+        await saveDnsIndex(env, [...existing.map((u) => u.token), token]);
+        const dlUrl = await createDnsDownloadLink(env, user, pagesBase);
+        const label = isTrial ? "Dùng thử 24h" : (days === 0 ? "Vĩnh viễn" : `${days} ngày`);
+        await sendTelegram(
+            env,
+            [
+                `✅ <b>ĐÃ CẤP GÓI LOCKET GOLD DNS</b>`,
+                `• Khách: <b>${escapeHtml(user.name)}</b> (ID: <code>${user.id}</code>)`,
+                `• Gói: <b>${label}</b>`,
+                ``,
+                `🔗 <b>Link tải hồ sơ (hạn 30 phút • tối đa 3 lượt):</b>`,
+                `<code>${dlUrl}</code>`,
+                ``,
+                `📌 <i>Hướng dẫn gửi khách: Mở link bằng Safari → Cho phép → Cài đặt iPhone → Đã tải về hồ sơ → Cài đặt → Cài đặt chung → Giới thiệu → Cài đặt tin cậy chứng nhận → gạt xanh Vincent Locket Gold Root CA → mở Locket 2 lần.</i>`
+            ].join("\n"),
+            MAIN_REPLY_KEYBOARD
+        );
+        return;
+    }
+
+    if (text.startsWith("/thuhoi")) {
+        const q = text.replace(/^\/thuhoi\s*/i, "").trim();
+        if (!q) {
+            await sendTelegram(env, "⚠️ Cú pháp: <code>/thuhoi Tên_hoặc_ID</code>", MAIN_REPLY_KEYBOARD);
+            return;
+        }
+        const users = await loadDnsUsers(env);
+        const user = findDnsUser(users, q);
+        if (!user) {
+            await sendTelegram(env, `❌ Không tìm thấy khách <code>${escapeHtml(q)}</code>. Gõ <code>/ds</code> để xem danh sách.`, MAIN_REPLY_KEYBOARD);
+            return;
+        }
+        user.status = "revoked";
+        await env.ONE_TIME_LINKS.put(`dns_user:${user.token}`, JSON.stringify(user));
+        await sendTelegram(env, `🚫 <b>ĐÃ THU HỒI QUYỀN:</b> <b>${escapeHtml(user.name)}</b> (<code>${user.id}</code>)\n• DNS của khách sẽ tự chuyển về mạng gốc trong ~30 giây (Locket vẫn vào bình thường, tự mất Gold).`, MAIN_REPLY_KEYBOARD);
+        return;
+    }
+
+    if (text.startsWith("/giahan")) {
+        const parts = text.split(/\s+/).slice(1);
+        if (parts.length < 2 || !/^\d+$/.test(parts[parts.length - 1])) {
+            await sendTelegram(env, "⚠️ Cú pháp: <code>/giahan Tên_hoặc_ID 30</code> (<code>0</code> = vĩnh viễn)", MAIN_REPLY_KEYBOARD);
+            return;
+        }
+        const days = Number(parts.pop());
+        const q = parts.join(" ").trim();
+        const users = await loadDnsUsers(env);
+        const user = findDnsUser(users, q);
+        if (!user) {
+            await sendTelegram(env, `❌ Không tìm thấy khách <code>${escapeHtml(q)}</code>.`, MAIN_REPLY_KEYBOARD);
+            return;
+        }
+        const baseTime = user.expiresAt && user.expiresAt > Date.now() ? user.expiresAt : Date.now();
+        user.status = "active";
+        user.expiresAt = days === 0 ? 0 : baseTime + days * 86400000;
+        await env.ONE_TIME_LINKS.put(`dns_user:${user.token}`, JSON.stringify(user));
+        await sendTelegram(env, `✅ <b>ĐÃ GIA HẠN:</b> <b>${escapeHtml(user.name)}</b> (<code>${user.id}</code>) → ${formatDnsExpiry(user)}\n• Khách <b>không cần cài lại hồ sơ</b>.`, MAIN_REPLY_KEYBOARD);
+        return;
+    }
+
+    if (text.startsWith("/relink")) {
+        const q = text.replace(/^\/relink\s*/i, "").trim();
+        if (!q) {
+            await sendTelegram(env, "⚠️ Cú pháp: <code>/relink Tên_hoặc_ID</code>", MAIN_REPLY_KEYBOARD);
+            return;
+        }
+        const users = await loadDnsUsers(env);
+        const user = findDnsUser(users, q);
+        if (!user) {
+            await sendTelegram(env, `❌ Không tìm thấy khách <code>${escapeHtml(q)}</code>.`, MAIN_REPLY_KEYBOARD);
+            return;
+        }
+        const dlUrl = await createDnsDownloadLink(env, user, pagesBase);
+        await sendTelegram(env, `🔗 <b>Link tải mới cho ${escapeHtml(user.name)}</b> (<code>${user.id}</code> • 30 phút / 3 lượt):\n<code>${dlUrl}</code>`, MAIN_REPLY_KEYBOARD);
+    }
+}
 
 async function handleOneTimeGateToggle(env, text) {
     if (!env?.ONE_TIME_LINKS) {
@@ -974,6 +1174,18 @@ export default {
                         await sendDirectModuleLinks(env, pagesBase);
                     } else if (text === "🔐 Cổng Token (Bật/Tắt)" || text.startsWith("/gate")) {
                         await handleOneTimeGateToggle(env, text);
+                    } else if (
+                        text === "👑 Quản Lý Locket DNS" ||
+                        text === "/dns" ||
+                        text.startsWith("/cap") ||
+                        text.startsWith("/trial") ||
+                        text.startsWith("/dungthu") ||
+                        text.startsWith("/ds") ||
+                        text.startsWith("/thuhoi") ||
+                        text.startsWith("/giahan") ||
+                        text.startsWith("/relink")
+                    ) {
+                        await handleDnsAdminCommand(env, text, pagesBase);
                     } else if (text.startsWith("/menu")) {
                         await sendTelegram(
                             env,

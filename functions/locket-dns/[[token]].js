@@ -1,8 +1,12 @@
-// Cloudflare Pages Function: RFC 8484 Split-DNS DoH for Vincent Locket Gold (Zero-Shadowrocket)
-// Endpoint: https://vincenttrick.pages.dev/locket-dns
+// Cloudflare Pages Function: Tokenized RFC 8484 Split-DNS DoH for Vincent Locket Gold
+// Endpoints:
+//   - https://vincenttrick.pages.dev/locket-dns          (portal default)
+//   - https://vincenttrick.pages.dev/locket-dns/<token>  (per-customer managed via Telegram Bot)
 
 const MITM_IP = [168, 138, 183, 200];
 const MITM_IP_STR = "168.138.183.200";
+const TOKEN_CACHE_TTL_MS = 15000;
+const tokenMemCache = new Map();
 
 const MITM_DOMAINS = new Set([
   "api.revenuecat.com",
@@ -44,52 +48,41 @@ function parseDnsQuestion(queryBytes) {
   if (pos < queryBytes.length && queryBytes[pos] === 0) pos += 1;
   if (pos + 4 > queryBytes.length) return null;
   const qtype = (queryBytes[pos] << 8) | queryBytes[pos + 1];
-  const qEnd = pos + 4;
   return {
     qname: labels.join(".").toLowerCase(),
     qtype,
-    questionSection: queryBytes.slice(12, qEnd),
+    questionSection: queryBytes.slice(12, pos + 4),
   };
 }
 
-function buildDnsResponse(queryBytes, questionSection, qtype, mode) {
+function buildDnsResponse(queryBytes, questionSection, qtype, mode, ttlSec) {
   let answerBytes = new Uint8Array(0);
   let anCount = 0;
+  const t0 = (ttlSec >>> 24) & 0xff;
+  const t1 = (ttlSec >>> 16) & 0xff;
+  const t2 = (ttlSec >>> 8) & 0xff;
+  const t3 = ttlSec & 0xff;
 
   if (mode === "mitm") {
     if (qtype === 1) {
-      // Type A -> 168.138.183.200 (TTL 300s)
       anCount = 1;
       answerBytes = new Uint8Array([
-        0xc0, 0x0c,
-        0x00, 0x01,
-        0x00, 0x01,
-        0x00, 0x00, 0x01, 0x2c,
-        0x00, 0x04,
-        MITM_IP[0], MITM_IP[1], MITM_IP[2], MITM_IP[3],
+        0xc0, 0x0c, 0x00, 0x01, 0x00, 0x01, t0, t1, t2, t3,
+        0x00, 0x04, MITM_IP[0], MITM_IP[1], MITM_IP[2], MITM_IP[3],
       ]);
     }
-    // AAAA (28) & HTTPS/SVCB (65): empty NOERROR -> forces IPv4 TCP 443 (no QUIC)
   } else if (mode === "block") {
     if (qtype === 1) {
       anCount = 1;
       answerBytes = new Uint8Array([
-        0xc0, 0x0c,
-        0x00, 0x01,
-        0x00, 0x01,
-        0x00, 0x00, 0x0e, 0x10,
-        0x00, 0x04,
-        0, 0, 0, 0,
+        0xc0, 0x0c, 0x00, 0x01, 0x00, 0x01, t0, t1, t2, t3,
+        0x00, 0x04, 0, 0, 0, 0,
       ]);
     } else if (qtype === 28) {
       anCount = 1;
       answerBytes = new Uint8Array([
-        0xc0, 0x0c,
-        0x00, 0x1c,
-        0x00, 0x01,
-        0x00, 0x00, 0x0e, 0x10,
-        0x00, 0x10,
-        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0xc0, 0x0c, 0x00, 0x1c, 0x00, 0x01, t0, t1, t2, t3,
+        0x00, 0x10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
       ]);
     }
   }
@@ -108,6 +101,31 @@ function buildDnsResponse(queryBytes, questionSection, qtype, mode) {
   return resp;
 }
 
+async function isTokenActive(env, token) {
+  if (!token) return true; // Legacy /locket-dns without token
+  if (!/^[a-f0-9]{16,64}$/i.test(token)) return false;
+  if (!env?.ONE_TIME_LINKS) return false;
+
+  const now = Date.now();
+  const cached = tokenMemCache.get(token);
+  if (cached && cached.until > now) return cached.active;
+
+  let active = false;
+  try {
+    const raw = await env.ONE_TIME_LINKS.get(`dns_user:${token}`);
+    if (raw) {
+      const u = JSON.parse(raw);
+      active = u.status === "active" && (!u.expiresAt || Number(u.expiresAt) > now);
+    }
+  } catch {
+    active = false;
+  }
+
+  if (tokenMemCache.size > 1000) tokenMemCache.clear();
+  tokenMemCache.set(token, { active, until: now + TOKEN_CACHE_TTL_MS });
+  return active;
+}
+
 function classifyDomain(qname) {
   if (MITM_DOMAINS.has(qname)) return "mitm";
   if (BLOCK_DOMAINS.has(qname)) return "block";
@@ -115,16 +133,17 @@ function classifyDomain(qname) {
 }
 
 export async function onRequest(context) {
-  const { request } = context;
+  const { request, env, params } = context;
   const url = new URL(request.url);
   const accept = request.headers.get("Accept") || "";
+  const tokenSeg = Array.isArray(params?.token) ? params.token[0] : (params?.token || "");
+  const active = await isTokenActive(env, tokenSeg);
+  const ttlSec = tokenSeg ? 30 : 300; // Short 30s TTL for per-user tokens so revoke/renew applies fast
 
   if (url.searchParams.has("name") || accept.includes("application/dns-json")) {
     const name = (url.searchParams.get("name") || "api.revenuecat.com").toLowerCase().replace(/\.$/, "");
-    const mode = classifyDomain(name);
+    const mode = active ? classifyDomain(name) : "passthrough";
     if (mode === "mitm" || mode === "block") {
-      const ip = mode === "mitm" ? MITM_IP_STR : "0.0.0.0";
-      const ttl = mode === "mitm" ? 300 : 3600;
       return new Response(
         JSON.stringify({
           Status: 0,
@@ -132,7 +151,7 @@ export async function onRequest(context) {
           RD: true,
           RA: true,
           Question: [{ name, type: 1 }],
-          Answer: [{ name, type: 1, TTL: ttl, data: ip }],
+          Answer: [{ name, type: 1, TTL: ttlSec, data: mode === "mitm" ? MITM_IP_STR : "0.0.0.0" }],
         }),
         { status: 200, headers: { "Content-Type": "application/dns-json", "Cache-Control": "no-store" } }
       );
@@ -150,20 +169,18 @@ export async function onRequest(context) {
   }
 
   const parsed = parseDnsQuestion(queryBytes);
-  if (!parsed) {
-    return new Response("Bad DNS Request", { status: 400 });
-  }
+  if (!parsed) return new Response("Bad DNS Request", { status: 400 });
 
-  const mode = classifyDomain(parsed.qname);
+  const mode = active ? classifyDomain(parsed.qname) : "passthrough";
   if (mode === "mitm" || mode === "block") {
-    const packet = buildDnsResponse(queryBytes, parsed.questionSection, parsed.qtype, mode);
+    const packet = buildDnsResponse(queryBytes, parsed.questionSection, parsed.qtype, mode, ttlSec);
     return new Response(packet, {
       status: 200,
       headers: { "Content-Type": "application/dns-message", "Cache-Control": "no-store" },
     });
   }
 
-  // Fallback for any other domain: forward transparently to 1.1.1.1
+  // Expired/revoked or non-Locket domain -> forward transparently to 1.1.1.1 (never breaks internet)
   return fetch("https://cloudflare-dns.com/dns-query", {
     method: "POST",
     headers: { "Content-Type": "application/dns-message", Accept: "application/dns-message" },

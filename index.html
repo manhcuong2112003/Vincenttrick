@@ -530,21 +530,6 @@
   }
   .btn-outline:active { opacity: 0.8; }
 
-  .btn-dns {
-    display: flex; align-items: center; justify-content: center; gap: 7px;
-    width: 100%;
-    background: var(--dns-bg);
-    border: 1px solid var(--dns-border);
-    color: var(--dns-text);
-    text-decoration: none;
-    font-size: 13px; font-weight: 700;
-    padding: 11px 14px;
-    border-radius: 12px;
-    margin-bottom: 12px;
-    transition: opacity 0.15s;
-  }
-  .btn-dns:active { opacity: 0.8; }
-
   /* Guide Box */
   .guide-box {
     background: var(--info-bg);
@@ -653,8 +638,8 @@
               <span class="en" style="display:none;">Install Shadowrocket</span>
             </span>
             <span class="nav-option-sub">
-              <span class="vi">Tải app trực tiếp + DNS chống thu hồi</span>
-              <span class="en" style="display:none;">Direct OTA install + Anti-Revoke DNS</span>
+              <span class="vi">Tải app Shadowrocket trực tiếp trên iPhone</span>
+              <span class="en" style="display:none;">Direct OTA install on iPhone</span>
             </span>
           </div>
         </div>
@@ -701,17 +686,11 @@
 
     <div class="divider"></div>
 
-    <a class="btn-module" href="./Vincent-Locket-DNS.mobileconfig" style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);">
+    <a class="btn-module" href="./Vincent-Locket-DNS.mobileconfig" style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); margin-bottom: 12px;">
       👑
       <span class="vi">Tải &amp; Cài Locket Gold DNS (.mobileconfig)</span>
       <span class="en" style="display:none;">Download Locket Gold DNS (.mobileconfig)</span>
     </a>
-
-    <button class="btn-outline" onclick="copyToClipboard('https://vincenttrick.pages.dev/Vincent-Locket-DNS.mobileconfig', currentLang === 'vi' ? '✔ Đã sao chép link Locket Gold DNS!' : '✔ Locket Gold DNS link copied!')">
-      🔗
-      <span class="vi">Sao Chép Liên Kết Hồ Sơ</span>
-      <span class="en" style="display:none;">Copy Profile Link</span>
-    </button>
 
     <div class="guide-box">
       <div class="vi">
@@ -770,23 +749,11 @@
       <span id="install-btn-text">Cài đặt Shadowrocket (v2.2.92)</span>
     </a>
 
-    <a class="btn-dns" id="dns-install-btn" href="./Vincent-DNS.mobileconfig">
-      🛡️
-      <span class="vi">Cài Cấu Hình DNS Chống Thu Hồi Chứng Chỉ</span>
-      <span class="en" style="display:none;">Install Anti-Revoke DNS Profile</span>
-    </a>
-
-    <a class="btn-dns" id="keepgold-dns-btn" href="./Vincent-KeepGold-DNS.mobileconfig" style="margin-top:-4px;">
-      👑
-      <span class="vi">Cài DNS Giữ Gold (Khi Tắt VPN Shadowrocket)</span>
-      <span class="en" style="display:none;">Install KeepGold DNS (When VPN is Off)</span>
-    </a>
-
     <div class="guide-box">
       <div class="vi">
         <strong>💡 Hướng dẫn cài đặt:</strong><br>
         1. <strong>Server 1 — Bản gốc 3uTools</strong>: Nếu bấm tải qua Wi-Fi bị treo/không hiện thông báo cài đặt, hãy chuyển sang <strong>4G/5G (Mạng di động)</strong> hoặc chọn <strong>Server 2 — Dự phòng GitHub</strong>.<br>
-        2. <strong>Server 2 — Dự phòng GitHub</strong>: Sử dụng chính file đã ký sẵn từ 3uTools lưu trên máy chủ GitHub, tải mượt trên cả Wi-Fi lẫn 4G/5G (nên cài kèm <strong>🛡️ DNS Chống Thu Hồi</strong>).
+        2. <strong>Server 2 — Dự phòng GitHub</strong>: Sử dụng chính file đã ký sẵn từ 3uTools lưu trên máy chủ GitHub, tải mượt trên cả Wi-Fi lẫn 4G/5G.
       </div>
       <div class="en" style="display:none;">
         <strong>💡 Installation Notes:</strong><br>
@@ -1112,10 +1079,6 @@
 
     document.getElementById('install-btn-text').textContent =
       (currentLang === 'vi' ? 'Cài đặt Shadowrocket (v' : 'Install Shadowrocket (v') + ver + ')';
-
-    if (activeData && activeData.dns_url) {
-      document.getElementById('dns-install-btn').href = activeData.dns_url;
-    }
   }
 
   function selectServer(idx) {
