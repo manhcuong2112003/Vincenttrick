@@ -43,8 +43,17 @@ function renderExpiredHtml(title, msg) {
   return `<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0b0f19;color:#f8fafc;font-family:-apple-system,sans-serif;padding:20px}.box{max-width:380px;width:100%;background:#131a2a;border:1px solid #24304a;border-radius:18px;padding:26px 22px;text-align:center}h1{margin:0 0 10px;font-size:20px}p{margin:0 0 20px;color:#94a3b8;font-size:14px;line-height:1.55}a{display:inline-block;padding:12px 20px;border-radius:12px;background:#2563eb;color:#fff;font-weight:700;text-decoration:none;font-size:14px}</style></head><body><div class="box"><div style="font-size:40px;margin-bottom:10px">⏳</div><h1>${title}</h1><p>${msg}</p><a href="https://t.me/cuonghym" target="_blank" rel="noopener">Liên hệ Telegram @cuonghym</a></div></body></html>`;
 }
 
+const LINK_PREVIEW_BOTS = /TelegramBot|facebookexternalhit|Facebot|WhatsApp|Zalo|Twitterbot|Discordbot|Slackbot|LinkedInBot/i;
+
 export async function onRequestGet(context) {
-  const { env, params } = context;
+  const { request, env, params } = context;
+  const ua = request.headers.get("user-agent") || "";
+  if (LINK_PREVIEW_BOTS.test(ua)) {
+    return new Response("Vincent Locket Gold DNS Profile — Liên hệ @cuonghym", {
+      status: 200,
+      headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
+    });
+  }
   const code = String(params?.code || "").trim();
 
   if (!env?.ONE_TIME_LINKS || !/^[a-f0-9]{24,64}$/i.test(code)) {

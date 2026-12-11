@@ -71,27 +71,13 @@ function buildDnsResponse(queryBytes, questionSection, qtype, mode, ttlSec) {
         0x00, 0x04, MITM_IP[0], MITM_IP[1], MITM_IP[2], MITM_IP[3],
       ]);
     }
-  } else if (mode === "block") {
-    if (qtype === 1) {
-      anCount = 1;
-      answerBytes = new Uint8Array([
-        0xc0, 0x0c, 0x00, 0x01, 0x00, 0x01, t0, t1, t2, t3,
-        0x00, 0x04, 0, 0, 0, 0,
-      ]);
-    } else if (qtype === 28) {
-      anCount = 1;
-      answerBytes = new Uint8Array([
-        0xc0, 0x0c, 0x00, 0x1c, 0x00, 0x01, t0, t1, t2, t3,
-        0x00, 0x10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-      ]);
-    }
   }
 
   const resp = new Uint8Array(12 + questionSection.length + answerBytes.length);
   resp[0] = queryBytes[0];
   resp[1] = queryBytes[1];
   resp[2] = 0x85;
-  resp[3] = 0x80;
+  resp[3] = mode === "block" ? 0x83 : 0x80; // RCODE=3 (NXDOMAIN) for blocked domains -> 0ms drop on iOS
   resp[4] = 0x00;
   resp[5] = 0x01;
   resp[6] = 0x00;
@@ -138,12 +124,12 @@ export async function onRequest(context) {
   const accept = request.headers.get("Accept") || "";
   const tokenSeg = Array.isArray(params?.token) ? params.token[0] : (params?.token || "");
   const active = await isTokenActive(env, tokenSeg);
-  const ttlSec = tokenSeg ? 30 : 300; // Short 30s TTL for per-user tokens so revoke/renew applies fast
+  const ttlSec = 300; // 5-minute DNS cache reduces DoH round-trips 10x on mobile networks
 
   if (url.searchParams.has("name") || accept.includes("application/dns-json")) {
     const name = (url.searchParams.get("name") || "api.revenuecat.com").toLowerCase().replace(/\.$/, "");
     const mode = active ? classifyDomain(name) : "passthrough";
-    if (mode === "mitm" || mode === "block") {
+    if (mode === "mitm") {
       return new Response(
         JSON.stringify({
           Status: 0,
@@ -151,8 +137,14 @@ export async function onRequest(context) {
           RD: true,
           RA: true,
           Question: [{ name, type: 1 }],
-          Answer: [{ name, type: 1, TTL: ttlSec, data: mode === "mitm" ? MITM_IP_STR : "0.0.0.0" }],
+          Answer: [{ name, type: 1, TTL: ttlSec, data: MITM_IP_STR }],
         }),
+        { status: 200, headers: { "Content-Type": "application/dns-json", "Cache-Control": "no-store" } }
+      );
+    }
+    if (mode === "block") {
+      return new Response(
+        JSON.stringify({ Status: 3, TC: false, RD: true, RA: true, Question: [{ name, type: 1 }] }),
         { status: 200, headers: { "Content-Type": "application/dns-json", "Cache-Control": "no-store" } }
       );
     }

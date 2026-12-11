@@ -1224,6 +1224,13 @@ export default {
             });
         }
 
+async function deriveTelegramWebhookSecret(dashPass) {
+    const raw = String(dashPass || "").trim();
+    if (!raw) return "";
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`vt-tg-hook:${raw}`));
+    return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("").slice(0, 48);
+}
+
         // 2.3 Đăng ký Webhook Telegram Bot chỉ với 1 lần mở link (/setup-telegram?key=...)
         if (url.pathname === "/setup-telegram") {
             const dashPass = (env?.DASHBOARD_PASS || "").trim();
@@ -1236,15 +1243,26 @@ export default {
                 return new Response("Chưa cấu hình biến TELEGRAM_BOT_TOKEN trên Cloudflare Worker.", { status: 400 });
             }
             const webhookUrl = `${url.origin}/telegram`;
-            const tgResp = await fetch(`https://api.telegram.org/bot${token}/setWebhook?url=${encodeURIComponent(webhookUrl)}`);
+            const secretToken = await deriveTelegramWebhookSecret(dashPass);
+            const tgResp = await fetch(
+                `https://api.telegram.org/bot${token}/setWebhook?url=${encodeURIComponent(webhookUrl)}&secret_token=${encodeURIComponent(secretToken)}`
+            );
             const tgJson = await tgResp.json();
-            return new Response(JSON.stringify({ webhookUrl, telegramResponse: tgJson }, null, 2), {
+            return new Response(JSON.stringify({ webhookUrl, secretProtected: true, telegramResponse: tgJson }, null, 2), {
                 headers: { "Content-Type": "application/json" }
             });
         }
 
         // 2.4 Telegram Bot Webhook (/telegram) — Quản trị Server & Tạo Link 1-Lần (@cuonghym)
         if (url.pathname === "/telegram" && request.method === "POST") {
+            const dashPass = (env?.DASHBOARD_PASS || "").trim();
+            if (dashPass) {
+                const expectedSecret = await deriveTelegramWebhookSecret(dashPass);
+                const providedSecret = (request.headers.get("X-Telegram-Bot-Api-Secret-Token") || "").trim();
+                if (!providedSecret || providedSecret !== expectedSecret) {
+                    return new Response("Forbidden", { status: 403 });
+                }
+            }
             try {
                 const update = await request.json();
                 const allowedChatId = (env?.TELEGRAM_CHAT_ID || "").trim();
