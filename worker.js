@@ -199,13 +199,32 @@ async function createOneTimeToken(env, scope) {
 const MAIN_REPLY_KEYBOARD = {
     keyboard: [
         [{ text: "🔗 Tạo Link Cài Đặt (All-in-One)" }, { text: "📦 Link Module Gốc" }],
-        [{ text: "📊 Status" }, { text: "⚡ Ping Server" }],
-        [{ text: "🧾 Last Log" }, { text: `🏷️ Module v${MODULE_VERSION}` }]
+        [{ text: "🔐 Cổng Token (Bật/Tắt)" }, { text: `🏷️ Module v${MODULE_VERSION}` }],
+        [{ text: "📊 Status" }, { text: "⚡ Ping Server" }, { text: "🧾 Last Log" }]
     ],
     resize_keyboard: true,
     is_persistent: true,
     input_field_placeholder: "Chọn nút bên dưới hoặc gõ lệnh..."
 };
+
+async function handleOneTimeGateToggle(env, text) {
+    if (!env?.ONE_TIME_LINKS) {
+        await sendTelegram(env, "❌ Chưa gắn KV Namespace <code>ONE_TIME_LINKS</code> trên Cloudflare Worker.", MAIN_REPLY_KEYBOARD);
+        return;
+    }
+    const arg = text.replace(/^\/gate\s*/i, "").trim().toLowerCase();
+    const cur = (await env.ONE_TIME_LINKS.get("cfg:one_time_gate")) || "on";
+    let next;
+    if (arg === "on" || arg === "bat" || arg === "bật") next = "on";
+    else if (arg === "off" || arg === "tat" || arg === "tắt") next = "off";
+    else next = cur === "off" ? "on" : "off";
+
+    await env.ONE_TIME_LINKS.put("cfg:one_time_gate", next);
+    const msg = next === "on"
+        ? "🔒 <b>ĐÃ BẬT CỔNG TOKEN 1 LẦN</b>\n• <code>vincenttrick.pages.dev</code> yêu cầu link 1-lần từ Bot mới vào được.\n• Các file <code>.module</code>, <code>.conf</code>, <code>.js</code> &amp; <code>/locket-dns</code> vẫn chạy bình thường."
+        : "🔓 <b>ĐÃ TẮT CỔNG TOKEN 1 LẦN</b>\n• <code>vincenttrick.pages.dev</code> đang mở công khai (vào thẳng không cần token).\n• Bấm lại nút <b>🔐 Cổng Token (Bật/Tắt)</b> bất cứ lúc nào để khóa lại.";
+    await sendTelegram(env, msg, MAIN_REPLY_KEYBOARD);
+}
 
 async function sendModuleVersion(env) {
     await sendTelegram(
@@ -953,6 +972,8 @@ export default {
                         text.startsWith("/module")
                     ) {
                         await sendDirectModuleLinks(env, pagesBase);
+                    } else if (text === "🔐 Cổng Token (Bật/Tắt)" || text.startsWith("/gate")) {
+                        await handleOneTimeGateToggle(env, text);
                     } else if (text.startsWith("/menu")) {
                         await sendTelegram(
                             env,

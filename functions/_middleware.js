@@ -142,6 +142,15 @@ export async function onRequest(context) {
         return new Response(resp.body, { status: resp.status, headers: hdrs });
     }
 
+    // Công tắc bật/tắt cổng token 1 lần từ xa qua Telegram Bot (KV key: cfg:one_time_gate = "on" | "off")
+    const gateKv = await env.ONE_TIME_LINKS.get("cfg:one_time_gate");
+    if (gateKv === "off") {
+        const resp = await next();
+        const hdrs = new Headers(resp.headers);
+        hdrs.set("X-Gate-Mode", "off");
+        return new Response(resp.body, { status: resp.status, headers: hdrs });
+    }
+
     const secret = (env.LINK_SECRET || "vincenttrick-ephemeral-gate").trim();
     const ua = request.headers.get("user-agent") || "";
 
