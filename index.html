@@ -109,64 +109,178 @@
     border: 1px solid var(--border);
   }
 
-  /* Main Tab Switcher */
-  .nav-tabs {
-    display: flex;
-    align-items: stretch;
-    background: var(--lang-bg);
-    border-radius: 16px;
-    padding: 4px;
-    margin-bottom: 18px;
-    gap: 6px;
+  /* iPhone-first Dropdown Menu */
+  .nav-dropdown {
+    position: relative;
     width: 100%;
-    box-sizing: border-box;
+    margin-bottom: 18px;
+    text-align: left;
   }
-  .nav-tab {
-    flex: 1 1 0;
-    min-width: 0;
-    border: none;
-    background: transparent;
-    color: var(--lang-text);
-    font-size: 13px;
-    font-weight: 700;
-    line-height: 1.3;
-    padding: 9px 8px;
-    border-radius: 12px;
+  .nav-trigger {
+    width: 100%;
+    min-height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: 16px;
+    border: 1.5px solid var(--border);
+    background: var(--lang-bg);
+    color: var(--text);
     cursor: pointer;
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
     -webkit-tap-highlight-color: transparent;
-    white-space: normal;
+  }
+  .nav-dropdown.open .nav-trigger {
+    border-color: var(--accent);
+    background: var(--card-bg);
+    box-shadow: 0 4px 16px rgba(37,99,235,0.16);
+  }
+  .nav-trigger-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .nav-trigger-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--card-bg);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.07);
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
-    text-align: center;
-  }
-  .nav-tab.active {
-    background: var(--card-bg);
-    color: var(--text);
-    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-  }
-  .tab-icon {
-    font-size: 15px;
-    line-height: 1;
+    font-size: 17px;
     flex-shrink: 0;
   }
-  .tab-text {
+  .nav-trigger-meta {
+    display: flex;
+    flex-direction: column;
     min-width: 0;
-    line-height: 1.25;
-    word-break: normal;
-    overflow-wrap: break-word;
   }
+  .nav-trigger-label {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--sub);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    line-height: 1.2;
+  }
+  .nav-trigger-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.3;
+  }
+  .nav-chevron {
+    flex-shrink: 0;
+    color: var(--sub);
+    transition: transform 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .nav-dropdown.open .nav-chevron {
+    transform: rotate(180deg);
+    color: var(--accent);
+  }
+  .nav-menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    right: 0;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 6px;
+    box-shadow: 0 14px 36px rgba(0,0,0,0.18);
+    z-index: 60;
+    display: none;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .nav-dropdown.open .nav-menu {
+    display: flex;
+    animation: ddFade 0.16s ease-out;
+  }
+  @keyframes ddFade {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .nav-option {
+    width: 100%;
+    border: none;
+    background: transparent;
+    color: var(--text);
+    border-radius: 13px;
+    padding: 11px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    cursor: pointer;
+    text-align: left;
+    transition: background 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .nav-option:active, .nav-option:hover {
+    background: var(--lang-bg);
+  }
+  .nav-option.active {
+    background: rgba(37,99,235,0.10);
+  }
+  .nav-option-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .nav-option-ico {
+    font-size: 18px;
+    width: 28px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+  .nav-option-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .nav-option-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .nav-option-sub {
+    font-size: 11.5px;
+    color: var(--sub);
+    margin-top: 1px;
+  }
+  .nav-pill-new {
+    font-size: 9.5px;
+    font-weight: 800;
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    color: #fff;
+    letter-spacing: 0.3px;
+  }
+  .nav-check {
+    color: var(--accent);
+    font-weight: 800;
+    font-size: 15px;
+    opacity: 0;
+    flex-shrink: 0;
+  }
+  .nav-option.active .nav-check { opacity: 1; }
   @media (max-width: 380px) {
-    .card {
-      padding: 20px 12px;
-    }
-    .nav-tab {
-      font-size: 12px;
-      padding: 8px 4px;
-      gap: 4px;
-    }
+    .card { padding: 20px 12px; }
   }
 
   /* Logo */
@@ -493,26 +607,130 @@
 
 <div class="card">
 
-  <!-- Nav Tabs -->
-  <div class="nav-tabs">
-    <button class="nav-tab active" id="tab-btn-sdrk" onclick="switchTab('sdrk')">
-      <span class="tab-icon">🚀</span>
-      <span class="tab-text">
-        <span class="vi">Cài đặt Shadowrocket</span>
-        <span class="en" style="display:none;">Install Shadowrocket</span>
-      </span>
+  <!-- iPhone Dropdown Navigation -->
+  <div class="nav-dropdown" id="nav-dropdown">
+    <button type="button" class="nav-trigger" id="nav-trigger" onclick="toggleNavMenu(event)" aria-haspopup="listbox" aria-expanded="false">
+      <div class="nav-trigger-left">
+        <div class="nav-trigger-icon" id="nav-trigger-icon">👑</div>
+        <div class="nav-trigger-meta">
+          <span class="nav-trigger-label">
+            <span class="vi">Chọn mục cài đặt</span>
+            <span class="en" style="display:none;">Select section</span>
+          </span>
+          <span class="nav-trigger-title" id="nav-trigger-title">Locket Gold DNS (Không cần App)</span>
+        </div>
+      </div>
+      <svg class="nav-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="6 9 12 15 18 9"></polyline>
+      </svg>
     </button>
-    <button class="nav-tab" id="tab-btn-locket" onclick="switchTab('locket')">
-      <span class="tab-icon">⚡</span>
-      <span class="tab-text">
-        <span class="vi">Mô-đun Tiện ích VIP</span>
-        <span class="en" style="display:none;">VIP Modules</span>
-      </span>
+
+    <div class="nav-menu" id="nav-menu" role="listbox">
+      <button type="button" class="nav-option active" id="nav-opt-dns" onclick="switchTab('dns')">
+        <div class="nav-option-left">
+          <span class="nav-option-ico">👑</span>
+          <div class="nav-option-text">
+            <span class="nav-option-title">
+              <span class="vi">Locket Gold DNS</span>
+              <span class="en" style="display:none;">Locket Gold DNS</span>
+              <span class="nav-pill-new">MỚI</span>
+            </span>
+            <span class="nav-option-sub">
+              <span class="vi">1 file duy nhất • Không cần Shadowrocket / VPN</span>
+              <span class="en" style="display:none;">1 profile • No Shadowrocket or VPN needed</span>
+            </span>
+          </div>
+        </div>
+        <span class="nav-check">✓</span>
+      </button>
+
+      <button type="button" class="nav-option" id="nav-opt-sdrk" onclick="switchTab('sdrk')">
+        <div class="nav-option-left">
+          <span class="nav-option-ico">🚀</span>
+          <div class="nav-option-text">
+            <span class="nav-option-title">
+              <span class="vi">Cài đặt Shadowrocket</span>
+              <span class="en" style="display:none;">Install Shadowrocket</span>
+            </span>
+            <span class="nav-option-sub">
+              <span class="vi">Tải app trực tiếp + DNS chống thu hồi</span>
+              <span class="en" style="display:none;">Direct OTA install + Anti-Revoke DNS</span>
+            </span>
+          </div>
+        </div>
+        <span class="nav-check">✓</span>
+      </button>
+
+      <button type="button" class="nav-option" id="nav-opt-locket" onclick="switchTab('locket')">
+        <div class="nav-option-left">
+          <span class="nav-option-ico">⚡</span>
+          <div class="nav-option-text">
+            <span class="nav-option-title">
+              <span class="vi">Mô-đun &amp; Cấu hình VIP</span>
+              <span class="en" style="display:none;">VIP Modules &amp; Configs</span>
+            </span>
+            <span class="nav-option-sub">
+              <span class="vi">Combo Locket + YouTube cho Shadowrocket</span>
+              <span class="en" style="display:none;">Locket + YouTube modules for Shadowrocket</span>
+            </span>
+          </div>
+        </div>
+        <span class="nav-check">✓</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== TAB 0: LOCKET GOLD DNS (ZERO-SHADOWROCKET) ==================== -->
+  <div id="tab-content-dns">
+    <div style="text-align:center; margin-bottom:10px;">
+      <div style="width:80px; height:80px; border-radius:20px; background:linear-gradient(135deg, #f59e0b 0%, #b45309 100%); display:inline-flex; align-items:center; justify-content:center; box-shadow:0 4px 18px rgba(245,158,11,0.35);">
+        <span style="font-size:42px;">👑</span>
+      </div>
+    </div>
+
+    <div class="badge badge-gold">
+      <span class="vi">✨ KHÔNG CẦN SHADOWROCKET • KHÔNG TỐN PIN VPN</span>
+      <span class="en" style="display:none;">✨ NO SHADOWROCKET • ZERO VPN BATTERY DRAIN</span>
+    </div>
+
+    <div class="app-name">Vincent Locket Gold DNS</div>
+    <div class="app-sub">
+      <span class="vi">Mở khóa Locket Gold VIP, Video 30s &amp; 86 Filter/Sticker chỉ với 1 hồ sơ</span>
+      <span class="en" style="display:none;">Unlock Locket Gold VIP, 30s Video &amp; 86 Filters with 1 iOS profile</span>
+    </div>
+
+    <div class="divider"></div>
+
+    <a class="btn-module" href="./Vincent-Locket-DNS.mobileconfig" style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);">
+      👑
+      <span class="vi">Tải &amp; Cài Locket Gold DNS (.mobileconfig)</span>
+      <span class="en" style="display:none;">Download Locket Gold DNS (.mobileconfig)</span>
+    </a>
+
+    <button class="btn-outline" onclick="copyToClipboard('https://vincenttrick.pages.dev/Vincent-Locket-DNS.mobileconfig', currentLang === 'vi' ? '✔ Đã sao chép link Locket Gold DNS!' : '✔ Locket Gold DNS link copied!')">
+      🔗
+      <span class="vi">Sao Chép Liên Kết Hồ Sơ</span>
+      <span class="en" style="display:none;">Copy Profile Link</span>
     </button>
+
+    <div class="guide-box">
+      <div class="vi">
+        <strong>💡 3 bước kích hoạt cực nhanh (30 giây):</strong><br>
+        1. Bấm <strong>"Tải &amp; Cài Locket Gold DNS"</strong> trên Safari → chọn <strong>Cho phép</strong>.<br>
+        2. Mở <strong>Cài đặt iPhone → Đã tải về hồ sơ → Cài đặt</strong> (nhập mật khẩu máy).<br>
+        3. Vào <strong>Cài đặt chung → Giới thiệu → Cài đặt tin cậy chứng nhận</strong> → gạt xanh <strong>Vincent Locket Gold Root CA</strong> → mở lại Locket 2 lần là xong!
+      </div>
+      <div class="en" style="display:none;">
+        <strong>💡 Quick 3-Step Activation (30s):</strong><br>
+        1. Tap <strong>"Download Locket Gold DNS"</strong> in Safari → tap <strong>Allow</strong>.<br>
+        2. Go to <strong>iPhone Settings → Profile Downloaded → Install</strong>.<br>
+        3. Go to <strong>General → About → Certificate Trust Settings</strong> → enable <strong>Vincent Locket Gold Root CA</strong> → reopen Locket twice!
+      </div>
+    </div>
   </div>
 
   <!-- ==================== TAB 1: SHADOWROCKET ==================== -->
-  <div id="tab-content-sdrk">
+  <div id="tab-content-sdrk" style="display:none;">
     <!-- Logo -->
     <div style="text-align:center; margin-bottom:10px;">
       <img class="logo-img" id="logo-img" src="./assets/shadowrocket.png" alt="Shadowrocket" onerror="this.style.display='none'; document.getElementById('logo-svg').style.display='block';">
@@ -712,9 +930,44 @@
 
   let selectedModuleKey = 'combo';
   let currentLang = 'vi';
-  let activeTab = 'sdrk';
+  let activeTab = 'dns';
   let selectedServerIndex = 0;
   let activeData = SIGN_DATA;
+
+  const NAV_META = {
+    dns: { icon: '👑', vi: 'Locket Gold DNS (Không cần App)', en: 'Locket Gold DNS (No App)' },
+    sdrk: { icon: '🚀', vi: 'Cài đặt Shadowrocket', en: 'Install Shadowrocket' },
+    locket: { icon: '⚡', vi: 'Mô-đun & Cấu hình VIP', en: 'VIP Modules & Configs' }
+  };
+
+  function toggleNavMenu(e) {
+    if (e) e.stopPropagation();
+    const dd = document.getElementById('nav-dropdown');
+    const trig = document.getElementById('nav-trigger');
+    if (!dd) return;
+    const isOpen = dd.classList.toggle('open');
+    if (trig) trig.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+  }
+
+  function closeNavMenu() {
+    const dd = document.getElementById('nav-dropdown');
+    const trig = document.getElementById('nav-trigger');
+    if (dd) dd.classList.remove('open');
+    if (trig) trig.setAttribute('aria-expanded', 'false');
+  }
+
+  document.addEventListener('click', function(e) {
+    const dd = document.getElementById('nav-dropdown');
+    if (dd && !dd.contains(e.target)) closeNavMenu();
+  });
+
+  function updateNavTrigger() {
+    const meta = NAV_META[activeTab] || NAV_META.dns;
+    const ico = document.getElementById('nav-trigger-icon');
+    const title = document.getElementById('nav-trigger-title');
+    if (ico) ico.textContent = meta.icon;
+    if (title) title.textContent = currentLang === 'vi' ? meta.vi : meta.en;
+  }
 
   function selectModule(key) {
     if (!MODULES_DATA[key]) return;
@@ -769,12 +1022,16 @@
   }
 
   function switchTab(tab) {
+    if (!NAV_META[tab]) tab = 'dns';
     activeTab = tab;
-    document.getElementById('tab-btn-sdrk').classList.toggle('active', tab === 'sdrk');
-    document.getElementById('tab-btn-locket').classList.toggle('active', tab === 'locket');
-
-    document.getElementById('tab-content-sdrk').style.display = tab === 'sdrk' ? 'block' : 'none';
-    document.getElementById('tab-content-locket').style.display = tab === 'locket' ? 'block' : 'none';
+    ['dns', 'sdrk', 'locket'].forEach(function(k) {
+      const opt = document.getElementById('nav-opt-' + k);
+      const panel = document.getElementById('tab-content-' + k);
+      if (opt) opt.classList.toggle('active', k === tab);
+      if (panel) panel.style.display = k === tab ? 'block' : 'none';
+    });
+    updateNavTrigger();
+    closeNavMenu();
   }
 
   function showToast(msg) {
@@ -881,6 +1138,7 @@
     document.documentElement.lang = lang;
     renderUI();
     renderModuleUI();
+    updateNavTrigger();
   }
 
   try { renderUI(); } catch (e) {}
