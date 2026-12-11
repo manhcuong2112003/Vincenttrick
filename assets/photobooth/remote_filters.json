@@ -4,7 +4,7 @@
   "filters": [
     {
       "uid": "photobooth_moon_purple_2x2",
-      "name": "Moon Tím Phai 2×2 🌙",
+      "name": "Moon Tím Phai 🌙",
       "prompt": "Moonlight fading purple lavender 2x2 4-cut photobooth frame",
       "productUrl": null,
       "colors": [
@@ -23,7 +23,7 @@
     },
     {
       "uid": "photobooth_moon_purple_1cut",
-      "name": "Moon Tím Phai 1 Ô 🌙",
+      "name": "Ánh Trăng Tím 🌙",
       "prompt": "Moonlight fading purple lavender 1-cut photobooth frame",
       "productUrl": null,
       "colors": [
@@ -1581,7 +1581,7 @@
     },
     {
       "uid": "photobooth_xmas_night_1cut",
-      "name": "Đêm Giáng Sinh 1 Ô ⛄",
+      "name": "Đêm Giáng Sinh ⛄",
       "prompt": "photobooth xmas night 1cut",
       "productUrl": null,
       "colors": [
@@ -1657,7 +1657,7 @@
     },
     {
       "uid": "photobooth_xmas_ribbon_6cut",
-      "name": "Rừng Thông Nơ Đỏ (6 Ô) 🎀",
+      "name": "Rừng Thông Nơ Đỏ 🎀",
       "prompt": "photobooth xmas ribbon 6cut",
       "productUrl": null,
       "colors": [

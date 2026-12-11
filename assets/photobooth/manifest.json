@@ -1865,7 +1865,8 @@
           "h": 1448,
           "radius": 28
         }
-      ]
+      ],
+      "name": "Đêm Giáng Sinh ⛄"
     },
     "photobooth_xmas_candy_strip": {
       "id": "photobooth_xmas_candy_strip",
@@ -2039,10 +2040,11 @@
           "h": 510,
           "radius": 24
         }
-      ]
+      ],
+      "name": "Rừng Thông Nơ Đỏ 🎀"
     },
     "photobooth_moon_purple_1cut": {
-      "name": "Moon Tím Phai 1 Ô 🌙",
+      "name": "Ánh Trăng Tím 🌙",
       "category": "Moon & Pastel",
       "shots": 1,
       "tone": "normal",
@@ -2050,16 +2052,16 @@
       "icon_file": "icons/icon_photobooth_moon_purple_1cut.png",
       "slots": [
         {
-          "x": 150,
-          "y": 145,
-          "w": 1104,
-          "h": 1084,
+          "x": 227,
+          "y": 233,
+          "w": 950,
+          "h": 986,
           "radius": 36
         }
       ]
     },
     "photobooth_moon_purple_2x2": {
-      "name": "Moon Tím Phai 2×2 🌙",
+      "name": "Moon Tím Phai 🌙",
       "category": "Moon & Pastel",
       "shots": 4,
       "tone": "normal",
