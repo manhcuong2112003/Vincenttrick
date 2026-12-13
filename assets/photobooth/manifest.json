@@ -2169,6 +2169,95 @@
           "radius": 24
         }
       ]
+    },
+    "photobooth_kitty_star_burgundy": {
+      "name": "Kitty & Ngôi Sao ⭐",
+      "category": "Hello Kitty & Y2K",
+      "shots": 1,
+      "tone": "normal",
+      "frame_file": "frames/photobooth_kitty_star_burgundy.png",
+      "icon_file": "icons/icon_photobooth_kitty_star_burgundy.png",
+      "slots": [
+        {
+          "x": 66,
+          "y": 124,
+          "w": 1904,
+          "h": 1844,
+          "radius": 24
+        }
+      ]
+    },
+    "photobooth_pink_star_crown": {
+      "name": "Vương Miện Sao Hồng 🌸",
+      "category": "Hello Kitty & Y2K",
+      "shots": 1,
+      "tone": "normal",
+      "frame_file": "frames/photobooth_pink_star_crown.png",
+      "icon_file": "icons/icon_photobooth_pink_star_crown.png",
+      "slots": [
+        {
+          "x": 250,
+          "y": 244,
+          "w": 1558,
+          "h": 1528,
+          "radius": 24
+        }
+      ]
+    },
+    "photobooth_hellokitty_pastel_car": {
+      "name": "Hello Kitty Hồng Pastel 🎀",
+      "category": "Hello Kitty & Y2K",
+      "shots": 1,
+      "tone": "normal",
+      "frame_file": "frames/photobooth_hellokitty_pastel_car.png",
+      "icon_file": "icons/icon_photobooth_hellokitty_pastel_car.png",
+      "slots": [
+        {
+          "x": 192,
+          "y": 250,
+          "w": 1664,
+          "h": 1550,
+          "radius": 24
+        }
+      ]
+    },
+    "photobooth_cute_cat_2x2": {
+      "name": "Mèo Hồng Đáng Yêu 🐱",
+      "category": "Hello Kitty & Y2K",
+      "shots": 4,
+      "tone": "normal",
+      "frame_file": "frames/photobooth_cute_cat_2x2.png",
+      "icon_file": "icons/icon_photobooth_cute_cat_2x2.png",
+      "slots": [
+        {
+          "x": 204,
+          "y": 190,
+          "w": 798,
+          "h": 820,
+          "radius": 24
+        },
+        {
+          "x": 1048,
+          "y": 190,
+          "w": 802,
+          "h": 820,
+          "radius": 24
+        },
+        {
+          "x": 204,
+          "y": 1036,
+          "w": 798,
+          "h": 822,
+          "radius": 24
+        },
+        {
+          "x": 1048,
+          "y": 1036,
+          "w": 806,
+          "h": 820,
+          "radius": 24
+        }
+      ]
     }
   }
 }

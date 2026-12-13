@@ -3,6 +3,82 @@
   "updatedAt": "2026-12-08",
   "filters": [
     {
+      "uid": "photobooth_cute_cat_2x2",
+      "name": "Mèo Hồng Đáng Yêu 🐱",
+      "prompt": "Cute Y2K Mèo Hồng Đáng Yêu 🐱 4-cut photobooth frame",
+      "productUrl": null,
+      "colors": [
+        "#F472B6",
+        "#FBCFE8"
+      ],
+      "icon": {
+        "url": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_cute_cat_2x2.png",
+        "sfSymbol": "sparkles"
+      },
+      "textColor": "#FFFFFF",
+      "style": "cutout",
+      "overlay": true,
+      "overlayImageUrl": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_cute_cat_2x2.png",
+      "referenceImages": []
+    },
+    {
+      "uid": "photobooth_hellokitty_pastel_car",
+      "name": "Hello Kitty Hồng Pastel 🎀",
+      "prompt": "Cute Y2K Hello Kitty Hồng Pastel 🎀 1-cut photobooth frame",
+      "productUrl": null,
+      "colors": [
+        "#F472B6",
+        "#F9A8D4"
+      ],
+      "icon": {
+        "url": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_hellokitty_pastel_car.png",
+        "sfSymbol": "sparkles"
+      },
+      "textColor": "#FFFFFF",
+      "style": "cutout",
+      "overlay": true,
+      "overlayImageUrl": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_hellokitty_pastel_car.png",
+      "referenceImages": []
+    },
+    {
+      "uid": "photobooth_pink_star_crown",
+      "name": "Vương Miện Sao Hồng 🌸",
+      "prompt": "Cute Y2K Vương Miện Sao Hồng 🌸 1-cut photobooth frame",
+      "productUrl": null,
+      "colors": [
+        "#EC4899",
+        "#FBCFE8"
+      ],
+      "icon": {
+        "url": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_pink_star_crown.png",
+        "sfSymbol": "sparkles"
+      },
+      "textColor": "#FFFFFF",
+      "style": "cutout",
+      "overlay": true,
+      "overlayImageUrl": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_pink_star_crown.png",
+      "referenceImages": []
+    },
+    {
+      "uid": "photobooth_kitty_star_burgundy",
+      "name": "Kitty & Ngôi Sao ⭐",
+      "prompt": "Cute Y2K Kitty & Ngôi Sao ⭐ 1-cut photobooth frame",
+      "productUrl": null,
+      "colors": [
+        "#881337",
+        "#F472B6"
+      ],
+      "icon": {
+        "url": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_kitty_star_burgundy.png",
+        "sfSymbol": "sparkles"
+      },
+      "textColor": "#FFFFFF",
+      "style": "cutout",
+      "overlay": true,
+      "overlayImageUrl": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_kitty_star_burgundy.png",
+      "referenceImages": []
+    },
+    {
       "uid": "photobooth_hellokitty_3cut",
       "name": "Hello Kitty 3 Góc 🎀",
       "prompt": "Cute pastel pink Hello Kitty kawaii 3-cut photobooth frame",
@@ -1806,10 +1882,53 @@
     },
     {
       "title": {
+        "en": "Anh Trai Say Hi 🎤",
+        "vi": "Anh Trai Say Hi 🎤"
+      },
+      "filterIds": [
+        "photobooth_atsh_quanghung",
+        "photobooth_atsh_quanghung_2x2",
+        "photobooth_atsh_hieuthuhai",
+        "photobooth_atsh_hieuthuhai_2x2",
+        "photobooth_atsh_rhyder",
+        "photobooth_atsh_rhyder_2x2",
+        "photobooth_atsh_duongdomic",
+        "photobooth_atsh_duongdomic_2x2",
+        "photobooth_atsh_quanap",
+        "photobooth_atsh_quanap_2x2",
+        "photobooth_atsh_isaac",
+        "photobooth_atsh_isaac_2x2",
+        "photobooth_atsh_negav",
+        "photobooth_atsh_negav_2x2"
+      ]
+    },
+    {
+      "title": {
+        "en": "CORTIS Photobooth 🎞️",
+        "vi": "CORTIS Photobooth 🎞️"
+      },
+      "filterIds": [
+        "photobooth_cortis_martin_1x4",
+        "photobooth_cortis_martin_2x2",
+        "photobooth_cortis_keonho_1x4",
+        "photobooth_cortis_keonho_2x2",
+        "photobooth_cortis_seonghyeon_1x4",
+        "photobooth_cortis_seonghyeon_2x2",
+        "photobooth_cortis_juhoon_1x4",
+        "photobooth_cortis_juhoon_2x2",
+        "photobooth_cortis_james_1x4",
+        "photobooth_cortis_james_2x2"
+      ]
+    },
+    {
+      "title": {
         "en": "1-Cut Frames 📸",
         "vi": "Khung 1 Ô 📸"
       },
       "filterIds": [
+        "photobooth_hellokitty_pastel_car",
+        "photobooth_pink_star_crown",
+        "photobooth_kitty_star_burgundy",
         "photobooth_hellokitty_1cut",
         "photobooth_moon_purple_1cut",
         "photobooth_xmas_nativity_1cut",
@@ -1850,6 +1969,7 @@
         "vi": "Khung 4 Ô 🎞️"
       },
       "filterIds": [
+        "photobooth_cute_cat_2x2",
         "photobooth_moon_purple_2x2",
         "photobooth_tet_cherry_4cut",
         "photobooth_tet_couplet_4cut",
@@ -1857,30 +1977,6 @@
         "photobooth_shinchan_orange_strip",
         "photobooth_shinchan_pastel_1x4",
         "photobooth_shinchan_pastel_2x2",
-        "photobooth_cortis_martin_1x4",
-        "photobooth_cortis_martin_2x2",
-        "photobooth_cortis_keonho_1x4",
-        "photobooth_cortis_keonho_2x2",
-        "photobooth_cortis_seonghyeon_1x4",
-        "photobooth_cortis_seonghyeon_2x2",
-        "photobooth_cortis_juhoon_1x4",
-        "photobooth_cortis_juhoon_2x2",
-        "photobooth_cortis_james_1x4",
-        "photobooth_cortis_james_2x2",
-        "photobooth_atsh_quanghung",
-        "photobooth_atsh_quanghung_2x2",
-        "photobooth_atsh_hieuthuhai",
-        "photobooth_atsh_hieuthuhai_2x2",
-        "photobooth_atsh_rhyder",
-        "photobooth_atsh_rhyder_2x2",
-        "photobooth_atsh_duongdomic",
-        "photobooth_atsh_duongdomic_2x2",
-        "photobooth_atsh_quanap",
-        "photobooth_atsh_quanap_2x2",
-        "photobooth_atsh_isaac",
-        "photobooth_atsh_isaac_2x2",
-        "photobooth_atsh_negav",
-        "photobooth_atsh_negav_2x2",
         "photobooth_tet_29",
         "photobooth_tet_mung1",
         "photobooth_tet_mung2",
