@@ -3,6 +3,63 @@
   "updatedAt": "2026-12-08",
   "filters": [
     {
+      "uid": "photobooth_hellokitty_3cut",
+      "name": "Hello Kitty 3 Góc 🎀",
+      "prompt": "Cute pastel pink Hello Kitty kawaii 3-cut photobooth frame",
+      "productUrl": null,
+      "colors": [
+        "#F472B6",
+        "#FBCFE8"
+      ],
+      "icon": {
+        "url": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_hellokitty_3cut.png",
+        "sfSymbol": "sparkles"
+      },
+      "textColor": "#FFFFFF",
+      "style": "cutout",
+      "overlay": true,
+      "overlayImageUrl": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_hellokitty_3cut.png",
+      "referenceImages": []
+    },
+    {
+      "uid": "photobooth_hellokitty_2cut",
+      "name": "Hello Kitty Đôi 🎀",
+      "prompt": "Cute pastel pink Hello Kitty kawaii 2-cut photobooth frame",
+      "productUrl": null,
+      "colors": [
+        "#F472B6",
+        "#FBCFE8"
+      ],
+      "icon": {
+        "url": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_hellokitty_2cut.png",
+        "sfSymbol": "sparkles"
+      },
+      "textColor": "#FFFFFF",
+      "style": "cutout",
+      "overlay": true,
+      "overlayImageUrl": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_hellokitty_2cut.png",
+      "referenceImages": []
+    },
+    {
+      "uid": "photobooth_hellokitty_1cut",
+      "name": "Hello Kitty Hồng 🎀",
+      "prompt": "Cute pastel pink Hello Kitty kawaii 1-cut photobooth frame",
+      "productUrl": null,
+      "colors": [
+        "#F472B6",
+        "#FBCFE8"
+      ],
+      "icon": {
+        "url": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_hellokitty_1cut.png",
+        "sfSymbol": "sparkles"
+      },
+      "textColor": "#FFFFFF",
+      "style": "cutout",
+      "overlay": true,
+      "overlayImageUrl": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_hellokitty_1cut.png",
+      "referenceImages": []
+    },
+    {
       "uid": "photobooth_moon_purple_2x2",
       "name": "Moon Tím Phai 🌙",
       "prompt": "Moonlight fading purple lavender 2x2 4-cut photobooth frame",
@@ -1753,6 +1810,7 @@
         "vi": "Khung 1 Ô 📸"
       },
       "filterIds": [
+        "photobooth_hellokitty_1cut",
         "photobooth_moon_purple_1cut",
         "photobooth_xmas_nativity_1cut",
         "photobooth_xmas_santa_1cut",
@@ -1772,8 +1830,18 @@
         "vi": "Khung 2 Ô ✌️"
       },
       "filterIds": [
+        "photobooth_hellokitty_2cut",
         "photobooth_2cut_truoc_sau",
         "photobooth_2cut_khen_che"
+      ]
+    },
+    {
+      "title": {
+        "en": "3-Cut Frames 🎞️",
+        "vi": "Khung 3 Ô 🎞️"
+      },
+      "filterIds": [
+        "photobooth_hellokitty_3cut"
       ]
     },
     {

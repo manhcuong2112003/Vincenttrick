@@ -2097,6 +2097,78 @@
           "radius": 36
         }
       ]
+    },
+    "photobooth_hellokitty_1cut": {
+      "name": "Hello Kitty Hồng 🎀",
+      "category": "Hello Kitty",
+      "shots": 1,
+      "tone": "normal",
+      "frame_file": "frames/photobooth_hellokitty_1cut.png",
+      "icon_file": "icons/icon_photobooth_hellokitty_1cut.png",
+      "slots": [
+        {
+          "x": 138,
+          "y": 210,
+          "w": 1788,
+          "h": 1722,
+          "radius": 24
+        }
+      ]
+    },
+    "photobooth_hellokitty_2cut": {
+      "name": "Hello Kitty Đôi 🎀",
+      "category": "Hello Kitty",
+      "shots": 2,
+      "tone": "normal",
+      "frame_file": "frames/photobooth_hellokitty_2cut.png",
+      "icon_file": "icons/icon_photobooth_hellokitty_2cut.png",
+      "slots": [
+        {
+          "x": 342,
+          "y": 368,
+          "w": 1366,
+          "h": 572,
+          "radius": 24
+        },
+        {
+          "x": 340,
+          "y": 1110,
+          "w": 1368,
+          "h": 572,
+          "radius": 24
+        }
+      ]
+    },
+    "photobooth_hellokitty_3cut": {
+      "name": "Hello Kitty 3 Góc 🎀",
+      "category": "Hello Kitty",
+      "shots": 3,
+      "tone": "normal",
+      "frame_file": "frames/photobooth_hellokitty_3cut.png",
+      "icon_file": "icons/icon_photobooth_hellokitty_3cut.png",
+      "slots": [
+        {
+          "x": 68,
+          "y": 128,
+          "w": 894,
+          "h": 848,
+          "radius": 24
+        },
+        {
+          "x": 1088,
+          "y": 128,
+          "w": 894,
+          "h": 848,
+          "radius": 24
+        },
+        {
+          "x": 68,
+          "y": 1112,
+          "w": 1914,
+          "h": 886,
+          "radius": 24
+        }
+      ]
     }
   }
 }
