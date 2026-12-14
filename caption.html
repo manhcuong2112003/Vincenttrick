@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Vincent Locket Studio — Custom Caption &amp; Photobooth</title>
+<style>
+  :root{
+    --bg:#0b0f1a; --card:#131a2c; --card2:#192238; --border:#253252;
+    --text:#f8fafc; --muted:#94a3b8; --accent:#8b5cf6; --accent2:#ec4899;
+    --ok:#22c55e; --warn:#f59e0b; --err:#ef4444;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{
+    margin:0; min-height:100vh; background:radial-gradient(circle at top,#1a1438 0%,var(--bg) 55%);
+    color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",Segoe UI,Roboto,sans-serif;
+    padding:16px 14px 48px;
+  }
+  .wrap{max-width:980px;margin:0 auto}
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:10px}
+  .brand-dot{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;font-size:20px;box-shadow:0 8px 20px rgba(139,92,246,.35)}
+  h1{margin:0;font-size:18px;font-weight:800;letter-spacing:-.2px}
+  .sub{font-size:12px;color:var(--muted);margin-top:2px}
+  .quota-pill{padding:6px 12px;border-radius:999px;background:var(--card2);border:1px solid var(--border);font-size:12px;font-weight:700;color:#e2e8f0;display:flex;align-items:center;gap:6px}
+  .status-dot{width:8px;height:8px;border-radius:50%;background:var(--warn)}
+  .status-dot.linked{background:var(--ok)}
+
+  .tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:var(--card);border:1px solid var(--border);padding:5px;border-radius:14px;margin-bottom:16px}
+  .tab-btn{border:0;background:transparent;color:var(--muted);padding:10px 12px;border-radius:10px;font-weight:700;font-size:14px;cursor:pointer;transition:.18s}
+  .tab-btn.active{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 6px 16px rgba(139,92,246,.35)}
+
+  .grid{display:grid;grid-template-columns:360px 1fr;gap:16px;align-items:start}
+  @media(max-width:820px){
+    .grid{grid-template-columns:1fr}
+    .preview-col{position:sticky;top:8px;z-index:20}
+  }
+  .card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:16px;box-shadow:0 12px 32px rgba(0,0,0,.35)}
+  .preview-col{position:sticky;top:16px}
+
+  /* Locket Mockup Preview */
+  .locket-stage{
+    position:relative; width:100%; aspect-ratio:1/1; max-height:320px; border-radius:36px; overflow:hidden;
+    display:flex; align-items:flex-end; justify-content:center; padding:18px 14px;
+    background:linear-gradient(160deg,#1e1b4b,#312e81 45%,#0f172a);
+    border:1.5px solid rgba(255,255,255,.12); box-shadow:inset 0 0 40px rgba(0,0,0,.35);
+  }
+  .locket-stage.bg-light{background:linear-gradient(160deg,#f8fafc,#e2e8f0 55%,#cbd5e1)}
+  .locket-stage.bg-pink{background:linear-gradient(160deg,#fbcfe8,#f9a8d4 50%,#c084fc)}
+  @media(max-width:820px){
+    .locket-stage{aspect-ratio:auto;height:145px;border-radius:24px;padding:14px}
+  }
+  .bg-switch{position:absolute;top:10px;right:10px;display:flex;gap:6px}
+  .bg-dot{width:20px;height:20px;border-radius:50%;border:2px solid rgba(255,255,255,.7);cursor:pointer}
+  .cap-pill{
+    display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    padding:9px 16px; border-radius:999px; max-width:94%;
+    font-weight:700; font-size:15px; line-height:1.25; text-align:center;
+    box-shadow:0 6px 18px rgba(0,0,0,.3); word-break:break-word;
+  }
+  .cap-pill.one-line{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cap-icon{font-size:16px;flex-shrink:0}
+
+  .section-title{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin:0 0 10px;display:flex;align-items:center;justify-content:space-between}
+  .field{margin-bottom:16px}
+  input[type="text"], textarea, select{
+    width:100%; background:var(--card2); border:1px solid var(--border); color:var(--text);
+    border-radius:12px; padding:11px 13px; font-size:14px; outline:none; font-family:inherit;
+  }
+  input[type="text"]:focus, textarea:focus, select:focus{border-color:var(--accent)}
+
+  .seg{display:flex;gap:6px;background:var(--card2);padding:4px;border-radius:11px;border:1px solid var(--border)}
+  .seg button{flex:1;border:0;background:transparent;color:var(--muted);padding:7px 8px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer}
+  .seg button.active{background:var(--accent);color:#fff}
+
+  .presets{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+  .presets::-webkit-scrollbar{display:none}
+  .preset-chip{flex:0 0 auto;width:36px;height:36px;border-radius:50%;border:2px solid rgba(255,255,255,.22);cursor:pointer;transition:.15s}
+  .preset-chip:hover{transform:scale(1.08)}
+
+  .stops-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+  .stop-box{display:flex;align-items:center;gap:6px;background:var(--card2);border:1px solid var(--border);padding:5px 8px;border-radius:12px}
+  .stop-box input[type="color"]{width:28px;height:28px;border:0;background:none;padding:0;cursor:pointer;border-radius:8px}
+  .stop-box input.hex-in{width:74px;padding:5px 6px;font-size:12px;font-family:monospace;border-radius:8px}
+  .icon-btn{border:1px solid var(--border);background:var(--card2);color:var(--text);border-radius:10px;padding:7px 10px;font-size:12px;font-weight:700;cursor:pointer}
+  .icon-btn:hover{border-color:var(--accent)}
+
+  .emoji-bar{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .emoji-chip{border:1px solid var(--border);background:var(--card2);color:#fff;border-radius:10px;padding:6px 9px;font-size:16px;cursor:pointer}
+  .emoji-chip.active{border-color:var(--accent);background:rgba(139,92,246,.25)}
+
+  .btn-primary{
+    width:100%; border:0; border-radius:13px; padding:13px 16px; font-size:15px; font-weight:800;
+    color:#fff; background:linear-gradient(135deg,var(--accent),var(--accent2)); cursor:pointer;
+    box-shadow:0 10px 24px rgba(139,92,246,.35); transition:.15s;
+  }
+  .btn-primary:disabled{opacity:.5;cursor:not-allowed}
+  .btn-ghost{background:var(--card2);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:7px 11px;font-size:12px;font-weight:700;cursor:pointer}
+  .btn-danger{background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.4);color:#fca5a5;border-radius:10px;padding:7px 10px;font-size:12px;font-weight:700;cursor:pointer}
+
+  .saved-list{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+  .saved-item{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:8px 10px}
+  .saved-mini{padding:5px 11px;border-radius:999px;font-size:12px;font-weight:700;max-width:190px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  .hint{font-size:12px;color:var(--muted);line-height:1.5;margin-top:10px}
+  .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#0f172a;border:1px solid var(--border);color:#fff;padding:11px 16px;border-radius:12px;font-size:13px;font-weight:700;box-shadow:0 12px 32px rgba(0,0,0,.5);z-index:99;display:none;max-width:92vw;text-align:center}
+  .hidden{display:none!important}
+
+  .dropzone{border:2px dashed var(--border);border-radius:16px;padding:24px 16px;text-align:center;background:var(--card2);cursor:pointer;transition:.15s}
+  .dropzone:hover{border-color:var(--accent)}
+  .dropzone img{max-width:100%;max-height:260px;border-radius:12px;margin-top:10px;object-fit:contain}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="brand-dot">✨</div>
+      <div>
+        <h1>Vincent Locket Studio</h1>
+        <div class="sub">Caption riêng tư cho máy bạn • Không ảnh hưởng người khác</div>
+      </div>
+    </div>
+    <div class="quota-pill">
+      <span id="linkDot" class="status-dot"></span>
+      <span id="linkLabel">Đang kiểm tra máy...</span>
+      <span>•</span>
+      <span id="quotaText">0/3</span>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" id="tabCaption" type="button">✨ Tạo Caption Riêng</button>
+    <button class="tab-btn" id="tabPhotobooth" type="button">🖼️ Đề Xuất Khung Photobooth</button>
+  </div>
+
+  <!-- TAB 1: CAPTION STUDIO -->
+  <div id="panelCaption" class="grid">
+    <!-- Cột Trái: Preview -->
+    <div class="preview-col">
+      <div class="card">
+        <div class="section-title">
+          <span>Xem trước trên Locket</span>
+          <span id="editBadge" class="hidden" style="color:#c084fc">Đang sửa mẫu</span>
+        </div>
+        <div id="stage" class="locket-stage">
+          <div class="bg-switch">
+            <div class="bg-dot" style="background:#1e1b4b" data-bg="" title="Nền tối"></div>
+            <div class="bg-dot" style="background:#f1f5f9" data-bg="bg-light" title="Nền sáng"></div>
+            <div class="bg-dot" style="background:#f9a8d4" data-bg="bg-pink" title="Nền hồng"></div>
+          </div>
+          <div id="capPill" class="cap-pill one-line">
+            <span id="capIcon" class="cap-icon">✨</span>
+            <span id="capText">Trang Mun cinh đẹp</span>
+          </div>
+        </div>
+        <div class="hint" id="syncHint">
+          💡 Mở Locket trên cùng mạng Wi-Fi/4G để tự ghép máy. Sau khi lưu, vuốt tắt Locket rồi mở lại 2 lần để thấy trong mục <b>✨ Caption Của Tôi</b>.
+        </div>
+
+        <div class="section-title" style="margin-top:14px">
+          <span>Caption riêng của máy bạn</span>
+          <span id="savedCount">0/3</span>
+        </div>
+        <div id="savedList" class="saved-list"></div>
+      </div>
+    </div>
+
+    <!-- Cột Phải: Tùy chỉnh -->
+    <div class="card">
+      <!-- 1. Chữ -->
+      <div class="field">
+        <div class="section-title">
+          <span>1. Nội dung &amp; Màu chữ</span>
+          <span id="charCount">0/45</span>
+        </div>
+        <input id="textInput" type="text" maxlength="45" placeholder="Nhập nội dung caption của bạn..." value="Trang Mun cinh đẹp">
+        <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap">
+          <div class="seg" style="width:150px">
+            <button type="button" class="active" data-lines="1">1 dòng</button>
+            <button type="button" data-lines="2">2 dòng</button>
+          </div>
+          <button type="button" class="icon-btn" data-tc="#FFFFFF">Chữ Trắng</button>
+          <button type="button" class="icon-btn" data-tc="#111827">Chữ Đen</button>
+          <div class="stop-box" style="padding:3px 6px">
+            <input id="textColorPicker" type="color" value="#ffffff">
+            <input id="textColorHex" class="hex-in" type="text" value="#FFFFFF" maxlength="7">
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Icon -->
+      <div class="field">
+        <div class="section-title"><span>2. Chọn Icon (Emoji)</span></div>
+        <div style="display:flex;gap:8px">
+          <input id="emojiInput" type="text" maxlength="8" placeholder="Gõ emoji bất kỳ (để trống = không icon)" value="✨">
+          <button type="button" class="icon-btn" id="clearEmojiBtn">Bỏ icon</button>
+        </div>
+        <div class="emoji-bar" id="emojiBar"></div>
+      </div>
+
+      <!-- 3. Màu nền & Gradient (tham khảo bố cục Canva mau.html, chạy thật 100% trên Locket) -->
+      <div class="field">
+        <div class="section-title">
+          <span>3. Màu nền &amp; Gradient (tối đa 3 màu)</span>
+        </div>
+        <div class="presets" id="presets"></div>
+
+        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center">
+          <div class="seg" style="flex:1;min-width:170px">
+            <button type="button" data-mode="solid">Màu đơn</button>
+            <button type="button" class="active" data-mode="grad2">2 màu</button>
+            <button type="button" data-mode="grad3">3 màu</button>
+          </div>
+          <button type="button" class="icon-btn" id="swapBtn">⇅ Đảo chiều</button>
+        </div>
+
+        <div class="stops-row" id="stopsRow"></div>
+
+        <div style="margin-top:10px">
+          <div class="section-title" style="margin-bottom:6px"><span>Vị trí ranh giới chuyển màu (chạy thật trên Locket)</span></div>
+          <div class="seg" id="biasSeg">
+            <button type="button" data-bias="top">Màu trên nhiều hơn</button>
+            <button type="button" class="active" data-bias="mid">Cân bằng</button>
+            <button type="button" data-bias="bottom">Màu dưới nhiều hơn</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:8px">
+        <button id="saveBtn" class="btn-primary" type="button">✨ Lưu vào Locket của tôi</button>
+        <button id="cancelEditBtn" class="btn-ghost hidden" type="button">Hủy sửa</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: PHOTOBOOTH SAMPLE UPLOAD -->
+  <div id="panelPhotobooth" class="card hidden" style="max-width:640px;margin:0 auto">
+    <div class="section-title">
+      <span>🖼️ Gửi ảnh mẫu khung Photobooth cho Admin</span>
+      <span id="suggestLeftText">Còn 2/2 lượt hôm nay</span>
+    </div>
+    <p class="hint" style="margin-top:0;margin-bottom:14px">
+      Bạn thấy khung Photobooth nào đẹp muốn thêm vào Locket Gold? Gửi ảnh mẫu tại đây, Admin sẽ nhận trực tiếp trên Telegram để xem &amp; dựng khung mới!
+    </p>
+    <div class="field">
+      <div class="dropzone" id="dropzone">
+        <div style="font-size:28px">📸</div>
+        <div style="font-weight:700;margin-top:6px">Chạm để chọn ảnh mẫu từ thư viện</div>
+        <div class="hint" style="margin-top:4px">Tự động nén ảnh gọn nhẹ trước khi gửi</div>
+        <img id="pbPreview" class="hidden" alt="Preview">
+        <input id="pbFile" type="file" accept="image/*" class="hidden">
+      </div>
+    </div>
+    <div class="field">
+      <div class="section-title"><span>Kiểu bố cục mong muốn</span></div>
+      <select id="pbLayout">
+        <option value="Giữ nguyên như ảnh mẫu">Giữ nguyên như ảnh mẫu</option>
+        <option value="1 Ô">1 Ô</option>
+        <option value="2 Ô">2 Ô</option>
+        <option value="3 Ô">3 Ô</option>
+        <option value="4 Ô (2×2 vuông)">4 Ô (2×2 vuông)</option>
+        <option value="4 Ô (1×4 dọc)">4 Ô (1×4 dọc)</option>
+      </select>
+    </div>
+    <div class="field">
+      <div class="section-title"><span>Tên khung / Ghi chú ngắn (không bắt buộc)</span></div>
+      <input id="pbNote" type="text" maxlength="120" placeholder="VD: Khung Hello Kitty viền hồng, bỏ chữ góc dưới...">
+    </div>
+    <button id="sendPbBtn" class="btn-primary" type="button">🚀 Gửi ảnh mẫu cho Admin</button>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const EMOJIS = ["✨","🌙","🎀","❤️","💖","🔥","🌸","🦋","🧸","🍓","☁️","⭐","🎵","🎄","❄️","🧧","👑","🐱","🤍","🖤"];
+const PRESETS = [
+  ["#3B0764","#6B21A8","#9333EA"],
+  ["#F472B6","#FBCFE8"],
+  ["#881337","#E11D48"],
+  ["#0F172A","#1E3A8A","#38BDF8"],
+  ["#F59E0B","#FDE047"],
+  ["#065F46","#34D399"],
+  ["#111827","#374151"],
+  ["#FF5349","#EB0C00"]
+];
+
+let state = {
+  editId: "",
+  text: "Trang Mun cinh đẹp",
+  textColor: "#FFFFFF",
+  maxLines: 1,
+  emoji: "✨",
+  mode: "grad2", // solid | grad2 | grad3
+  stops: ["#3B0764","#9333EA","#EC4899"],
+  bias: "mid",   // top | mid | bottom
+  saved: [],
+  limit: 3,
+  linked: false,
+  suggestLeft: 2
+};
+
+const $ = (id) => document.getElementById(id);
+
+function showToast(msg, isErr) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.style.borderColor = isErr ? "#ef4444" : "#22c55e";
+  t.style.display = "block";
+  clearTimeout(showToast._tm);
+  showToast._tm = setTimeout(() => { t.style.display = "none"; }, 3200);
+}
+
+function getEffectiveColors() {
+  if (state.mode === "solid") return [state.stops[0]];
+  const base = state.mode === "grad2" ? [state.stops[0], state.stops[1]] : [state.stops[0], state.stops[1], state.stops[2]];
+  if (state.bias === "top") return [base[0], ...base].slice(0, 4);
+  if (state.bias === "bottom") return [...base, base[base.length - 1]].slice(0, 4);
+  return base;
+}
+
+function bgCss(colors) {
+  return colors.length === 1 ? colors[0] : `linear-gradient(180deg, ${colors.join(", ")})`;
+}
+
+function renderPreview() {
+  const colors = getEffectiveColors();
+  const pill = $("capPill");
+  pill.style.background = bgCss(colors);
+  pill.style.color = state.textColor;
+  pill.classList.toggle("one-line", state.maxLines === 1);
+  $("capIcon").textContent = state.emoji;
+  $("capIcon").classList.toggle("hidden", !state.emoji);
+  $("capText").textContent = state.text || "Nhập nội dung...";
+  $("charCount").textContent = `${state.text.length}/45`;
+  $("editBadge").classList.toggle("hidden", !state.editId);
+  $("cancelEditBtn").classList.toggle("hidden", !state.editId);
+  $("saveBtn").textContent = state.editId ? "💾 Cập nhật caption này" : "✨ Lưu vào Locket của tôi";
+}
+
+function renderStops() {
+  const count = state.mode === "solid" ? 1 : (state.mode === "grad2" ? 2 : 3);
+  const row = $("stopsRow");
+  row.innerHTML = "";
+  for (let i = 0; i < count; i++) {
+    const box = document.createElement("div");
+    box.className = "stop-box";
+    const picker = document.createElement("input");
+    picker.type = "color";
+    picker.value = state.stops[i];
+    const hex = document.createElement("input");
+    hex.type = "text";
+    hex.className = "hex-in";
+    hex.maxLength = 7;
+    hex.value = state.stops[i].toUpperCase();
+    picker.oninput = () => {
+      state.stops[i] = picker.value.toUpperCase();
+      hex.value = state.stops[i];
+      renderPreview();
+    };
+    hex.oninput = () => {
+      const v = hex.value.trim();
+      if (/^#[0-9A-Fa-f]{6}$/.test(v)) {
+        state.stops[i] = v.toUpperCase();
+        picker.value = state.stops[i];
+        renderPreview();
+      }
+    };
+    box.append(picker, hex);
+    row.append(box);
+  }
+  $("biasSeg").parentElement.classList.toggle("hidden", state.mode === "solid");
+}
+
+function renderSaved() {
+  $("quotaText").textContent = `${state.saved.length}/${state.limit}`;
+  $("savedCount").textContent = `${state.saved.length}/${state.limit}`;
+  $("linkDot").classList.toggle("linked", state.linked);
+  $("linkLabel").textContent = state.linked ? "Đã ghép máy Locket" : "Chưa ghép Locket";
+  $("suggestLeftText").textContent = `Còn ${state.suggestLeft}/2 lượt hôm nay`;
+
+  const box = $("savedList");
+  box.innerHTML = "";
+  if (!state.saved.length) {
+    box.innerHTML = `<div class="hint" style="margin:0">Chưa có mẫu nào. Tạo ngay caption đầu tiên ở bên phải!</div>`;
+    return;
+  }
+  for (const item of state.saved) {
+    const row = document.createElement("div");
+    row.className = "saved-item";
+    const mini = document.createElement("div");
+    mini.className = "saved-mini";
+    mini.style.background = bgCss(item.colors || ["#3B0764"]);
+    mini.style.color = item.text_color || "#FFFFFF";
+    mini.textContent = `${item.icon?.data ? item.icon.data + " " : ""}${item.text}`;
+
+    const acts = document.createElement("div");
+    acts.style.display = "flex";
+    acts.style.gap = "6px";
+    const editBtn = document.createElement("button");
+    editBtn.className = "btn-ghost";
+    editBtn.textContent = "Sửa";
+    editBtn.onclick = () => {
+      state.editId = item.id;
+      state.text = item.text;
+      state.textColor = item.text_color || "#FFFFFF";
+      state.maxLines = item.max_lines === 2 ? 2 : 1;
+      state.emoji = item.icon?.data || "";
+      const c = item.colors || ["#3B0764"];
+      state.mode = c.length === 1 ? "solid" : (c.length >= 3 ? "grad3" : "grad2");
+      state.stops = [c[0] || "#3B0764", c[1] || "#9333EA", c[2] || "#EC4899"];
+      state.bias = "mid";
+      syncInputsFromState();
+      renderStops();
+      renderPreview();
+    };
+    const delBtn = document.createElement("button");
+    delBtn.className = "btn-danger";
+    delBtn.textContent = "Xóa";
+    delBtn.onclick = async () => {
+      const r = await fetch(`/api/studio/captions?id=${encodeURIComponent(item.id)}`, { method: "DELETE" });
+      const d = await r.json();
+      if (d.ok) {
+        if (state.editId === item.id) state.editId = "";
+        state.saved = d.captions || [];
+        renderSaved();
+        renderPreview();
+        showToast("Đã xóa caption & hoàn lại 1 lượt!");
+      }
+    };
+    acts.append(editBtn, delBtn);
+    row.append(mini, acts);
+    box.append(row);
+  }
+}
+
+function syncInputsFromState() {
+  $("textInput").value = state.text;
+  $("emojiInput").value = state.emoji;
+  $("textColorPicker").value = state.textColor;
+  $("textColorHex").value = state.textColor;
+  document.querySelectorAll("[data-lines]").forEach((b) => b.classList.toggle("active", Number(b.dataset.lines) === state.maxLines));
+  document.querySelectorAll("[data-mode]").forEach((b) => b.classList.toggle("active", b.dataset.mode === state.mode));
+  document.querySelectorAll("[data-bias]").forEach((b) => b.classList.toggle("active", b.dataset.bias === state.bias));
+}
+
+// Init presets & emoji chips
+EMOJIS.forEach((em) => {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "emoji-chip";
+  b.textContent = em;
+  b.onclick = () => { state.emoji = em; $("emojiInput").value = em; renderPreview(); };
+  $("emojiBar").append(b);
+});
+PRESETS.forEach((cols) => {
+  const c = document.createElement("button");
+  c.type = "button";
+  c.className = "preset-chip";
+  c.style.background = bgCss(cols);
+  c.onclick = () => {
+    state.mode = cols.length === 1 ? "solid" : (cols.length >= 3 ? "grad3" : "grad2");
+    state.stops = [cols[0], cols[1] || cols[0], cols[2] || "#EC4899"];
+    state.bias = "mid";
+    syncInputsFromState();
+    renderStops();
+    renderPreview();
+  };
+  $("presets").append(c);
+});
+
+// Event listeners
+$("tabCaption").onclick = () => {
+  $("tabCaption").classList.add("active"); $("tabPhotobooth").classList.remove("active");
+  $("panelCaption").classList.remove("hidden"); $("panelPhotobooth").classList.add("hidden");
+};
+$("tabPhotobooth").onclick = () => {
+  $("tabPhotobooth").classList.add("active"); $("tabCaption").classList.remove("active");
+  $("panelPhotobooth").classList.remove("hidden"); $("panelCaption").classList.add("hidden");
+};
+document.querySelectorAll(".bg-dot").forEach((d) => {
+  d.onclick = () => { $("stage").className = "locket-stage " + (d.dataset.bg || ""); };
+});
+$("textInput").oninput = (e) => { state.text = e.target.value; renderPreview(); };
+$("emojiInput").oninput = (e) => { state.emoji = e.target.value.trim(); renderPreview(); };
+$("clearEmojiBtn").onclick = () => { state.emoji = ""; $("emojiInput").value = ""; renderPreview(); };
+document.querySelectorAll("[data-lines]").forEach((b) => {
+  b.onclick = () => { state.maxLines = Number(b.dataset.lines); syncInputsFromState(); renderPreview(); };
+});
+document.querySelectorAll("[data-tc]").forEach((b) => {
+  b.onclick = () => { state.textColor = b.dataset.tc; syncInputsFromState(); renderPreview(); };
+});
+$("textColorPicker").oninput = (e) => { state.textColor = e.target.value.toUpperCase(); $("textColorHex").value = state.textColor; renderPreview(); };
+$("textColorHex").oninput = (e) => {
+  const v = e.target.value.trim();
+  if (/^#[0-9A-Fa-f]{6}$/.test(v)) { state.textColor = v.toUpperCase(); $("textColorPicker").value = state.textColor; renderPreview(); }
+};
+document.querySelectorAll("[data-mode]").forEach((b) => {
+  b.onclick = () => { state.mode = b.dataset.mode; syncInputsFromState(); renderStops(); renderPreview(); };
+});
+document.querySelectorAll("[data-bias]").forEach((b) => {
+  b.onclick = () => { state.bias = b.dataset.bias; syncInputsFromState(); renderPreview(); };
+});
+$("swapBtn").onclick = () => {
+  if (state.mode === "grad2") [state.stops[0], state.stops[1]] = [state.stops[1], state.stops[0]];
+  else if (state.mode === "grad3") [state.stops[0], state.stops[2]] = [state.stops[2], state.stops[0]];
+  renderStops(); renderPreview();
+};
+$("cancelEditBtn").onclick = () => { state.editId = ""; renderPreview(); };
+
+$("saveBtn").onclick = async () => {
+  const btn = $("saveBtn");
+  btn.disabled = true;
+  try {
+    const r = await fetch("/api/studio/captions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        id: state.editId || undefined,
+        text: state.text,
+        text_color: state.textColor,
+        max_lines: state.maxLines,
+        colors: getEffectiveColors(),
+        icon: state.emoji ? { type: "emoji", data: state.emoji } : null
+      })
+    });
+    const d = await r.json();
+    if (!r.ok || !d.ok) {
+      showToast(d.error || "Lưu thất bại", true);
+    } else {
+      state.editId = "";
+      state.saved = d.captions || [];
+      renderSaved();
+      renderPreview();
+      showToast("✅ Đã lưu! Tắt hẳn Locket rồi mở lại 2 lần để nhận.");
+    }
+  } catch {
+    showToast("Lỗi kết nối máy chủ", true);
+  } finally {
+    btn.disabled = false;
+  }
+};
+
+// Photobooth sample upload + client-side JPEG compress
+let compressedBlob = null;
+$("dropzone").onclick = () => $("pbFile").click();
+$("pbFile").onchange = async (e) => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  const img = new Image();
+  img.onload = () => {
+    const maxDim = 1280;
+    let w = img.width, h = img.height;
+    if (w > maxDim || h > maxDim) {
+      const s = maxDim / Math.max(w, h);
+      w = Math.round(w * s); h = Math.round(h * s);
+    }
+    const cv = document.createElement("canvas");
+    cv.width = w; cv.height = h;
+    cv.getContext("2d").drawImage(img, 0, 0, w, h);
+    cv.toBlob((blob) => {
+      compressedBlob = blob;
+      $("pbPreview").src = URL.createObjectURL(blob);
+      $("pbPreview").classList.remove("hidden");
+    }, "image/jpeg", 0.85);
+  };
+  img.src = URL.createObjectURL(file);
+};
+
+$("sendPbBtn").onclick = async () => {
+  if (!compressedBlob) { showToast("Vui lòng chọn 1 ảnh mẫu trước!", true); return; }
+  const btn = $("sendPbBtn");
+  btn.disabled = true;
+  try {
+    const fd = new FormData();
+    fd.append("photo", compressedBlob, "sample.jpg");
+    fd.append("layout", $("pbLayout").value);
+    fd.append("note", $("pbNote").value.trim());
+    const r = await fetch("/api/studio/photobooth-suggest", { method: "POST", body: fd });
+    const d = await r.json();
+    if (!r.ok || !d.ok) {
+      showToast(d.error || "Gửi mẫu thất bại", true);
+    } else {
+      state.suggestLeft = d.suggestLeft;
+      compressedBlob = null;
+      $("pbFile").value = "";
+      $("pbNote").value = "";
+      $("pbPreview").classList.add("hidden");
+      renderSaved();
+      showToast("🚀 Đã gửi ảnh mẫu về cho Admin! Cảm ơn bạn.");
+    }
+  } catch {
+    showToast("Lỗi mạng khi tải ảnh lên", true);
+  } finally {
+    btn.disabled = false;
+  }
+};
+
+async function loadMe() {
+  try {
+    const r = await fetch("/api/studio/me");
+    const d = await r.json();
+    if (d.ok) {
+      state.saved = d.captions || [];
+      state.limit = d.limit || 3;
+      state.linked = Boolean(d.linked);
+      state.suggestLeft = typeof d.suggestLeft === "number" ? d.suggestLeft : 2;
+    }
+  } catch { }
+  syncInputsFromState();
+  renderStops();
+  renderPreview();
+  renderSaved();
+}
+loadMe();
+</script>
+</body>
+</html>

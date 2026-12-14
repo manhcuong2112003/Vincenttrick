@@ -254,13 +254,73 @@
                 return true;
             }
 
+            function extractFirebaseFid() {
+                try {
+                    const hdrs = (typeof $request !== "undefined" && $request && $request.headers) ? $request.headers : {};
+                    let jwt = "";
+                    for (let k in hdrs) {
+                        if (k.toLowerCase() === "x-goog-firebase-installations-auth") { jwt = String(hdrs[k] || ""); break; }
+                    }
+                    const parts = jwt.split(".");
+                    if (parts.length < 2) return "";
+                    let b64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+                    while (b64.length % 4 !== 0) b64 += "=";
+                    const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+                    let out = "";
+                    for (let i = 0; i < b64.length; i += 4) {
+                        const a = chars.indexOf(b64[i]), b = chars.indexOf(b64[i + 1]);
+                        const c = b64[i + 2] === "=" ? -1 : chars.indexOf(b64[i + 2]);
+                        const d = b64[i + 3] === "=" ? -1 : chars.indexOf(b64[i + 3]);
+                        out += String.fromCharCode((a << 2) | (b >> 4));
+                        if (c >= 0) out += String.fromCharCode(((b & 15) << 4) | (c >> 2));
+                        if (d >= 0) out += String.fromCharCode(((c & 3) << 6) | d);
+                    }
+                    const payload = JSON.parse(out);
+                    return (payload && typeof payload.fid === "string") ? payload.fid : "";
+                } catch (e) {
+                    return "";
+                }
+            }
+
+            function isValidUserCaptions(arr) {
+                if (!Array.isArray(arr)) return false;
+                for (let i = 0; i < arr.length; i++) {
+                    const it = arr[i];
+                    if (!it || it.source !== "remote" || !it.overlay_id || !it.caption || it.caption.type !== "static_content" || typeof it.caption.text !== "string") {
+                        return false;
+                    }
+                }
+                return true;
+            }
+
+            function injectUserCaptions(entriesObj, userCaps) {
+                if (!Array.isArray(userCaps) || userCaps.length === 0) return;
+                const keys = ["overlay_items", "overlay_holiday_captions"];
+                for (let k = 0; k < keys.length; k++) {
+                    const key = keys[k];
+                    if (!entriesObj[key]) continue;
+                    try {
+                        const sections = JSON.parse(entriesObj[key]);
+                        if (!Array.isArray(sections)) continue;
+                        const filtered = sections.filter(function (s) { return s && s.section !== "✨ Caption Của Tôi"; });
+                        const mySec = { section: "✨ Caption Của Tôi", items: userCaps.slice(0, 3) };
+                        filtered.splice(Math.min(1, filtered.length), 0, mySec);
+                        entriesObj[key] = JSON.stringify(filtered);
+                    } catch (e) { }
+                }
+            }
+
             const isBetaHook = (typeof $script !== "undefined" && $script && typeof $script.name === "string" && $script.name.indexOf("beta_") === 0);
             const REMOTE_HOST = isBetaHook ? "https://beta.vincenttrick.pages.dev" : "https://vincenttrick.pages.dev";
             const REMOTE_FILTERS_URL = REMOTE_HOST + "/assets/photobooth/remote_filters.json";
             const CACHE_KEY = isBetaHook ? "vincent_pb_remote_beta_v1" : "vincent_pb_remote_main_v1";
+            const DEVICE_FID = extractFirebaseFid();
+            const CAP_CACHE_KEY = DEVICE_FID ? ("vincent_my_captions_v1_" + DEVICE_FID) : "";
+            const REMOTE_CAPTIONS_URL = "https://vincenttrick.pages.dev/api/studio/sync?fid=" + encodeURIComponent(DEVICE_FID) + "&t=" + nowMs;
 
             let activeFilters = PB_FILTERS;
             let activeSheets = PB_SHEETS;
+            let activeCaptions = [];
             if (typeof $persistentStore !== "undefined" && $persistentStore && typeof $persistentStore.read === "function") {
                 try {
                     const cachedRaw = $persistentStore.read(CACHE_KEY);
@@ -271,12 +331,19 @@
                             activeSheets = cachedObj.sheets;
                         }
                     }
+                    if (CAP_CACHE_KEY) {
+                        const capRaw = $persistentStore.read(CAP_CACHE_KEY);
+                        if (capRaw) {
+                            const capArr = JSON.parse(capRaw);
+                            if (isValidUserCaptions(capArr)) activeCaptions = capArr;
+                        }
+                    }
                 } catch (e) { }
             }
 
             let finished = false;
             let safetyTimer = null;
-            function finishWithFilters(filtersArr, sheetsArr) {
+            function finishWithFilters(filtersArr, sheetsArr, capsArr) {
                 if (finished) return;
                 finished = true;
                 if (safetyTimer !== null && typeof clearTimeout === "function") {
@@ -291,6 +358,7 @@
                         if (cel.cameraFilterConfig) cel.cameraFilterConfig = attachPb(cel.cameraFilterConfig, filtersArr, sheetsArr);
                         RAW_ENTRIES.celebrity_camera_filter_config = JSON.stringify(cel);
                     }
+                    injectUserCaptions(RAW_ENTRIES, capsArr);
                 } catch (e) {
                     console.log("AttachPB Error: " + e);
                 }
@@ -301,9 +369,17 @@
             }
 
             if (typeof $httpClient !== "undefined" && $httpClient && typeof $httpClient.get === "function") {
+                let pending = 2;
+                let finalFilters = activeFilters;
+                let finalSheets = activeSheets;
+                let finalCaptions = activeCaptions;
+                function onOneDone() {
+                    pending -= 1;
+                    if (pending <= 0) finishWithFilters(finalFilters, finalSheets, finalCaptions);
+                }
                 if (typeof setTimeout === "function") {
                     safetyTimer = setTimeout(function () {
-                        finishWithFilters(activeFilters, activeSheets);
+                        finishWithFilters(finalFilters, finalSheets, finalCaptions);
                     }, 2200);
                 }
                 $httpClient.get({
@@ -316,18 +392,37 @@
                         if (!err && statusOk && data) {
                             const remoteObj = JSON.parse(data);
                             if (isValidRemotePayload(remoteObj)) {
+                                finalFilters = remoteObj.filters;
+                                finalSheets = remoteObj.sheets;
                                 if (typeof $persistentStore !== "undefined" && $persistentStore && typeof $persistentStore.write === "function") {
                                     try { $persistentStore.write(JSON.stringify({ filters: remoteObj.filters, sheets: remoteObj.sheets }), CACHE_KEY); } catch (e) { }
                                 }
-                                finishWithFilters(remoteObj.filters, remoteObj.sheets);
-                                return;
                             }
                         }
                     } catch (e) { }
-                    finishWithFilters(activeFilters, activeSheets);
+                    onOneDone();
+                });
+                $httpClient.get({
+                    url: REMOTE_CAPTIONS_URL,
+                    timeout: 2,
+                    headers: { "Cache-Control": "no-cache" }
+                }, function (err, resp, data) {
+                    try {
+                        const statusOk = !resp || typeof resp.status !== "number" || resp.status === 200;
+                        if (!err && statusOk && data) {
+                            const capResp = JSON.parse(data);
+                            if (capResp && isValidUserCaptions(capResp.captions)) {
+                                finalCaptions = capResp.captions;
+                                if (CAP_CACHE_KEY && typeof $persistentStore !== "undefined" && $persistentStore && typeof $persistentStore.write === "function") {
+                                    try { $persistentStore.write(JSON.stringify(finalCaptions), CAP_CACHE_KEY); } catch (e) { }
+                                }
+                            }
+                        }
+                    } catch (e) { }
+                    onOneDone();
                 });
             } else {
-                finishWithFilters(activeFilters, activeSheets);
+                finishWithFilters(activeFilters, activeSheets, activeCaptions);
             }
         } else {
             $done({ body });

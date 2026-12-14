@@ -24,9 +24,9 @@ const MONITOR_CACHE_URL = "https://monitor.cache.local/v1/photobooth-state";
 const DEFAULT_PHOTOBOOTH_SERVER_URL = "https://vincent-dns.duckdns.org:9999";
 
 // Phiên bản Module đồng bộ cứng mỗi lần update locket.module / combo.module (kiểm tra bởi sync_locket_captions.js)
-const MODULE_VERSION = "20261211a";
-const MODULE_UPDATED_AT = "11/12/2026";
-const MODULE_CHANGELOG = "Thêm 2 khung Photobooth Moon Tím Phai (1 Ô & 2×2), chia lại danh sách Photobooth theo 1–4 Ô & thêm Caption 🌙 Vincent Special (Tím Đêm Ánh Trăng).";
+const MODULE_VERSION = "20261214a";
+const MODULE_UPDATED_AT = "14/12/2026";
+const MODULE_CHANGELOG = "Thêm Vincent Locket Studio (/caption) cho phép tự tạo tối đa 3 Caption riêng tư mỗi máy + đề xuất ảnh mẫu Photobooth gửi thẳng Admin Telegram.";
 
 async function syncDebugToRender(env, payload) {
     const pbServerUrl = getPhotoboothServerUrl(env);
@@ -173,6 +173,27 @@ async function sendTelegram(env, text, replyMarkup = null) {
     }
 }
 
+async function sendTelegramPhoto(env, blob, filename, caption, replyMarkup = null) {
+    const token = (env?.TELEGRAM_BOT_TOKEN || "").trim();
+    const chatId = (env?.TELEGRAM_CHAT_ID || "").trim();
+    if (!token || !chatId || !blob) return false;
+    try {
+        const fd = new FormData();
+        fd.append("chat_id", chatId);
+        fd.append("photo", blob, filename || "sample.jpg");
+        fd.append("caption", caption);
+        fd.append("parse_mode", "HTML");
+        if (replyMarkup) fd.append("reply_markup", JSON.stringify(replyMarkup));
+        const resp = await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, {
+            method: "POST",
+            body: fd
+        });
+        return resp.ok;
+    } catch {
+        return false;
+    }
+}
+
 async function answerTelegramCallback(env, callbackQueryId, text = "") {
     const token = (env?.TELEGRAM_BOT_TOKEN || "").trim();
     if (!token || !callbackQueryId) return;
@@ -279,7 +300,7 @@ async function sendDnsDashboard(env) {
             [{ text: "➕ Cấp gói mới", callback_data: "dns:new" }, { text: "⏱️ Dùng thử 24h", callback_data: "dns:trial" }],
             [{ text: "📋 Danh sách khách", callback_data: "dns:list" }, { text: "🔄 Gia hạn", callback_data: "dns:pick:renew" }],
             [{ text: "🚫 Thu hồi", callback_data: "dns:pick:revoke" }, { text: "🔗 Cấp lại link", callback_data: "dns:pick:relink" }],
-            [{ text: gateState === "off" ? "🔒 Bật Cổng Token" : "🔓 Tắt Cổng Token", callback_data: "dns:togglegate" }]
+            [{ text: "💬 Quản Lý Caption", callback_data: "studio:list" }, { text: gateState === "off" ? "🔒 Bật Cổng Token" : "🔓 Tắt Cổng Token", callback_data: "dns:togglegate" }]
         ]
     };
     await sendTelegram(env, msg, markup);
@@ -1119,6 +1140,327 @@ async function uploadToImgdbWithFallback(origin, imageBytes, imageFormat, env) {
     return selfHostedUrl;
 }
 
+const STUDIO_MAX_CAPTIONS = 3;
+const STUDIO_MAX_PB_SUGGEST_PER_DAY = 2;
+const STUDIO_HEX_RE = /^#[0-9A-Fa-f]{6}$/;
+
+function getStudioCookie(request, name) {
+    const raw = request.headers.get("cookie") || "";
+    for (const part of raw.split(";")) {
+        const idx = part.indexOf("=");
+        if (idx === -1) continue;
+        if (part.slice(0, idx).trim() === name) return part.slice(idx + 1).trim();
+    }
+    return "";
+}
+
+function getStudioClientIp(request) {
+    const fwd = (request.headers.get("x-studio-client-ip") || "").trim();
+    if (fwd) return fwd.slice(0, 64);
+    return (request.headers.get("cf-connecting-ip") || "unknown").trim().slice(0, 64);
+}
+
+function studioJson(data, status = 200, extraHeaders = {}) {
+    return new Response(JSON.stringify(data), {
+        status,
+        headers: Object.assign({
+            "Content-Type": "application/json; charset=utf-8",
+            "Cache-Control": "no-store",
+            "Access-Control-Allow-Origin": "*"
+        }, extraHeaders)
+    });
+}
+
+function toLocketOverlayItem(c) {
+    const cap = {
+        type: "static_content",
+        text: c.text,
+        text_color: c.text_color,
+        max_lines: c.max_lines === 2 ? 2 : 1,
+        background: { colors: c.colors }
+    };
+    if (c.icon && c.icon.type === "emoji" && c.icon.data) {
+        cap.icon = { type: "emoji", data: c.icon.data };
+    }
+    return {
+        overlay_id: `caption:user_${c.id}`,
+        source: "remote",
+        caption: cap
+    };
+}
+
+async function loadStudioCaptions(env, cid) {
+    if (!cid || !env?.ONE_TIME_LINKS) return [];
+    try {
+        const raw = await env.ONE_TIME_LINKS.get(`cap:user:${cid}`);
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr : [];
+    } catch {
+        return [];
+    }
+}
+
+async function recordStudioIndex(env, cid) {
+    if (!cid || !env?.ONE_TIME_LINKS) return;
+    try {
+        const raw = await env.ONE_TIME_LINKS.get("cap:index");
+        const arr = raw ? JSON.parse(raw) : [];
+        const list = Array.isArray(arr) ? arr.filter((x) => x !== cid) : [];
+        list.push(cid);
+        await env.ONE_TIME_LINKS.put("cap:index", JSON.stringify(list.slice(-40)));
+    } catch { }
+}
+
+async function handleStudioRequest(request, env, url) {
+    if (!env?.ONE_TIME_LINKS) {
+        return studioJson({ error: "KV chưa cấu hình" }, 503);
+    }
+    const sub = url.pathname.slice("/studio/".length);
+    const ip = getStudioClientIp(request);
+
+    // 1. Locket Auto-Sync (Shadowrocket & VPS DNS): GET /studio/sync?fid=<fid>
+    if (sub === "sync" && request.method === "GET") {
+        const rawFid = (url.searchParams.get("fid") || "").trim();
+        const fid = /^[A-Za-z0-9_-]{8,80}$/.test(rawFid) ? rawFid : "";
+        let cid = "";
+        if (fid) {
+            await env.ONE_TIME_LINKS.put(`cap:ip2fid:${ip}`, fid, { expirationTtl: 900 });
+            cid = (await env.ONE_TIME_LINKS.get(`cap:fid2cid:${fid}`)) || "";
+            if (!cid) {
+                const pendingCid = (await env.ONE_TIME_LINKS.get(`cap:ip2cid:${ip}`)) || "";
+                if (pendingCid) {
+                    cid = pendingCid;
+                    await env.ONE_TIME_LINKS.put(`cap:fid2cid:${fid}`, cid);
+                    await env.ONE_TIME_LINKS.put(`cap:cid2fid:${cid}`, fid);
+                }
+            }
+        } else {
+            cid = (await env.ONE_TIME_LINKS.get(`cap:ip2cid:${ip}`)) || "";
+        }
+        const list = cid ? await loadStudioCaptions(env, cid) : [];
+        return studioJson({
+            ok: true,
+            linked: Boolean(cid),
+            captions: list.slice(0, STUDIO_MAX_CAPTIONS).map(toLocketOverlayItem)
+        });
+    }
+
+    // Xác định/cấp cookie vt_cid cho Web Mini (/caption)
+    let cid = getStudioCookie(request, "vt_cid");
+    let setCookieHeader = "";
+    if (!/^[a-f0-9]{12,32}$/i.test(cid)) {
+        cid = randomHex(8);
+        setCookieHeader = `vt_cid=${cid}; Max-Age=31536000; Path=/; HttpOnly; Secure; SameSite=Lax`;
+    }
+    const extraHeaders = setCookieHeader ? { "Set-Cookie": setCookieHeader } : {};
+
+    // 2. Lấy trạng thái máy hiện tại & tự ghép với fid Locket nếu cùng mạng: GET /studio/me
+    if (sub === "me" && request.method === "GET") {
+        await env.ONE_TIME_LINKS.put(`cap:ip2cid:${ip}`, cid, { expirationTtl: 900 });
+        let fid = (await env.ONE_TIME_LINKS.get(`cap:cid2fid:${cid}`)) || "";
+        if (!fid) {
+            const recentFid = (await env.ONE_TIME_LINKS.get(`cap:ip2fid:${ip}`)) || "";
+            if (recentFid) {
+                fid = recentFid;
+                await env.ONE_TIME_LINKS.put(`cap:fid2cid:${fid}`, cid);
+                await env.ONE_TIME_LINKS.put(`cap:cid2fid:${cid}`, fid);
+            }
+        }
+        const captions = await loadStudioCaptions(env, cid);
+        const pbUsedCid = Number((await env.ONE_TIME_LINKS.get(`cap:pb_lim:c:${cid}`)) || "0");
+        const pbUsedIp = Number((await env.ONE_TIME_LINKS.get(`cap:pb_lim:i:${ip}`)) || "0");
+        const suggestLeft = Math.max(0, STUDIO_MAX_PB_SUGGEST_PER_DAY - Math.max(pbUsedCid, pbUsedIp));
+        return studioJson({
+            ok: true,
+            cid: cid.slice(0, 8),
+            linked: Boolean(fid),
+            limit: STUDIO_MAX_CAPTIONS,
+            used: captions.length,
+            captions,
+            suggestLimit: STUDIO_MAX_PB_SUGGEST_PER_DAY,
+            suggestLeft
+        }, 200, extraHeaders);
+    }
+
+    // 3. Tạo hoặc sửa Caption riêng tư (tối đa 3/máy & 3/IP): POST /studio/captions
+    if (sub === "captions" && request.method === "POST") {
+        let body = {};
+        try { body = await request.json(); } catch { return studioJson({ error: "Dữ liệu không hợp lệ" }, 400, extraHeaders); }
+        const text = String(body.text || "").trim().replace(/\s+/g, " ");
+        if (!text || text.length > 45) {
+            return studioJson({ error: "Nội dung caption phải từ 1 đến 45 ký tự." }, 400, extraHeaders);
+        }
+        const colors = Array.isArray(body.colors) ? body.colors.map((c) => String(c || "").trim()).filter((c) => STUDIO_HEX_RE.test(c)).slice(0, 4) : [];
+        if (colors.length === 0) {
+            return studioJson({ error: "Vui lòng chọn ít nhất 1 mã màu hợp lệ (#RRGGBB)." }, 400, extraHeaders);
+        }
+        const textColor = STUDIO_HEX_RE.test(String(body.text_color || "").trim()) ? String(body.text_color).trim() : "#FFFFFF";
+        const maxLines = Number(body.max_lines) === 2 ? 2 : 1;
+        const rawEmoji = body.icon && body.icon.type === "emoji" ? String(body.icon.data || "").trim().slice(0, 8) : "";
+        const icon = rawEmoji ? { type: "emoji", data: rawEmoji } : null;
+
+        const list = await loadStudioCaptions(env, cid);
+        const editId = /^[a-f0-9]{6,16}$/i.test(String(body.id || "")) ? String(body.id) : "";
+        const existingIdx = editId ? list.findIndex((x) => x.id === editId) : -1;
+
+        if (existingIdx === -1) {
+            if (list.length >= STUDIO_MAX_CAPTIONS) {
+                return studioJson({ error: `Mỗi máy chỉ tạo tối đa ${STUDIO_MAX_CAPTIONS} caption. Hãy xóa bớt mẫu cũ để tạo mẫu mới.` }, 429, extraHeaders);
+            }
+            // Khóa thêm lớp IP chống xóa cookie/mở ẩn danh spam
+            const ipMapRaw = await env.ONE_TIME_LINKS.get(`cap:ip_cids:${ip}`);
+            const ipCids = ipMapRaw ? JSON.parse(ipMapRaw) : [];
+            let ipTotal = list.length;
+            for (const otherCid of ipCids) {
+                if (otherCid !== cid) {
+                    const otherList = await loadStudioCaptions(env, otherCid);
+                    ipTotal += otherList.length;
+                }
+            }
+            if (ipTotal >= STUDIO_MAX_CAPTIONS) {
+                return studioJson({ error: `Mạng/thiết bị này đã đạt giới hạn ${STUDIO_MAX_CAPTIONS} caption đang hoạt động.` }, 429, extraHeaders);
+            }
+            if (!ipCids.includes(cid)) {
+                ipCids.push(cid);
+                await env.ONE_TIME_LINKS.put(`cap:ip_cids:${ip}`, JSON.stringify(ipCids.slice(-10)), { expirationTtl: 86400 * 30 });
+            }
+        }
+
+        const item = {
+            id: existingIdx >= 0 ? list[existingIdx].id : randomHex(4),
+            text,
+            text_color: textColor,
+            max_lines: maxLines,
+            colors,
+            icon,
+            updatedAt: Date.now()
+        };
+        if (existingIdx >= 0) list[existingIdx] = item;
+        else list.push(item);
+
+        await env.ONE_TIME_LINKS.put(`cap:user:${cid}`, JSON.stringify(list));
+        await env.ONE_TIME_LINKS.put(`cap:ip2cid:${ip}`, cid, { expirationTtl: 900 });
+        const recentFid = (await env.ONE_TIME_LINKS.get(`cap:ip2fid:${ip}`)) || "";
+        if (recentFid) {
+            await env.ONE_TIME_LINKS.put(`cap:fid2cid:${recentFid}`, cid);
+            await env.ONE_TIME_LINKS.put(`cap:cid2fid:${cid}`, recentFid);
+        }
+        await recordStudioIndex(env, cid);
+
+        // Thông báo gọn về Telegram Admin kèm nút xóa 1 chạm
+        const iconStr = icon ? `${icon.data} ` : "";
+        await sendTelegram(
+            env,
+            `✨ <b>CAPTION RIÊNG TƯ MỚI</b>\n• Nội dung: <b>${escapeHtml(iconStr + text)}</b>\n• Màu nền: <code>${colors.join(" → ")}</code> | Chữ: <code>${textColor}</code>\n• Máy: <code>${cid.slice(0, 8)}</code> (${list.length}/${STUDIO_MAX_CAPTIONS})`,
+            { inline_keyboard: [[{ text: "🗑️ Xóa caption này", callback_data: `studio:del:${cid}:${item.id}` }]] }
+        );
+
+        return studioJson({ ok: true, item, captions: list, used: list.length, limit: STUDIO_MAX_CAPTIONS }, 200, extraHeaders);
+    }
+
+    // 4. Xóa Caption riêng tư (hoàn lại lượt ngay): DELETE /studio/captions?id=<id>
+    if (sub === "captions" && request.method === "DELETE") {
+        const delId = (url.searchParams.get("id") || "").trim();
+        const list = await loadStudioCaptions(env, cid);
+        const nextList = list.filter((x) => x.id !== delId);
+        await env.ONE_TIME_LINKS.put(`cap:user:${cid}`, JSON.stringify(nextList));
+        return studioJson({ ok: true, captions: nextList, used: nextList.length, limit: STUDIO_MAX_CAPTIONS }, 200, extraHeaders);
+    }
+
+    // 5. Gửi ảnh mẫu đề xuất khung Photobooth -> đẩy thẳng Telegram sendPhoto: POST /studio/photobooth-suggest
+    if (sub === "photobooth-suggest" && request.method === "POST") {
+        const pbUsedCid = Number((await env.ONE_TIME_LINKS.get(`cap:pb_lim:c:${cid}`)) || "0");
+        const pbUsedIp = Number((await env.ONE_TIME_LINKS.get(`cap:pb_lim:i:${ip}`)) || "0");
+        if (Math.max(pbUsedCid, pbUsedIp) >= STUDIO_MAX_PB_SUGGEST_PER_DAY) {
+            return studioJson({ error: `Mỗi máy chỉ gửi tối đa ${STUDIO_MAX_PB_SUGGEST_PER_DAY} ảnh mẫu/ngày. Hẹn bạn ngày mai nhé!` }, 429, extraHeaders);
+        }
+        let form;
+        try { form = await request.formData(); } catch { return studioJson({ error: "Dữ liệu ảnh không hợp lệ." }, 400, extraHeaders); }
+        const photo = form.get("photo");
+        if (!photo || typeof photo === "string" || !photo.size) {
+            return studioJson({ error: "Vui lòng chọn 1 ảnh mẫu." }, 400, extraHeaders);
+        }
+        if (photo.size > 2.5 * 1024 * 1024) {
+            return studioJson({ error: "Ảnh quá lớn (tối đa 2.5MB)." }, 400, extraHeaders);
+        }
+        const layout = String(form.get("layout") || "Giữ nguyên mẫu").trim().slice(0, 30);
+        const note = String(form.get("note") || "").trim().slice(0, 120);
+        const tgCaption = [
+            `🖼️ <b>ĐỀ XUẤT KHUNG PHOTOBOOTH MỚI</b>`,
+            `• Kiểu khung: <b>${escapeHtml(layout)}</b>`,
+            note ? `• Ghi chú: ${escapeHtml(note)}` : "",
+            `• Máy gửi: <code>${cid.slice(0, 8)}</code>`
+        ].filter(Boolean).join("\n");
+
+        const sent = await sendTelegramPhoto(env, photo, photo.name || "photobooth_sample.jpg", tgCaption, {
+            inline_keyboard: [[
+                { text: "✅ Nhận làm khung này", callback_data: `studio:pb:ok:${cid.slice(0, 8)}` },
+                { text: "❌ Bỏ qua", callback_data: `studio:pb:no:${cid.slice(0, 8)}` }
+            ]]
+        });
+        if (!sent) {
+            return studioJson({ error: "Không gửi được ảnh về Admin lúc này, thử lại sau ít phút." }, 502, extraHeaders);
+        }
+        await env.ONE_TIME_LINKS.put(`cap:pb_lim:c:${cid}`, String(pbUsedCid + 1), { expirationTtl: 86400 });
+        await env.ONE_TIME_LINKS.put(`cap:pb_lim:i:${ip}`, String(pbUsedIp + 1), { expirationTtl: 86400 });
+        const left = Math.max(0, STUDIO_MAX_PB_SUGGEST_PER_DAY - (Math.max(pbUsedCid, pbUsedIp) + 1));
+        return studioJson({ ok: true, suggestLeft: left }, 200, extraHeaders);
+    }
+
+    return studioJson({ error: "Not found" }, 404, extraHeaders);
+}
+
+async function handleStudioTelegramCallback(env, cb) {
+    const data = String(cb?.data || "");
+    if (data === "studio:list") {
+        await answerTelegramCallback(env, cb.id, "Đang tải danh sách Caption...");
+        const rawIdx = await env.ONE_TIME_LINKS.get("cap:index");
+        const cids = rawIdx ? JSON.parse(rawIdx) : [];
+        const rows = [];
+        const lines = [];
+        for (const cid of [...cids].reverse()) {
+            const list = await loadStudioCaptions(env, cid);
+            for (const item of list) {
+                if (lines.length >= 15) break;
+                const ic = item.icon?.data ? `${item.icon.data} ` : "";
+                lines.push(`• <code>${cid.slice(0, 6)}</code> | <b>${escapeHtml(ic + item.text)}</b> (${item.colors.join("→")})`);
+                rows.push([{ text: `🗑️ Xóa: ${(ic + item.text).slice(0, 26)}`, callback_data: `studio:del:${cid}:${item.id}` }]);
+            }
+            if (lines.length >= 15) break;
+        }
+        if (!lines.length) {
+            await sendTelegram(env, "💬 Chưa có custom caption nào từ người dùng.", {
+                inline_keyboard: [[{ text: "⬅️ Về Dashboard", callback_data: "dns:home" }]]
+            });
+            return;
+        }
+        rows.push([{ text: "⬅️ Về Dashboard", callback_data: "dns:home" }]);
+        await sendTelegram(env, `💬 <b>CUSTOM CAPTION CỦA NGƯỜI DÙNG (${lines.length}):</b>\n\n${lines.join("\n")}`, { inline_keyboard: rows });
+        return;
+    }
+    if (data.startsWith("studio:del:")) {
+        const [, , cid, delId] = data.split(":");
+        const list = await loadStudioCaptions(env, cid);
+        const removed = list.find((x) => x.id === delId);
+        const nextList = list.filter((x) => x.id !== delId);
+        await env.ONE_TIME_LINKS.put(`cap:user:${cid}`, JSON.stringify(nextList));
+        await answerTelegramCallback(env, cb.id, "Đã xóa caption!");
+        await sendTelegram(env, `🗑️ Đã xóa caption <b>${escapeHtml(removed ? removed.text : delId)}</b> của máy <code>${escapeHtml((cid || "").slice(0, 8))}</code>.`, {
+            inline_keyboard: [[{ text: "💬 Xem danh sách Caption", callback_data: "studio:list" }]]
+        });
+        return;
+    }
+    if (data.startsWith("studio:pb:")) {
+        const parts = data.split(":");
+        const act = parts[2];
+        const tag = parts[3] || "";
+        await answerTelegramCallback(env, cb.id, act === "ok" ? "Đã đánh dấu nhận làm!" : "Đã bỏ qua mẫu này.");
+        await sendTelegram(env, act === "ok" ? `✅ Đã nhận làm mẫu khung Photobooth từ máy <code>${escapeHtml(tag)}</code>.` : `❌ Đã bỏ qua mẫu khung từ máy <code>${escapeHtml(tag)}</code>.`);
+        return;
+    }
+    await answerTelegramCallback(env, cb.id, "OK");
+}
+
 export default {
     async fetch(request, env, ctx) {
         if (request.method === "OPTIONS") {
@@ -1132,6 +1474,11 @@ export default {
         }
 
         const url = new URL(request.url);
+
+        // 0. Vincent Locket Studio API (/studio/* — Caption riêng tư & Đề xuất khung Photobooth)
+        if (url.pathname.startsWith("/studio/")) {
+            return handleStudioRequest(request, env, url);
+        }
 
         // 1. Endpoint phục vụ ảnh đã lọc từ bộ nhớ đệm Edge Cache / Isolate Map
         if (url.pathname.startsWith("/uploads/ai-filters/")) {
@@ -1275,6 +1622,8 @@ async function deriveTelegramWebhookSecret(dashPass) {
                     const data = String(cb?.data || "");
                     if (cbChatId && allowedChatId && cbChatId === allowedChatId && data.startsWith("dns:")) {
                         await handleDnsDashboardCallback(env, cb, pagesBase);
+                    } else if (cbChatId && allowedChatId && cbChatId === allowedChatId && data.startsWith("studio:")) {
+                        await handleStudioTelegramCallback(env, cb);
                     } else if (cbChatId && allowedChatId && cbChatId === allowedChatId && data.startsWith("gen:")) {
                         const scope = data.slice(4);
                         try {

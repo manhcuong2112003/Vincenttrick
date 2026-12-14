@@ -201,6 +201,12 @@ function main() {
       referenceImages: []
     }, ...remoteCfg.filters]
   });
+  const requestedUrls = [];
+  const sampleUserCap = {
+    overlay_id: "caption:user_probe1",
+    source: "remote",
+    caption: { type: "static_content", text: "Probe Caption", text_color: "#FFFFFF", max_lines: 1, background: { colors: ["#3B0764", "#9333EA"] }, icon: { type: "emoji", data: "✨" } }
+  };
   const { result: asyncOkRes, doneCalls: asyncOkDone } = runSandbox(fbCode, "https://firebaseremoteconfig.googleapis.com/v1/projects/locket/namespaces/firebase:fetch", { entries: {} }, {
     $script: { name: "beta_locketFirebase" },
     $persistentStore: {
@@ -209,18 +215,27 @@ function main() {
     },
     $httpClient: {
       get: (req, cb) => {
-        requestedUrl = req.url;
-        cb(null, { status: 200 }, JSON.stringify(dynamicProbe));
+        requestedUrls.push(req.url);
+        if (req.url.includes("/api/studio/sync")) {
+          cb(null, { status: 200 }, JSON.stringify({ ok: true, captions: [sampleUserCap] }));
+        } else {
+          cb(null, { status: 200 }, JSON.stringify(dynamicProbe));
+        }
       }
     }
   });
   if (asyncOkDone !== 1) throw new Error(`Expected async $done once, got ${asyncOkDone}`);
-  if (!requestedUrl.startsWith("https://beta.vincenttrick.pages.dev/assets/photobooth/remote_filters.json")) {
-    throw new Error(`Unexpected beta remote URL: ${requestedUrl}`);
+  if (!requestedUrls.some(u => u.startsWith("https://beta.vincenttrick.pages.dev/assets/photobooth/remote_filters.json"))) {
+    throw new Error(`Unexpected beta remote URLs: ${requestedUrls.join(", ")}`);
   }
-  const asyncCfg = JSON.parse(JSON.parse(asyncOkRes.body).entries.camera_filter_config);
+  const asyncEntries = JSON.parse(asyncOkRes.body).entries;
+  const asyncCfg = JSON.parse(asyncEntries.camera_filter_config);
   if (!asyncCfg.remoteFilters.some(f => f.uid === "stk_xmas_dynamic_probe")) {
     throw new Error("Dynamic filter from $httpClient.get not injected!");
+  }
+  const asyncOverlays = JSON.parse(asyncEntries.overlay_items);
+  if (!asyncOverlays.some(s => s.section === "✨ Caption Của Tôi" && s.items.some(i => i.overlay_id === "caption:user_probe1"))) {
+    throw new Error("Private user caption from /api/studio/sync not injected!");
   }
   if (!memStore.vincent_pb_remote_beta_v1) throw new Error("$persistentStore cache not populated");
 
