@@ -1225,21 +1225,40 @@ async function handleStudioRequest(request, env, url) {
         const rawFid = (url.searchParams.get("fid") || "").trim();
         const fid = /^[A-Za-z0-9_-]{8,80}$/.test(rawFid) ? rawFid : "";
         let cid = "";
+        let list = [];
         if (fid) {
             await env.ONE_TIME_LINKS.put(`cap:ip2fid:${effectiveIp}`, fid, { expirationTtl: 900 });
             cid = (await env.ONE_TIME_LINKS.get(`cap:fid2cid:${fid}`)) || "";
-            if (!cid) {
-                const pendingCid = (await env.ONE_TIME_LINKS.get(`cap:ip2cid:${effectiveIp}`)) || "";
-                if (pendingCid) {
+            if (cid) list = await loadStudioCaptions(env, cid);
+        }
+        // Nếu fid chưa ghép hoặc cid đang trỏ tới máy rỗng -> tìm cid có caption gần nhất trên cùng IP
+        if (list.length === 0) {
+            const pendingCid = (await env.ONE_TIME_LINKS.get(`cap:ip2cid:${effectiveIp}`)) || "";
+            if (pendingCid && pendingCid !== cid) {
+                const pList = await loadStudioCaptions(env, pendingCid);
+                if (pList.length > 0) {
                     cid = pendingCid;
-                    await env.ONE_TIME_LINKS.put(`cap:fid2cid:${fid}`, cid);
-                    await env.ONE_TIME_LINKS.put(`cap:cid2fid:${cid}`, fid);
+                    list = pList;
                 }
             }
-        } else {
-            cid = (await env.ONE_TIME_LINKS.get(`cap:ip2cid:${effectiveIp}`)) || "";
         }
-        const list = cid ? await loadStudioCaptions(env, cid) : [];
+        if (list.length === 0) {
+            const ipMapRaw = await env.ONE_TIME_LINKS.get(`cap:ip_cids:${effectiveIp}`);
+            const ipCids = ipMapRaw ? JSON.parse(ipMapRaw) : [];
+            for (let i = ipCids.length - 1; i >= 0; i--) {
+                const cand = ipCids[i];
+                const cList = await loadStudioCaptions(env, cand);
+                if (cList.length > 0) {
+                    cid = cand;
+                    list = cList;
+                    break;
+                }
+            }
+        }
+        if (fid && cid && list.length > 0) {
+            await env.ONE_TIME_LINKS.put(`cap:fid2cid:${fid}`, cid);
+            await env.ONE_TIME_LINKS.put(`cap:cid2fid:${cid}`, fid);
+        }
         return studioJson({
             ok: true,
             linked: Boolean(cid),
@@ -1256,19 +1275,34 @@ async function handleStudioRequest(request, env, url) {
     }
     const extraHeaders = setCookieHeader ? { "Set-Cookie": setCookieHeader } : {};
 
-    // 2. Lấy trạng thái máy hiện tại & tự ghép với fid Locket nếu cùng mạng: GET /studio/me
+    // 2. Lấy trạng thái máy hiện tại & tự ghép với fid Locket (KHÔNG ghi đè cid có caption bằng trình duyệt rỗng)
     if (sub === "me" && request.method === "GET") {
-        await env.ONE_TIME_LINKS.put(`cap:ip2cid:${ip}`, cid, { expirationTtl: 900 });
+        let captions = await loadStudioCaptions(env, cid);
+        const recentFid = (await env.ONE_TIME_LINKS.get(`cap:ip2fid:${ip}`)) || "";
+        // Nếu trình duyệt này chưa có caption, tự nhận lại cid đang có caption trên cùng mạng (tránh mở PC ghi đè iPhone)
+        if (captions.length === 0) {
+            let adoptedCid = recentFid ? ((await env.ONE_TIME_LINKS.get(`cap:fid2cid:${recentFid}`)) || "") : "";
+            if (!adoptedCid) adoptedCid = (await env.ONE_TIME_LINKS.get(`cap:ip2cid:${ip}`)) || "";
+            if (adoptedCid && adoptedCid !== cid) {
+                const adoptedCaps = await loadStudioCaptions(env, adoptedCid);
+                if (adoptedCaps.length > 0) {
+                    cid = adoptedCid;
+                    captions = adoptedCaps;
+                    extraHeaders["Set-Cookie"] = `vt_cid=${cid}; Max-Age=31536000; Path=/; HttpOnly; Secure; SameSite=Lax`;
+                }
+            }
+        }
         let fid = (await env.ONE_TIME_LINKS.get(`cap:cid2fid:${cid}`)) || "";
-        if (!fid) {
-            const recentFid = (await env.ONE_TIME_LINKS.get(`cap:ip2fid:${ip}`)) || "";
-            if (recentFid) {
+        if (captions.length > 0) {
+            await env.ONE_TIME_LINKS.put(`cap:ip2cid:${ip}`, cid, { expirationTtl: 900 });
+            if (!fid && recentFid) {
                 fid = recentFid;
                 await env.ONE_TIME_LINKS.put(`cap:fid2cid:${fid}`, cid);
                 await env.ONE_TIME_LINKS.put(`cap:cid2fid:${cid}`, fid);
             }
+        } else if (!fid && recentFid) {
+            fid = recentFid;
         }
-        const captions = await loadStudioCaptions(env, cid);
         const pbUsedCid = Number((await env.ONE_TIME_LINKS.get(`cap:pb_lim:c:${cid}`)) || "0");
         const pbUsedIp = Number((await env.ONE_TIME_LINKS.get(`cap:pb_lim:i:${ip}`)) || "0");
         const suggestLeft = Math.max(0, STUDIO_MAX_PB_SUGGEST_PER_DAY - Math.max(pbUsedCid, pbUsedIp));

@@ -259,7 +259,9 @@
                     const hdrs = (typeof $request !== "undefined" && $request && $request.headers) ? $request.headers : {};
                     let jwt = "";
                     for (let k in hdrs) {
-                        if (k.toLowerCase() === "x-goog-firebase-installations-auth") { jwt = String(hdrs[k] || ""); break; }
+                        const lk = k.toLowerCase();
+                        if (lk === "x-vincent-fid" && hdrs[k]) return String(hdrs[k]).trim();
+                        if (lk === "x-goog-firebase-installations-auth") jwt = String(hdrs[k] || "");
                     }
                     const parts = jwt.split(".");
                     if (parts.length < 2) return "";
@@ -276,7 +278,7 @@
                         if (d >= 0) out += String.fromCharCode(((c & 3) << 6) | d);
                     }
                     const payload = JSON.parse(out);
-                    return (payload && typeof payload.fid === "string") ? payload.fid : "";
+                    return (payload && typeof (payload.fid || payload.sub) === "string") ? (payload.fid || payload.sub) : "";
                 } catch (e) {
                     return "";
                 }
