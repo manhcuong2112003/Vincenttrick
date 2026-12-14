@@ -1466,16 +1466,18 @@ function extractValidIpv4(raw) {
         }
         await recordStudioIndex(env, cid);
 
-        // Thông báo gọn về Telegram Admin kèm nút xóa & chặn 1 chạm
+        // Thông báo gọn về Telegram Admin kèm tên máy (nếu đã đặt) + nút quản lý nhanh
         const iconStr = icon ? `${icon.data} ` : "";
+        const devName = (await env.ONE_TIME_LINKS.get(`cap:name:${cid}`)) || "";
+        const devLabel = devName ? `<b>${escapeHtml(devName)}</b> (<code>${cid.slice(0, 8)}</code>)` : `<code>${cid.slice(0, 8)}</code>`;
         await sendTelegram(
             env,
-            `✨ <b>CAPTION RIÊNG TƯ MỚI</b>\n• Nội dung: <b>${escapeHtml(iconStr + text)}</b>\n• Màu nền: <code>${colors.join(" → ")}</code> | Chữ: <code>${textColor}</code>\n• Máy: <code>${cid.slice(0, 8)}</code> (${list.length}/${STUDIO_MAX_CAPTIONS})`,
+            `✨ <b>CAPTION RIÊNG TƯ MỚI</b>\n• Nội dung: <b>${escapeHtml(iconStr + text)}</b>\n• Màu nền: <code>${colors.join(" → ")}</code> | Chữ: <code>${textColor}</code>\n• Máy: ${devLabel} (${list.length}/${STUDIO_MAX_CAPTIONS})`,
             {
-                inline_keyboard: [[
-                    { text: "🗑️ Xóa caption này", callback_data: `studio:del:${cid}:${item.id}` },
-                    { text: "🚫 Chặn máy 7 ngày", callback_data: `studio:ban:${cid}` }
-                ]]
+                inline_keyboard: [
+                    [{ text: "📱 Chi tiết máy", callback_data: `studio:dev:${cid}` }, { text: "🗑️ Xóa caption", callback_data: `studio:del:${cid}:${item.id}` }],
+                    [{ text: "✏️ Đặt tên máy", callback_data: `studio:rename:${cid}` }, { text: "🚫 Chặn 7 ngày", callback_data: `studio:ban:${cid}` }]
+                ]
             }
         );
 
@@ -1549,34 +1551,116 @@ function extractValidIpv4(raw) {
     return studioJson({ error: "Not found" }, 404, extraHeaders);
 }
 
+function padCell(str, width) {
+    const s = String(str || "");
+    return s.length >= width ? s.slice(0, width - 1) + "…" : s + " ".repeat(width - s.length);
+}
+
+async function sendStudioDeviceList(env) {
+    const rawIdx = await env.ONE_TIME_LINKS.get("cap:index");
+    const cids = rawIdx ? JSON.parse(rawIdx) : [];
+    const revCids = [...cids].reverse().slice(0, 24);
+    const metaList = await Promise.all(revCids.map(async (cid) => {
+        const [caps, name, fid] = await Promise.all([
+            loadStudioCaptions(env, cid),
+            env.ONE_TIME_LINKS.get(`cap:name:${cid}`),
+            env.ONE_TIME_LINKS.get(`cap:cid2fid:${cid}`)
+        ]);
+        return { cid, caps, name: (name || "").trim(), linked: Boolean(fid) };
+    }));
+    const activeDevices = metaList.filter((d) => d.caps.length > 0);
+    if (!activeDevices.length) {
+        await sendTelegram(env, "💬 Chưa có máy nào tạo custom caption.", {
+            inline_keyboard: [[{ text: "⬅️ Về Dashboard", callback_data: "dns:home" }]]
+        });
+        return;
+    }
+    const totalCaps = activeDevices.reduce((s, d) => s + d.caps.length, 0);
+    const header = "MÁY      | TÊN          | MẪU | GHÉP";
+    const sep    = "---------+--------------+-----+-----";
+    const tableLines = activeDevices.map((d) => {
+        const idCol = padCell(d.cid.slice(0, 8), 8);
+        const nameCol = padCell(d.name || "(Chưa tên)", 12);
+        const cntCol = padCell(`${d.caps.length}/${STUDIO_MAX_CAPTIONS}`, 3);
+        const stCol = d.linked ? "ON" : "--";
+        return `${idCol} | ${nameCol} | ${cntCol} | ${stCol}`;
+    });
+    const text = [
+        `💬 <b>QUẢN LÝ CUSTOM CAPTION (${activeDevices.length} máy • ${totalCaps} mẫu)</b>`,
+        `<pre>${escapeHtml([header, sep, ...tableLines].join("\n"))}</pre>`,
+        `👇 <i>Chọn 1 máy bên dưới để xem chi tiết, đặt tên hoặc xóa caption:</i>`
+    ].join("\n");
+
+    const rows = [];
+    for (let i = 0; i < activeDevices.length; i += 2) {
+        const pair = activeDevices.slice(i, i + 2).map((d) => {
+            const label = d.name ? `${d.name.slice(0, 12)} (${d.caps.length})` : `${d.cid.slice(0, 8)} (${d.caps.length})`;
+            return { text: `${d.linked ? "🟢" : "⚪"} ${label}`, callback_data: `studio:dev:${d.cid}` };
+        });
+        rows.push(pair);
+    }
+    rows.push([{ text: "🔄 Tải lại bảng", callback_data: "studio:list" }, { text: "⬅️ Về Dashboard", callback_data: "dns:home" }]);
+    await sendTelegram(env, text, { inline_keyboard: rows });
+}
+
+async function sendStudioDeviceDetail(env, cid) {
+    const [caps, name, fid] = await Promise.all([
+        loadStudioCaptions(env, cid),
+        env.ONE_TIME_LINKS.get(`cap:name:${cid}`),
+        env.ONE_TIME_LINKS.get(`cap:cid2fid:${cid}`)
+    ]);
+    const devTitle = name ? `<b>${escapeHtml(name)}</b> (<code>${escapeHtml(cid.slice(0, 8))}</code>)` : `<code>${escapeHtml(cid.slice(0, 8))}</code>`;
+    const statusStr = fid ? "🟢 Đã ghép Locket" : "⚪ Chưa ghép Locket";
+    const capLines = caps.length
+        ? caps.map((it, idx) => {
+            const ic = it.icon?.data ? `${it.icon.data} ` : "";
+            return `${idx + 1}. <b>${escapeHtml(ic + it.text)}</b>\n    <code>${it.colors.join(" → ")}</code> | Chữ <code>${it.text_color}</code>`;
+        })
+        : ["<i>(Máy này chưa còn caption nào)</i>"];
+
+    const msg = [
+        `📱 <b>CHI TIẾT MÁY ${devTitle}</b>`,
+        `• Trạng thái: ${statusStr} (<b>${caps.length}/${STUDIO_MAX_CAPTIONS}</b> mẫu)`,
+        ``,
+        ...capLines
+    ].join("\n");
+
+    const rows = caps.map((it, idx) => {
+        const ic = it.icon?.data ? `${it.icon.data} ` : "";
+        return [{ text: `🗑️ Xóa #${idx + 1}: ${(ic + it.text).slice(0, 26)}`, callback_data: `studio:del:${cid}:${it.id}` }];
+    });
+    rows.push([
+        { text: "✏️ Đặt tên máy", callback_data: `studio:rename:${cid}` },
+        { text: "🚫 Chặn 7 ngày", callback_data: `studio:ban:${cid}` }
+    ]);
+    rows.push([
+        { text: "⬅️ Danh sách máy", callback_data: "studio:list" },
+        { text: "🎛️ Dashboard", callback_data: "dns:home" }
+    ]);
+    await sendTelegram(env, msg, { inline_keyboard: rows });
+}
+
 async function handleStudioTelegramCallback(env, cb) {
     const data = String(cb?.data || "");
+    const chatId = cb?.message?.chat?.id ? String(cb.message.chat.id) : "";
     if (data === "studio:list") {
-        await answerTelegramCallback(env, cb.id, "Đang tải danh sách Caption...");
-        const rawIdx = await env.ONE_TIME_LINKS.get("cap:index");
-        const cids = rawIdx ? JSON.parse(rawIdx) : [];
-        const revCids = [...cids].reverse().slice(0, 20);
-        const allLists = await Promise.all(revCids.map((cid) => loadStudioCaptions(env, cid)));
-        const rows = [];
-        const lines = [];
-        for (let idx = 0; idx < revCids.length; idx++) {
-            const cid = revCids[idx];
-            for (const item of allLists[idx]) {
-                if (lines.length >= 15) break;
-                const ic = item.icon?.data ? `${item.icon.data} ` : "";
-                lines.push(`• <code>${cid.slice(0, 6)}</code> | <b>${escapeHtml(ic + item.text)}</b> (${item.colors.join("→")})`);
-                rows.push([{ text: `🗑️ Xóa: ${(ic + item.text).slice(0, 26)}`, callback_data: `studio:del:${cid}:${item.id}` }]);
-            }
-            if (lines.length >= 15) break;
+        await answerTelegramCallback(env, cb.id, "Đang tải bảng máy...");
+        await sendStudioDeviceList(env);
+        return;
+    }
+    if (data.startsWith("studio:dev:")) {
+        const cid = data.slice("studio:dev:".length);
+        await answerTelegramCallback(env, cb.id, "Chi tiết máy");
+        await sendStudioDeviceDetail(env, cid);
+        return;
+    }
+    if (data.startsWith("studio:rename:")) {
+        const cid = data.slice("studio:rename:".length);
+        await answerTelegramCallback(env, cb.id, "Nhập tên máy mới");
+        if (chatId) {
+            await env.ONE_TIME_LINKS.put(`tg_pending:${chatId}`, JSON.stringify({ action: "studio_rename", cid }), { expirationTtl: 300 });
         }
-        if (!lines.length) {
-            await sendTelegram(env, "💬 Chưa có custom caption nào từ người dùng.", {
-                inline_keyboard: [[{ text: "⬅️ Về Dashboard", callback_data: "dns:home" }]]
-            });
-            return;
-        }
-        rows.push([{ text: "⬅️ Về Dashboard", callback_data: "dns:home" }]);
-        await sendTelegram(env, `💬 <b>CUSTOM CAPTION CỦA NGƯỜI DÙNG (${lines.length}):</b>\n\n${lines.join("\n")}`, { inline_keyboard: rows });
+        await sendTelegram(env, `✏️ <b>Đặt tên cho máy <code>${escapeHtml(cid.slice(0, 8))}</code>:</b>\nGửi tên người dùng ngay vào khung chat (VD: <code>Trang Mun</code>). Gõ <code>/huy</code> để hủy.`, MAIN_REPLY_KEYBOARD);
         return;
     }
     if (data.startsWith("studio:del:")) {
@@ -1585,10 +1669,8 @@ async function handleStudioTelegramCallback(env, cb) {
         const removed = list.find((x) => x.id === delId);
         const nextList = list.filter((x) => x.id !== delId);
         await env.ONE_TIME_LINKS.put(`cap:user:${cid}`, JSON.stringify(nextList));
-        await answerTelegramCallback(env, cb.id, "Đã xóa caption!");
-        await sendTelegram(env, `🗑️ Đã xóa caption <b>${escapeHtml(removed ? removed.text : delId)}</b> của máy <code>${escapeHtml((cid || "").slice(0, 8))}</code>.`, {
-            inline_keyboard: [[{ text: "💬 Xem danh sách Caption", callback_data: "studio:list" }]]
-        });
+        await answerTelegramCallback(env, cb.id, `Đã xóa: ${removed ? removed.text.slice(0, 20) : delId}`);
+        await sendStudioDeviceDetail(env, cid);
         return;
     }
     if (data.startsWith("studio:ban:")) {
@@ -1882,6 +1964,12 @@ async function deriveTelegramWebhookSecret(dashPass) {
                                     await handleDnsAdminCommand(env, `/trial ${text}`, pagesBase);
                                 } else if (pend.action === "cap") {
                                     await handleDnsAdminCommand(env, `/cap ${text}`, pagesBase);
+                                } else if (pend.action === "studio_rename" && pend.cid) {
+                                    const cleanName = text.replace(/[\u0000-\u001F\u007F]/g, "").trim().slice(0, 30);
+                                    if (cleanName) {
+                                        await env.ONE_TIME_LINKS.put(`cap:name:${pend.cid}`, cleanName);
+                                    }
+                                    await sendStudioDeviceDetail(env, pend.cid);
                                 }
                             } catch { }
                         }
