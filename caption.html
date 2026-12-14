@@ -284,6 +284,7 @@
       <span id="savedCount">0/5</span>
     </div>
     <div id="savedList" class="saved-list"></div>
+    <button id="syncSavedBtn" class="btn-primary" type="button" style="margin-top:16px">Đồng bộ vào Locket</button>
   </div>
 
   <!-- TAB 3: PHOTOBOOTH SAMPLE UPLOAD -->
@@ -725,7 +726,16 @@ async function loadMe(showFeedback) {
   renderPreview();
   renderSaved();
 }
-$("pairBadgeBtn").onclick = () => loadMe(true);
+$("pairBadgeBtn").onclick = () => { detectedIpv4 = ""; loadMe(true); };
+$("syncSavedBtn").onclick = async () => {
+  const btn = $("syncSavedBtn");
+  btn.disabled = true;
+  btn.textContent = "Đang đồng bộ...";
+  detectedIpv4 = "";
+  await loadMe(true);
+  btn.disabled = false;
+  btn.textContent = "Đồng bộ vào Locket";
+};
 loadMe(false);
 </script>
 </body>
