@@ -6,28 +6,28 @@
 <title>Vincenttrick – Cài đặt Shadowrocket &amp; Locket Gold VIP</title>
 <style>
   :root {
-    --bg: #FFFDF5;
+    --bg: #FFFFFF;
     --card-bg: #FFFFFF;
     --text: #111111;
-    --sub: #4B5563;
-    --accent: #38BDF8;
-    --accent-2: #FDE047;
-    --btn-bg: #38BDF8;
-    --btn-text: #111111;
-    --badge-bg: #FDE047;
+    --sub: #6E6E73;
+    --accent: #111111;
+    --accent-2: #0071E3;
+    --btn-bg: #111111;
+    --btn-text: #FFFFFF;
+    --badge-bg: #F5F5F7;
     --badge-text: #111111;
-    --border: #111111;
-    --shadow: 5px 5px 0 #111111;
-    --lang-bg: #FFFFFF;
-    --lang-active: #FDE047;
-    --lang-text: #111111;
-    --divider: #111111;
-    --info-bg: #FEF9C3;
-    --srv-active-bg: #E0F2FE;
+    --border: rgba(0,0,0,0.08);
+    --shadow: 0 1px 2px rgba(0,0,0,0.04), 0 12px 32px rgba(0,0,0,0.05);
+    --lang-bg: #F5F5F7;
+    --lang-active: #FFFFFF;
+    --lang-text: #6E6E73;
+    --divider: rgba(0,0,0,0.08);
+    --info-bg: #F5F5F7;
+    --srv-active-bg: #F5F5F7;
     --srv-active-border: #111111;
-    --dns-bg: #DCFCE7;
-    --dns-border: #111111;
-    --dns-text: #111111;
+    --dns-bg: #F0FDF4;
+    --dns-border: rgba(22,163,74,0.22);
+    --dns-text: #15803D;
   }
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
@@ -560,81 +560,103 @@
     transform: translateX(-50%) translateY(0);
     opacity: 1;
   }
-  /* Neo-Brutalism / Pop Photobooth Skin */
+  /* Apple Store Editorial × Linear Light Monochrome Skin */
   body {
-    background-color: #FFFDF5;
-    background-image: radial-gradient(rgba(17,17,17,0.12) 1px, transparent 1px);
-    background-size: 20px 20px;
+    background: #FFFFFF;
+    -webkit-font-smoothing: antialiased;
   }
   .lang-toggle {
-    border: 2px solid #111111;
-    box-shadow: 3px 3px 0 #111111;
-    border-radius: 999px;
-  }
-  .lang-btn { font-weight: 800; color: #111111; }
-  .lang-btn.active {
-    background: #FDE047;
-    color: #111111;
-    border: 1.5px solid #111111;
+    background: #F5F5F7;
+    border: 1px solid rgba(0,0,0,0.06);
     box-shadow: none;
+    border-radius: 999px;
+    padding: 3px;
+  }
+  .lang-btn { font-weight: 600; color: #6E6E73; }
+  .lang-btn.active {
+    background: #FFFFFF;
+    color: #111111;
+    border: 0;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.09);
   }
   .card {
-    border: 2px solid #111111;
-    border-radius: 18px;
-    box-shadow: 5px 5px 0 #111111;
+    background: #FFFFFF;
+    border: 1px solid rgba(0,0,0,0.08);
+    border-radius: 24px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.03), 0 14px 36px rgba(0,0,0,0.05);
+    padding: 24px 20px;
   }
   .nav-trigger {
-    background: #FEF9C3;
-    border: 2px solid #111111;
-    border-radius: 12px;
-    box-shadow: 3px 3px 0 #111111;
+    background: #F5F5F7;
+    border: 1px solid transparent;
+    border-radius: 14px;
+    box-shadow: none;
   }
-  .nav-trigger-icon { border: 1.5px solid #111111; box-shadow: 1px 1px 0 #111111; }
+  .nav-dropdown.open .nav-trigger {
+    background: #FFFFFF;
+    border-color: rgba(0,0,0,0.16);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+  }
+  .nav-trigger-icon { border: 1px solid rgba(0,0,0,0.06); box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
   .nav-menu {
-    border: 2px solid #111111 !important;
-    border-radius: 14px !important;
-    box-shadow: 4px 4px 0 #111111 !important;
+    border: 1px solid rgba(0,0,0,0.10) !important;
+    border-radius: 16px !important;
+    box-shadow: 0 14px 36px rgba(0,0,0,0.10) !important;
   }
-  .nav-option.active { background: #E0F2FE !important; }
+  .nav-option.active { background: #F5F5F7 !important; }
   .badge, .dns-badge {
-    border: 1.5px solid #111111;
-    box-shadow: 2px 2px 0 #111111;
-    font-weight: 800;
+    border: 1px solid rgba(0,0,0,0.08);
+    box-shadow: none;
+    font-weight: 600;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    letter-spacing: 0.03em;
   }
   .btn, .btn-install, .btn-locket, .btn-dns, .btn-conf, .btn-outline, .studio-link, .srv-item {
-    border: 2px solid #111111 !important;
     border-radius: 12px !important;
-    box-shadow: 3px 3px 0 #111111 !important;
-    transition: transform 0.12s, box-shadow 0.12s !important;
+    box-shadow: none !important;
+    transition: transform 0.14s ease, opacity 0.14s ease, background 0.14s ease, border-color 0.14s ease !important;
   }
   .btn-install, .btn-dns {
-    background: #38BDF8 !important;
-    color: #111111 !important;
-    font-weight: 900 !important;
+    background: #111111 !important;
+    color: #FFFFFF !important;
+    border: 0 !important;
+    font-weight: 600 !important;
   }
   .btn-conf {
-    background: #86EFAC !important;
+    background: #F5F5F7 !important;
     color: #111111 !important;
-    font-weight: 900 !important;
+    border: 1px solid rgba(0,0,0,0.10) !important;
+    font-weight: 600 !important;
   }
   .btn-outline, .studio-link {
     background: #FFFFFF !important;
     color: #111111 !important;
-    font-weight: 800 !important;
+    border: 1px solid rgba(0,0,0,0.12) !important;
+    font-weight: 600 !important;
   }
-  .btn:hover, .btn-install:hover, .btn-locket:hover, .btn-dns:hover, .btn-conf:hover, .btn-outline:hover, .studio-link:hover {
-    transform: translate(-1px, -1px) !important;
-    box-shadow: 4px 4px 0 #111111 !important;
+  .srv-item {
+    border: 1px solid rgba(0,0,0,0.08) !important;
   }
-  .btn:active, .btn-install:active, .btn-locket:active, .btn-dns:active, .btn-conf:active, .btn-outline:active, .studio-link:active {
-    transform: translate(2px, 2px) !important;
-    box-shadow: 1px 1px 0 #111111 !important;
+  .srv-item.active {
+    border-color: #111111 !important;
+    background: #F5F5F7 !important;
+  }
+  .btn-install:hover, .btn-dns:hover { opacity: 0.88; transform: translateY(-1px) !important; }
+  .btn-conf:hover, .btn-outline:hover, .studio-link:hover {
+    background: #F5F5F7 !important;
+    border-color: rgba(0,0,0,0.22) !important;
+    transform: translateY(-1px) !important;
+  }
+  .btn-install:active, .btn-dns:active, .btn-conf:active, .btn-outline:active, .studio-link:active {
+    transform: scale(0.99) !important;
   }
   .studio-links {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 10px;
-    margin-top: 14px;
+    gap: 8px;
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid rgba(0,0,0,0.08);
   }
   .studio-link {
     display: flex;
@@ -646,21 +668,20 @@
     text-decoration: none;
     font-size: 13px;
   }
-  .studio-link:hover { background: #FDE047 !important; }
   .guide-box, .warn {
-    border: 2px solid #111111 !important;
-    border-radius: 12px !important;
-    background: #FFFDF5 !important;
-    color: #111111 !important;
+    border: 1px solid rgba(0,0,0,0.07) !important;
+    border-radius: 14px !important;
+    background: #F5F5F7 !important;
+    color: #424245 !important;
   }
   .toast {
-    background: #FDE047 !important;
-    color: #111111 !important;
-    border: 2px solid #111111 !important;
-    box-shadow: 4px 4px 0 #111111 !important;
+    background: #111111 !important;
+    color: #FFFFFF !important;
+    border: 0 !important;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.18) !important;
   }
   button:focus-visible, a:focus-visible {
-    outline: 2px solid #0284C7;
+    outline: 2px solid #0071E3;
     outline-offset: 2px;
   }
   @media (prefers-reduced-motion: reduce) {
