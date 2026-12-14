@@ -123,6 +123,8 @@ export async function onRequest(context) {
         path === "/locket_beta.module" ||
         path === "/combo.module" ||
         path === "/youtube.module" ||
+        path === "/spotify.module" ||
+        path === "/soundcloud.module" ||
         path === "/vincent.conf" ||
         path === "/vincent_combo.conf" ||
         path === "/vincent_youtube.conf" ||
@@ -130,7 +132,10 @@ export async function onRequest(context) {
         path === "/locket_gold_30s.js" ||
         path === "/deleteHeader.js" ||
         path === "/youtube.request.js" ||
-        path === "/youtube.response.js"
+        path === "/youtube.response.js" ||
+        path === "/spotify_json.js" ||
+        path === "/spotify_proto.js" ||
+        path === "/soundcloud_go.js"
     ) {
         return next();
     }
