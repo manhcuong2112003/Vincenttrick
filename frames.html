@@ -6,33 +6,21 @@
 <title>Thư Viện Khung Photobooth – Vincenttrick</title>
 <style>
   :root {
-    --bg: #eef6ff;
-    --card: #ffffff;
-    --card2: #f5faff;
-    --text: #0f172a;
-    --sub: #475569;
-    --accent: #0284c7;
-    --accent2: #38bdf8;
-    --border: rgba(2,132,199,0.14);
-    --shadow: 0 10px 28px rgba(2,132,199,0.08);
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #07111f;
-      --card: #0e1a2e;
-      --card2: #152540;
-      --text: #f8fafc;
-      --sub: #94a3b8;
-      --accent: #0284c7;
-      --accent2: #38bdf8;
-      --border: rgba(148,163,184,0.16);
-      --shadow: 0 12px 32px rgba(0,0,0,0.45);
-    }
+    --bg: #FFFDF5;
+    --card: #FFFFFF;
+    --card2: #FEF9C3;
+    --text: #111111;
+    --sub: #4B5563;
+    --accent: #38BDF8;
+    --accent2: #FDE047;
+    --border: #111111;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   body {
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
-    background: var(--bg);
+    background-color: var(--bg);
+    background-image: radial-gradient(rgba(17,17,17,.12) 1px, transparent 1px);
+    background-size: 20px 20px;
     color: var(--text);
     padding: 18px 16px 52px;
     max-width: 960px;
@@ -45,62 +33,65 @@
   .nav-links { display: flex; gap: 8px; flex-wrap: wrap; }
   .nav-pill {
     display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 7px 13px;
-    border-radius: 999px; background: var(--card); border: 1px solid var(--border);
-    color: var(--text); text-decoration: none; font-size: 13px; font-weight: 700;
-    transition: transform .18s cubic-bezier(.2,.8,.2,1), border-color .18s;
+    border-radius: 999px; background: var(--card); border: 2px solid var(--border);
+    box-shadow: 2px 2px 0 var(--border);
+    color: var(--text); text-decoration: none; font-size: 13px; font-weight: 800;
+    transition: transform .12s, box-shadow .12s, background .12s;
   }
-  .nav-pill:hover { transform: translateY(-1px); border-color: var(--accent); }
-  .nav-pill.primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; border: 0; }
-  h1 { font-size: 22px; font-weight: 800; letter-spacing: -.3px; margin-bottom: 4px; }
-  .sub { font-size: 13.5px; color: var(--sub); margin-bottom: 16px; line-height: 1.5; }
+  .nav-pill:hover { transform: translate(-1px,-1px); box-shadow: 3px 3px 0 var(--border); background: var(--accent2); }
+  .nav-pill.primary { background: var(--accent); color: var(--text); }
+  h1 { font-size: 22px; font-weight: 900; letter-spacing: -.3px; margin-bottom: 4px; }
+  .sub { font-size: 13px; color: var(--sub); font-weight: 600; margin-bottom: 16px; line-height: 1.5; }
   .toolbar {
-    background: var(--card); border: 1px solid var(--border); border-radius: 18px;
-    padding: 14px; margin-bottom: 16px; box-shadow: var(--shadow);
+    background: var(--card); border: 2px solid var(--border); border-radius: 16px;
+    padding: 14px; margin-bottom: 16px; box-shadow: 4px 4px 0 var(--border);
     display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
   }
   @media (max-width: 640px) { .toolbar { grid-template-columns: 1fr; } }
-  .field-label { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .5px; color: var(--sub); margin-bottom: 6px; }
+  .field-label { font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: .5px; color: var(--text); margin-bottom: 6px; }
   input {
-    width: 100%; min-height: 44px; padding: 10px 13px; border-radius: 12px;
-    border: 1px solid var(--border); background: var(--card2); color: var(--text);
-    font-size: 14px; outline: none;
+    width: 100%; min-height: 44px; padding: 10px 13px; border-radius: 10px;
+    border: 2px solid var(--border); background: #FFFFFF; color: var(--text);
+    font-size: 14px; font-weight: 600; outline: none;
   }
-  input:focus { border-color: var(--accent); }
+  input:focus { background: #F0F9FF; box-shadow: 2px 2px 0 var(--border); }
   .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
   .tab {
-    min-height: 38px; border: 1px solid var(--border); background: var(--card); color: var(--text);
-    padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; cursor: pointer;
-    transition: transform .16s, background .16s, border-color .16s;
+    min-height: 38px; border: 2px solid var(--border); background: var(--card); color: var(--text);
+    padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 800; cursor: pointer;
+    box-shadow: 2px 2px 0 var(--border);
+    transition: transform .12s, box-shadow .12s, background .12s;
   }
-  .tab:hover { border-color: var(--accent); transform: translateY(-1px); }
-  .tab.active { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; border-color: transparent; }
+  .tab:hover { transform: translate(-1px,-1px); box-shadow: 3px 3px 0 var(--border); background: var(--card2); }
+  .tab.active { background: var(--accent2); color: var(--text); }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 14px; }
   .frame-card {
-    background: var(--card); border: 2px solid var(--border); border-radius: 18px;
-    padding: 10px; text-align: center; cursor: pointer; box-shadow: var(--shadow);
-    transition: transform .18s cubic-bezier(.2,.8,.2,1), border-color .18s, box-shadow .18s;
+    background: var(--card); border: 2px solid var(--border); border-radius: 16px;
+    padding: 10px; text-align: center; cursor: pointer; box-shadow: 4px 4px 0 var(--border);
+    transition: transform .12s, box-shadow .12s, background .12s;
   }
-  .frame-card:hover { transform: translateY(-2px); border-color: var(--accent2); }
-  .frame-card:active { transform: scale(.98); }
-  .frame-card.selected { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(56,189,248,.22); }
+  .frame-card:hover { transform: translate(-2px,-2px); box-shadow: 6px 6px 0 var(--border); }
+  .frame-card:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 var(--border); }
+  .frame-card.selected { background: #E0F2FE; }
   .img-box {
-    width: 100%; aspect-ratio: 1 / 1; border-radius: 12px; overflow: hidden; margin-bottom: 9px;
-    background: repeating-conic-gradient(#cbd5e1 0% 25%, #f8fafc 0% 50%) 50% / 14px 14px;
+    width: 100%; aspect-ratio: 1 / 1; border-radius: 10px; overflow: hidden; margin-bottom: 9px;
+    border: 1.5px solid var(--border);
+    background: repeating-conic-gradient(#E5E7EB 0% 25%, #FFFFFF 0% 50%) 50% / 14px 14px;
   }
   .frame-card img {
     width: 100%; height: 100%; object-fit: contain; display: block;
-    transition: transform .25s cubic-bezier(.2,.8,.2,1);
+    transition: transform .22s ease;
   }
   .frame-card:hover img { transform: scale(1.03); }
-  .frame-title { font-size: 13px; font-weight: 700; margin-bottom: 3px; line-height: 1.3; }
-  .frame-meta { font-size: 11.5px; color: var(--sub); }
+  .frame-title { font-size: 13px; font-weight: 800; margin-bottom: 3px; line-height: 1.3; color: var(--text); }
+  .frame-meta { font-size: 11.5px; color: var(--sub); font-weight: 600; }
   .toast {
     position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
-    background: #0f172a; border: 1px solid rgba(56,189,248,.35); color: #fff;
-    padding: 10px 18px; border-radius: 999px; font-size: 13px; font-weight: 700;
-    display: none; z-index: 99; box-shadow: 0 10px 28px rgba(0,0,0,.4);
+    background: var(--accent2); border: 2px solid var(--border); color: var(--text);
+    padding: 10px 18px; border-radius: 12px; font-size: 13px; font-weight: 800;
+    display: none; z-index: 99; box-shadow: 4px 4px 0 var(--border);
   }
-  button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; }
+  button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid #0284C7; outline-offset: 2px; }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
 </style>
 </head>
