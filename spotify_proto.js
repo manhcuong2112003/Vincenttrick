@@ -18,6 +18,7 @@ if (resStatus !== 200 || !$response.body) {
             if (attrs) {
                 processMapObj(attrs);
                 body = BootstrapType.encode(msg).finish();
+                console.log("[spotify_proto] patched bootstrap (" + body.length + "B)");
             }
         } else if (url.includes("user-customization-service/v1/customize") && method === "POST") {
             const UcsType = protobuf.Root.fromJSON(spotifyJson).lookupType("UcsResponseWrapper");
@@ -26,10 +27,12 @@ if (resStatus !== 200 || !$response.body) {
             if (attrs) {
                 processMapObj(attrs);
                 body = UcsType.encode(msg).finish();
+                console.log("[spotify_proto] patched customize (" + body.length + "B)");
             }
         }
         $done(body ? { body } : {});
-    } catch {
+    } catch (e) {
+        console.log("[spotify_proto] err: " + (e && e.message ? e.message : e));
         $done({});
     }
 }
