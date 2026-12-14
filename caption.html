@@ -6,20 +6,20 @@
 <title>Vincent Locket Studio — Custom Caption &amp; Photobooth</title>
 <style>
   :root{
-    --bg:#0b0f1a; --card:#131a2c; --card2:#192238; --border:#253252;
-    --text:#f8fafc; --muted:#94a3b8; --accent:#8b5cf6; --accent2:#ec4899;
+    --bg:#07111f; --card:#0e1a2e; --card2:#152540; --border:#23395d;
+    --text:#f8fafc; --muted:#94a3b8; --accent:#0284c7; --accent2:#38bdf8;
     --ok:#22c55e; --warn:#f59e0b; --err:#ef4444;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   body{
-    margin:0; min-height:100vh; background:radial-gradient(circle at top,#1a1438 0%,var(--bg) 55%);
+    margin:0; min-height:100vh; background:radial-gradient(circle at top,#0c2d52 0%,var(--bg) 55%);
     color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",Segoe UI,Roboto,sans-serif;
     padding:16px 14px 48px;
   }
   .wrap{max-width:980px;margin:0 auto}
   header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap}
   .brand{display:flex;align-items:center;gap:10px}
-  .brand-dot{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;font-size:20px;box-shadow:0 8px 20px rgba(139,92,246,.35)}
+  .brand-dot{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;font-size:20px;box-shadow:0 8px 20px rgba(56,189,248,.32)}
   h1{margin:0;font-size:18px;font-weight:800;letter-spacing:-.2px}
   .sub{font-size:12px;color:var(--muted);margin-top:2px}
   .quota-pill{padding:6px 12px;border-radius:999px;background:var(--card2);border:1px solid var(--border);font-size:12px;font-weight:700;color:#e2e8f0;display:flex;align-items:center;gap:6px}
@@ -28,7 +28,7 @@
 
   .tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:var(--card);border:1px solid var(--border);padding:5px;border-radius:14px;margin-bottom:16px}
   .tab-btn{border:0;background:transparent;color:var(--muted);padding:10px 12px;border-radius:10px;font-weight:700;font-size:14px;cursor:pointer;transition:.18s}
-  .tab-btn.active{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 6px 16px rgba(139,92,246,.35)}
+  .tab-btn.active{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 6px 16px rgba(56,189,248,.3)}
 
   .grid{display:grid;grid-template-columns:360px 1fr;gap:16px;align-items:start}
   @media(max-width:820px){
@@ -42,11 +42,11 @@
   .locket-stage{
     position:relative; width:100%; aspect-ratio:1/1; max-height:320px; border-radius:36px; overflow:hidden;
     display:flex; align-items:flex-end; justify-content:center; padding:18px 14px;
-    background:linear-gradient(160deg,#1e1b4b,#312e81 45%,#0f172a);
+    background:linear-gradient(160deg,#0c2444,#0f3561 48%,#091628);
     border:1.5px solid rgba(255,255,255,.12); box-shadow:inset 0 0 40px rgba(0,0,0,.35);
   }
   .locket-stage.bg-light{background:linear-gradient(160deg,#f8fafc,#e2e8f0 55%,#cbd5e1)}
-  .locket-stage.bg-pink{background:linear-gradient(160deg,#fbcfe8,#f9a8d4 50%,#c084fc)}
+  .locket-stage.bg-sky{background:linear-gradient(160deg,#bae6fd,#7dd3fc 50%,#38bdf8)}
   @media(max-width:820px){
     .locket-stage{aspect-ratio:auto;height:145px;border-radius:24px;padding:14px}
   }
@@ -87,12 +87,12 @@
 
   .emoji-bar{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
   .emoji-chip{border:1px solid var(--border);background:var(--card2);color:#fff;border-radius:10px;padding:6px 9px;font-size:16px;cursor:pointer}
-  .emoji-chip.active{border-color:var(--accent);background:rgba(139,92,246,.25)}
+  .emoji-chip.active{border-color:var(--accent2);background:rgba(56,189,248,.22)}
 
   .btn-primary{
     width:100%; border:0; border-radius:13px; padding:13px 16px; font-size:15px; font-weight:800;
     color:#fff; background:linear-gradient(135deg,var(--accent),var(--accent2)); cursor:pointer;
-    box-shadow:0 10px 24px rgba(139,92,246,.35); transition:.15s;
+    box-shadow:0 10px 24px rgba(56,189,248,.3); transition:.15s;
   }
   .btn-primary:disabled{opacity:.5;cursor:not-allowed}
   .btn-ghost{background:var(--card2);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:7px 11px;font-size:12px;font-weight:700;cursor:pointer}
@@ -141,17 +141,17 @@
       <div class="card">
         <div class="section-title">
           <span>Xem trước trên Locket</span>
-          <span id="editBadge" class="hidden" style="color:#c084fc">Đang sửa mẫu</span>
+          <span id="editBadge" class="hidden" style="color:#38bdf8">Đang sửa mẫu</span>
         </div>
         <div id="stage" class="locket-stage">
           <div class="bg-switch">
-            <div class="bg-dot" style="background:#1e1b4b" data-bg="" title="Nền tối"></div>
+            <div class="bg-dot" style="background:#0c2444" data-bg="" title="Nền tối"></div>
             <div class="bg-dot" style="background:#f1f5f9" data-bg="bg-light" title="Nền sáng"></div>
-            <div class="bg-dot" style="background:#f9a8d4" data-bg="bg-pink" title="Nền hồng"></div>
+            <div class="bg-dot" style="background:#38bdf8" data-bg="bg-sky" title="Nền xanh trời"></div>
           </div>
           <div id="capPill" class="cap-pill one-line">
             <span id="capIcon" class="cap-icon">✨</span>
-            <span id="capText">Trang Mun cinh đẹp</span>
+            <span id="capText">Caption của bạn</span>
           </div>
         </div>
         <div class="hint" id="syncHint">
@@ -174,7 +174,7 @@
           <span>1. Nội dung &amp; Màu chữ</span>
           <span id="charCount">0/45</span>
         </div>
-        <input id="textInput" type="text" maxlength="45" placeholder="Nhập nội dung caption của bạn..." value="Trang Mun cinh đẹp">
+        <input id="textInput" type="text" maxlength="45" placeholder="Nhập nội dung caption của bạn..." value="Caption của bạn">
         <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap">
           <div class="seg" style="width:150px">
             <button type="button" class="active" data-lines="1">1 dòng</button>
@@ -276,24 +276,24 @@
 <script>
 const EMOJIS = ["✨","🌙","🎀","❤️","💖","🔥","🌸","🦋","🧸","🍓","☁️","⭐","🎵","🎄","❄️","🧧","👑","🐱","🤍","🖤"];
 const PRESETS = [
+  ["#0284C7","#38BDF8"],
+  ["#0F172A","#1E3A8A","#38BDF8"],
   ["#3B0764","#6B21A8","#9333EA"],
   ["#F472B6","#FBCFE8"],
   ["#881337","#E11D48"],
-  ["#0F172A","#1E3A8A","#38BDF8"],
   ["#F59E0B","#FDE047"],
   ["#065F46","#34D399"],
-  ["#111827","#374151"],
-  ["#FF5349","#EB0C00"]
+  ["#111827","#374151"]
 ];
 
 let state = {
   editId: "",
-  text: "Trang Mun cinh đẹp",
+  text: "Caption của bạn",
   textColor: "#FFFFFF",
   maxLines: 1,
   emoji: "✨",
   mode: "grad2", // solid | grad2 | grad3
-  stops: ["#3B0764","#9333EA","#EC4899"],
+  stops: ["#0284C7","#38BDF8","#BAE6FD"],
   bias: "mid",   // top | mid | bottom
   saved: [],
   limit: 3,
