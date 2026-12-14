@@ -159,7 +159,7 @@
                 }
 
                 const specialSection = {
-                    section: "Caption Custom (Tối đa 3)",
+                    section: "Caption Custom (Tối đa 5)",
                     items: [
                         {
                             overlay_id: "caption:trang_mun_moon_v1",
@@ -297,7 +297,7 @@
 
             function injectUserCaptions(entriesObj, userCaps) {
                 if (!Array.isArray(userCaps) || userCaps.length === 0) return;
-                const TARGET_SECTION = "Caption Custom (Tối đa 3)";
+                const TARGET_SECTION = "Caption Custom (Tối đa 5)";
                 const keys = ["overlay_items", "overlay_holiday_captions"];
                 for (let k = 0; k < keys.length; k++) {
                     const key = keys[k];
@@ -307,13 +307,13 @@
                         if (!Array.isArray(sections)) continue;
                         let target = null;
                         for (let i = 0; i < sections.length; i++) {
-                            if (sections[i] && (sections[i].section === TARGET_SECTION || sections[i].section === "🌙 Vincent Special")) {
+                            if (sections[i] && (sections[i].section === TARGET_SECTION || sections[i].section === "Caption Custom (Tối đa 3)" || sections[i].section === "🌙 Vincent Special")) {
                                 sections[i].section = TARGET_SECTION;
                                 target = sections[i];
                                 break;
                             }
                         }
-                        const customItems = userCaps.slice(0, 3);
+                        const customItems = userCaps.slice(0, 5);
                         if (target) {
                             const baseItems = Array.isArray(target.items) ? target.items.filter(function (it) { return !it || !String(it.overlay_id || "").startsWith("caption:user_"); }) : [];
                             target.items = customItems.concat(baseItems);
