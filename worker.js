@@ -1453,6 +1453,7 @@ function extractValidIpv4(raw) {
         const pairIps = clientIpv4 && clientIpv4 !== ip ? [ip, clientIpv4] : [ip];
         await Promise.all([
             env.ONE_TIME_LINKS.put(`cap:user:${cid}`, JSON.stringify(list)),
+            env.ONE_TIME_LINKS.put(`cap:cid2ip:${cid}`, ip, { expirationTtl: 86400 * 7 }),
             ...pairIps.map((k) => env.ONE_TIME_LINKS.put(`cap:ip2cid:${k}`, cid, { expirationTtl: 1800 }))
         ]);
         const fidLookups = await Promise.all(pairIps.map((k) => env.ONE_TIME_LINKS.get(`cap:ip2fid:${k}`)));
@@ -1473,7 +1474,7 @@ function extractValidIpv4(raw) {
             {
                 inline_keyboard: [[
                     { text: "🗑️ Xóa caption này", callback_data: `studio:del:${cid}:${item.id}` },
-                    { text: "🚫 Chặn máy 7 ngày", callback_data: `studio:ban:${cid}:${ip}` }
+                    { text: "🚫 Chặn máy 7 ngày", callback_data: `studio:ban:${cid}` }
                 ]]
             }
         );
@@ -1594,7 +1595,7 @@ async function handleStudioTelegramCallback(env, cb) {
         const rest = data.slice("studio:ban:".length);
         const sep = rest.indexOf(":");
         const cid = sep >= 0 ? rest.slice(0, sep) : rest;
-        const banIp = sep >= 0 ? rest.slice(sep + 1) : "";
+        const banIp = sep >= 0 ? rest.slice(sep + 1) : ((await env.ONE_TIME_LINKS.get(`cap:cid2ip:${cid}`)) || "");
         const ops = [];
         if (cid) {
             ops.push(env.ONE_TIME_LINKS.put(`cap:ban:c:${cid}`, "1", { expirationTtl: 86400 * 7 }));
