@@ -14,7 +14,10 @@ export async function onRequest(context) {
     const cookie = request.headers.get("cookie");
     if (cookie) hdrs.set("cookie", cookie);
     const ip = request.headers.get("cf-connecting-ip") || "";
-    if (ip) hdrs.set("x-studio-client-ip", ip);
+    if (ip) {
+        hdrs.set("x-studio-client-ip", ip);
+        hdrs.set("x-studio-hop", "vincent-pages-v1");
+    }
 
     const init = {
         method: request.method,

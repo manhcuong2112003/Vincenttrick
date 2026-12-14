@@ -109,6 +109,17 @@
   .dropzone{border:2px dashed var(--border);border-radius:16px;padding:24px 16px;text-align:center;background:var(--card2);cursor:pointer;transition:.15s}
   .dropzone:hover{border-color:var(--accent)}
   .dropzone img{max-width:100%;max-height:260px;border-radius:12px;margin-top:10px;object-fit:contain}
+  button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible{
+    outline:2px solid var(--accent2); outline-offset:2px;
+  }
+  .btn-primary:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 12px 28px rgba(56,189,248,.38)}
+  .btn-primary:active:not(:disabled){transform:scale(.98)}
+  .card{transition:border-color .18s}
+  .top-nav{display:flex;align-items:center;gap:8px}
+  .nav-pill{display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:6px 12px;border-radius:999px;background:var(--card2);border:1px solid var(--border);color:#e2e8f0;text-decoration:none;font-size:12px;font-weight:700;transition:transform .16s,border-color .16s}
+  .nav-pill:hover{transform:translateY(-1px);border-color:var(--accent2)}
+  .contrast-warn{margin-top:8px;padding:7px 10px;border-radius:10px;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.35);color:#fde68a;font-size:12px;font-weight:600}
+  @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
@@ -121,11 +132,15 @@
         <div class="sub">Caption riêng tư cho máy bạn • Không ảnh hưởng người khác</div>
       </div>
     </div>
-    <div class="quota-pill">
-      <span id="linkDot" class="status-dot"></span>
-      <span id="linkLabel">Đang kiểm tra máy...</span>
-      <span>•</span>
-      <span id="quotaText">0/3</span>
+    <div class="top-nav">
+      <a class="nav-pill" href="/" aria-label="Về trang chủ">← Trang chủ</a>
+      <a class="nav-pill" href="/frames.html" aria-label="Xem thư viện khung">Khung</a>
+      <div class="quota-pill">
+        <span id="linkDot" class="status-dot"></span>
+        <span id="linkLabel">Đang kiểm tra máy...</span>
+        <span>•</span>
+        <span id="quotaText">0/3</span>
+      </div>
     </div>
   </header>
 
@@ -154,6 +169,7 @@
             <span id="capText">Caption của bạn</span>
           </div>
         </div>
+        <div id="contrastWarn" class="contrast-warn hidden">⚠️ Màu chữ đang khá gần màu nền — nên đổi sang Chữ Trắng hoặc Chữ Đen để dễ đọc hơn trên Locket.</div>
         <div class="hint" id="syncHint">
           💡 Mở Locket trên cùng mạng Wi-Fi/4G để tự ghép máy. Sau khi lưu, vuốt tắt Locket rồi mở lại 2 lần để thấy trong mục <b>Caption Custom (Tối đa 3)</b>.
         </div>
@@ -324,6 +340,15 @@ function bgCss(colors) {
   return colors.length === 1 ? colors[0] : `linear-gradient(180deg, ${colors.join(", ")})`;
 }
 
+function hexLum(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
+    const s = v / 255;
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+
 function renderPreview() {
   const colors = getEffectiveColors();
   const pill = $("capPill");
@@ -337,6 +362,10 @@ function renderPreview() {
   $("editBadge").classList.toggle("hidden", !state.editId);
   $("cancelEditBtn").classList.toggle("hidden", !state.editId);
   $("saveBtn").textContent = state.editId ? "💾 Cập nhật caption này" : "✨ Lưu vào Locket của tôi";
+  const avgBgLum = colors.reduce((s, h) => s + hexLum(h), 0) / colors.length;
+  const tLum = hexLum(state.textColor);
+  const ratio = (Math.max(avgBgLum, tLum) + 0.05) / (Math.min(avgBgLum, tLum) + 0.05);
+  $("contrastWarn").classList.toggle("hidden", ratio >= 3.2);
 }
 
 function renderStops() {
@@ -407,10 +436,20 @@ function renderSaved() {
       state.textColor = item.text_color || "#FFFFFF";
       state.maxLines = item.max_lines === 2 ? 2 : 1;
       state.emoji = item.icon?.data || "";
-      const c = item.colors || ["#3B0764"];
-      state.mode = c.length === 1 ? "solid" : (c.length >= 3 ? "grad3" : "grad2");
-      state.stops = [c[0] || "#3B0764", c[1] || "#9333EA", c[2] || "#EC4899"];
-      state.bias = "mid";
+      const c = Array.isArray(item.colors) && item.colors.length ? item.colors : ["#0284C7"];
+      if (c.length === 4 && c[0] === c[1]) {
+        state.mode = "grad3"; state.stops = [c[1], c[2], c[3]]; state.bias = "top";
+      } else if (c.length === 4 && c[2] === c[3]) {
+        state.mode = "grad3"; state.stops = [c[0], c[1], c[2]]; state.bias = "bottom";
+      } else if (c.length === 3 && c[0] === c[1]) {
+        state.mode = "grad2"; state.stops = [c[1], c[2], "#BAE6FD"]; state.bias = "top";
+      } else if (c.length === 3 && c[1] === c[2]) {
+        state.mode = "grad2"; state.stops = [c[0], c[1], "#BAE6FD"]; state.bias = "bottom";
+      } else {
+        state.mode = c.length === 1 ? "solid" : (c.length >= 3 ? "grad3" : "grad2");
+        state.stops = [c[0] || "#0284C7", c[1] || "#38BDF8", c[2] || "#BAE6FD"];
+        state.bias = "mid";
+      }
       syncInputsFromState();
       renderStops();
       renderPreview();
@@ -419,14 +458,19 @@ function renderSaved() {
     delBtn.className = "btn-danger";
     delBtn.textContent = "Xóa";
     delBtn.onclick = async () => {
-      const r = await fetch(`/api/studio/captions?id=${encodeURIComponent(item.id)}`, { method: "DELETE" });
-      const d = await r.json();
-      if (d.ok) {
+      delBtn.disabled = true;
+      try {
+        const r = await fetch(`/api/studio/captions?id=${encodeURIComponent(item.id)}`, { method: "DELETE" });
+        const d = await r.json();
+        if (!r.ok || !d.ok) throw new Error(d.error || "Xóa thất bại");
         if (state.editId === item.id) state.editId = "";
         state.saved = d.captions || [];
         renderSaved();
         renderPreview();
         showToast("Đã xóa caption & hoàn lại 1 lượt!");
+      } catch (err) {
+        showToast(err.message || "Lỗi kết nối khi xóa", true);
+        delBtn.disabled = false;
       }
     };
     acts.append(editBtn, delBtn);
@@ -544,12 +588,15 @@ $("saveBtn").onclick = async () => {
 
 // Photobooth sample upload + client-side JPEG compress
 let compressedBlob = null;
+let previewObjUrl = "";
 $("dropzone").onclick = () => $("pbFile").click();
 $("pbFile").onchange = async (e) => {
   const file = e.target.files && e.target.files[0];
   if (!file) return;
+  const srcUrl = URL.createObjectURL(file);
   const img = new Image();
   img.onload = () => {
+    URL.revokeObjectURL(srcUrl);
     const maxDim = 1280;
     let w = img.width, h = img.height;
     if (w > maxDim || h > maxDim) {
@@ -561,11 +608,14 @@ $("pbFile").onchange = async (e) => {
     cv.getContext("2d").drawImage(img, 0, 0, w, h);
     cv.toBlob((blob) => {
       compressedBlob = blob;
-      $("pbPreview").src = URL.createObjectURL(blob);
+      if (previewObjUrl) URL.revokeObjectURL(previewObjUrl);
+      previewObjUrl = URL.createObjectURL(blob);
+      $("pbPreview").src = previewObjUrl;
       $("pbPreview").classList.remove("hidden");
     }, "image/jpeg", 0.85);
   };
-  img.src = URL.createObjectURL(file);
+  img.onerror = () => { URL.revokeObjectURL(srcUrl); showToast("Không đọc được tệp ảnh này", true); };
+  img.src = srcUrl;
 };
 
 $("sendPbBtn").onclick = async () => {

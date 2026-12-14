@@ -1154,9 +1154,12 @@ function getStudioCookie(request, name) {
     return "";
 }
 
+const STUDIO_IP_RE = /^[0-9a-fA-F:.]{7,45}$/;
+
 function getStudioClientIp(request) {
+    const hop = (request.headers.get("x-studio-hop") || "").trim();
     const fwd = (request.headers.get("x-studio-client-ip") || "").trim();
-    if (fwd) return fwd.slice(0, 64);
+    if (hop === "vincent-pages-v1" && STUDIO_IP_RE.test(fwd)) return fwd;
     return (request.headers.get("cf-connecting-ip") || "unknown").trim().slice(0, 64);
 }
 
@@ -1245,12 +1248,11 @@ async function handleStudioRequest(request, env, url) {
         if (list.length === 0) {
             const ipMapRaw = await env.ONE_TIME_LINKS.get(`cap:ip_cids:${effectiveIp}`);
             const ipCids = ipMapRaw ? JSON.parse(ipMapRaw) : [];
+            const lists = await Promise.all(ipCids.map((cand) => loadStudioCaptions(env, cand)));
             for (let i = ipCids.length - 1; i >= 0; i--) {
-                const cand = ipCids[i];
-                const cList = await loadStudioCaptions(env, cand);
-                if (cList.length > 0) {
-                    cid = cand;
-                    list = cList;
+                if (lists[i].length > 0) {
+                    cid = ipCids[i];
+                    list = lists[i];
                     break;
                 }
             }
@@ -1343,16 +1345,12 @@ async function handleStudioRequest(request, env, url) {
             if (list.length >= STUDIO_MAX_CAPTIONS) {
                 return studioJson({ error: `Mỗi máy chỉ tạo tối đa ${STUDIO_MAX_CAPTIONS} caption. Hãy xóa bớt mẫu cũ để tạo mẫu mới.` }, 429, extraHeaders);
             }
-            // Khóa thêm lớp IP chống xóa cookie/mở ẩn danh spam
+            // Khóa thêm lớp IP chống xóa cookie/mở ẩn danh spam (song song bằng Promise.all)
             const ipMapRaw = await env.ONE_TIME_LINKS.get(`cap:ip_cids:${ip}`);
             const ipCids = ipMapRaw ? JSON.parse(ipMapRaw) : [];
-            let ipTotal = list.length;
-            for (const otherCid of ipCids) {
-                if (otherCid !== cid) {
-                    const otherList = await loadStudioCaptions(env, otherCid);
-                    ipTotal += otherList.length;
-                }
-            }
+            const otherCids = ipCids.filter((c) => c !== cid);
+            const otherLists = await Promise.all(otherCids.map((c) => loadStudioCaptions(env, c)));
+            const ipTotal = list.length + otherLists.reduce((sum, arr) => sum + arr.length, 0);
             if (ipTotal >= STUDIO_MAX_CAPTIONS) {
                 return studioJson({ error: `Mạng/thiết bị này đã đạt giới hạn ${STUDIO_MAX_CAPTIONS} caption đang hoạt động.` }, 429, extraHeaders);
             }
@@ -1416,6 +1414,9 @@ async function handleStudioRequest(request, env, url) {
         if (!photo || typeof photo === "string" || !photo.size) {
             return studioJson({ error: "Vui lòng chọn 1 ảnh mẫu." }, 400, extraHeaders);
         }
+        if (!String(photo.type || "").toLowerCase().startsWith("image/")) {
+            return studioJson({ error: "Chỉ chấp nhận tệp hình ảnh (JPG/PNG/WebP)." }, 400, extraHeaders);
+        }
         if (photo.size > 2.5 * 1024 * 1024) {
             return studioJson({ error: "Ảnh quá lớn (tối đa 2.5MB)." }, 400, extraHeaders);
         }
@@ -1452,11 +1453,13 @@ async function handleStudioTelegramCallback(env, cb) {
         await answerTelegramCallback(env, cb.id, "Đang tải danh sách Caption...");
         const rawIdx = await env.ONE_TIME_LINKS.get("cap:index");
         const cids = rawIdx ? JSON.parse(rawIdx) : [];
+        const revCids = [...cids].reverse().slice(0, 20);
+        const allLists = await Promise.all(revCids.map((cid) => loadStudioCaptions(env, cid)));
         const rows = [];
         const lines = [];
-        for (const cid of [...cids].reverse()) {
-            const list = await loadStudioCaptions(env, cid);
-            for (const item of list) {
+        for (let idx = 0; idx < revCids.length; idx++) {
+            const cid = revCids[idx];
+            for (const item of allLists[idx]) {
                 if (lines.length >= 15) break;
                 const ic = item.icon?.data ? `${item.icon.data} ` : "";
                 lines.push(`• <code>${cid.slice(0, 6)}</code> | <b>${escapeHtml(ic + item.text)}</b> (${item.colors.join("→")})`);
