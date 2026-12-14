@@ -234,7 +234,7 @@ function main() {
     throw new Error("Dynamic filter from $httpClient.get not injected!");
   }
   const asyncOverlays = JSON.parse(asyncEntries.overlay_items);
-  if (!asyncOverlays.some(s => s.section === "✨ Caption Của Tôi" && s.items.some(i => i.overlay_id === "caption:user_probe1"))) {
+  if (!asyncOverlays.some(s => s.section === "Caption Custom (Tối đa 3)" && s.items.some(i => i.overlay_id === "caption:user_probe1"))) {
     throw new Error("Private user caption from /api/studio/sync not injected!");
   }
   if (!memStore.vincent_pb_remote_beta_v1) throw new Error("$persistentStore cache not populated");

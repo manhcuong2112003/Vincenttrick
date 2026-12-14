@@ -24,7 +24,7 @@ const MONITOR_CACHE_URL = "https://monitor.cache.local/v1/photobooth-state";
 const DEFAULT_PHOTOBOOTH_SERVER_URL = "https://vincent-dns.duckdns.org:9999";
 
 // Phiên bản Module đồng bộ cứng mỗi lần update locket.module / combo.module (kiểm tra bởi sync_locket_captions.js)
-const MODULE_VERSION = "20261214a";
+const MODULE_VERSION = "20261214b";
 const MODULE_UPDATED_AT = "14/12/2026";
 const MODULE_CHANGELOG = "Thêm Vincent Locket Studio (/caption) cho phép tự tạo tối đa 3 Caption riêng tư mỗi máy + đề xuất ảnh mẫu Photobooth gửi thẳng Admin Telegram.";
 
@@ -1220,14 +1220,16 @@ async function handleStudioRequest(request, env, url) {
 
     // 1. Locket Auto-Sync (Shadowrocket & VPS DNS): GET /studio/sync?fid=<fid>
     if (sub === "sync" && request.method === "GET") {
+        const rawCip = (url.searchParams.get("cip") || "").trim();
+        const effectiveIp = (ip === "168.138.183.200" && /^[0-9a-fA-F:.]{7,45}$/.test(rawCip)) ? rawCip : ip;
         const rawFid = (url.searchParams.get("fid") || "").trim();
         const fid = /^[A-Za-z0-9_-]{8,80}$/.test(rawFid) ? rawFid : "";
         let cid = "";
         if (fid) {
-            await env.ONE_TIME_LINKS.put(`cap:ip2fid:${ip}`, fid, { expirationTtl: 900 });
+            await env.ONE_TIME_LINKS.put(`cap:ip2fid:${effectiveIp}`, fid, { expirationTtl: 900 });
             cid = (await env.ONE_TIME_LINKS.get(`cap:fid2cid:${fid}`)) || "";
             if (!cid) {
-                const pendingCid = (await env.ONE_TIME_LINKS.get(`cap:ip2cid:${ip}`)) || "";
+                const pendingCid = (await env.ONE_TIME_LINKS.get(`cap:ip2cid:${effectiveIp}`)) || "";
                 if (pendingCid) {
                     cid = pendingCid;
                     await env.ONE_TIME_LINKS.put(`cap:fid2cid:${fid}`, cid);
@@ -1235,7 +1237,7 @@ async function handleStudioRequest(request, env, url) {
                 }
             }
         } else {
-            cid = (await env.ONE_TIME_LINKS.get(`cap:ip2cid:${ip}`)) || "";
+            cid = (await env.ONE_TIME_LINKS.get(`cap:ip2cid:${effectiveIp}`)) || "";
         }
         const list = cid ? await loadStudioCaptions(env, cid) : [];
         return studioJson({

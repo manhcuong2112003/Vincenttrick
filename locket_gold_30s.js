@@ -159,7 +159,7 @@
                 }
 
                 const specialSection = {
-                    section: "🌙 Vincent Special",
+                    section: "Caption Custom (Tối đa 3)",
                     items: [
                         {
                             overlay_id: "caption:trang_mun_moon_v1",
@@ -295,6 +295,7 @@
 
             function injectUserCaptions(entriesObj, userCaps) {
                 if (!Array.isArray(userCaps) || userCaps.length === 0) return;
+                const TARGET_SECTION = "Caption Custom (Tối đa 3)";
                 const keys = ["overlay_items", "overlay_holiday_captions"];
                 for (let k = 0; k < keys.length; k++) {
                     const key = keys[k];
@@ -302,12 +303,34 @@
                     try {
                         const sections = JSON.parse(entriesObj[key]);
                         if (!Array.isArray(sections)) continue;
-                        const filtered = sections.filter(function (s) { return s && s.section !== "✨ Caption Của Tôi"; });
-                        const mySec = { section: "✨ Caption Của Tôi", items: userCaps.slice(0, 3) };
-                        filtered.splice(Math.min(1, filtered.length), 0, mySec);
-                        entriesObj[key] = JSON.stringify(filtered);
+                        let target = null;
+                        for (let i = 0; i < sections.length; i++) {
+                            if (sections[i] && (sections[i].section === TARGET_SECTION || sections[i].section === "🌙 Vincent Special")) {
+                                sections[i].section = TARGET_SECTION;
+                                target = sections[i];
+                                break;
+                            }
+                        }
+                        const customItems = userCaps.slice(0, 3);
+                        if (target) {
+                            const baseItems = Array.isArray(target.items) ? target.items.filter(function (it) { return !it || !String(it.overlay_id || "").startsWith("caption:user_"); }) : [];
+                            target.items = customItems.concat(baseItems);
+                        } else {
+                            sections.splice(Math.min(1, sections.length), 0, { section: TARGET_SECTION, items: customItems });
+                        }
+                        entriesObj[key] = JSON.stringify(sections);
                     } catch (e) { }
                 }
+            }
+
+            function extractClientIpHeader() {
+                try {
+                    const hdrs = (typeof $request !== "undefined" && $request && $request.headers) ? $request.headers : {};
+                    for (let k in hdrs) {
+                        if (k.toLowerCase() === "x-vincent-client-ip") return String(hdrs[k] || "").trim();
+                    }
+                } catch (e) { }
+                return "";
             }
 
             const isBetaHook = (typeof $script !== "undefined" && $script && typeof $script.name === "string" && $script.name.indexOf("beta_") === 0);
@@ -315,8 +338,9 @@
             const REMOTE_FILTERS_URL = REMOTE_HOST + "/assets/photobooth/remote_filters.json";
             const CACHE_KEY = isBetaHook ? "vincent_pb_remote_beta_v1" : "vincent_pb_remote_main_v1";
             const DEVICE_FID = extractFirebaseFid();
+            const VPS_CLIENT_IP = extractClientIpHeader();
             const CAP_CACHE_KEY = DEVICE_FID ? ("vincent_my_captions_v1_" + DEVICE_FID) : "";
-            const REMOTE_CAPTIONS_URL = "https://vincenttrick.pages.dev/api/studio/sync?fid=" + encodeURIComponent(DEVICE_FID) + "&t=" + nowMs;
+            const REMOTE_CAPTIONS_URL = "https://vincenttrick.pages.dev/api/studio/sync?fid=" + encodeURIComponent(DEVICE_FID) + (VPS_CLIENT_IP ? "&cip=" + encodeURIComponent(VPS_CLIENT_IP) : "") + "&t=" + nowMs;
 
             let activeFilters = PB_FILTERS;
             let activeSheets = PB_SHEETS;
