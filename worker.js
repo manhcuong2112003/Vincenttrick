@@ -1327,14 +1327,29 @@ async function handleStudioRequest(request, env, url) {
     }
     const extraHeaders = setCookieHeader ? { "Set-Cookie": setCookieHeader } : {};
 
-    // 2. Lấy trạng thái máy hiện tại & tự ghép với fid Locket (KHÔNG ghi đè cid có caption bằng trình duyệt rỗng)
+const STUDIO_IPV4_RE = /^(?:\d{1,3}\.){3}\d{1,3}$/;
+
+function extractValidIpv4(raw) {
+    const s = String(raw || "").trim();
+    return STUDIO_IPV4_RE.test(s) ? s : "";
+}
+
+    // 2. Lấy trạng thái máy hiện tại & tự ghép với fid Locket (hỗ trợ cả IPv6 lẫn IPv4 cho 4G/5G & Wi-Fi dual-stack)
     if (sub === "me" && request.method === "GET") {
+        const clientIpv4 = extractValidIpv4(url.searchParams.get("ipv4"));
+        const lookupIps = clientIpv4 && clientIpv4 !== ip ? [ip, clientIpv4] : [ip];
+
         let captions = await loadStudioCaptions(env, cid);
-        const recentFid = (await env.ONE_TIME_LINKS.get(`cap:ip2fid:${ip}`)) || "";
+        const fidLookups = await Promise.all(lookupIps.map((k) => env.ONE_TIME_LINKS.get(`cap:ip2fid:${k}`)));
+        const recentFid = fidLookups.find(Boolean) || "";
+
         // Nếu trình duyệt này chưa có caption, tự nhận lại cid đang có caption trên cùng mạng (tránh mở PC ghi đè iPhone)
         if (captions.length === 0) {
             let adoptedCid = recentFid ? ((await env.ONE_TIME_LINKS.get(`cap:fid2cid:${recentFid}`)) || "") : "";
-            if (!adoptedCid) adoptedCid = (await env.ONE_TIME_LINKS.get(`cap:ip2cid:${ip}`)) || "";
+            if (!adoptedCid) {
+                const ipCidLookups = await Promise.all(lookupIps.map((k) => env.ONE_TIME_LINKS.get(`cap:ip2cid:${k}`)));
+                adoptedCid = ipCidLookups.find(Boolean) || "";
+            }
             if (adoptedCid && adoptedCid !== cid) {
                 const adoptedCaps = await loadStudioCaptions(env, adoptedCid);
                 if (adoptedCaps.length > 0) {
@@ -1346,14 +1361,20 @@ async function handleStudioRequest(request, env, url) {
         }
         let fid = (await env.ONE_TIME_LINKS.get(`cap:cid2fid:${cid}`)) || "";
         if (captions.length > 0) {
-            await env.ONE_TIME_LINKS.put(`cap:ip2cid:${ip}`, cid, { expirationTtl: 900 });
+            await Promise.all(lookupIps.map((k) => env.ONE_TIME_LINKS.put(`cap:ip2cid:${k}`, cid, { expirationTtl: 1800 })));
             if (!fid && recentFid) {
                 fid = recentFid;
-                await env.ONE_TIME_LINKS.put(`cap:fid2cid:${fid}`, cid);
-                await env.ONE_TIME_LINKS.put(`cap:cid2fid:${cid}`, fid);
+                await Promise.all([
+                    env.ONE_TIME_LINKS.put(`cap:fid2cid:${fid}`, cid),
+                    env.ONE_TIME_LINKS.put(`cap:cid2fid:${cid}`, fid)
+                ]);
             }
         } else if (!fid && recentFid) {
             fid = recentFid;
+            await Promise.all([
+                env.ONE_TIME_LINKS.put(`cap:fid2cid:${fid}`, cid),
+                env.ONE_TIME_LINKS.put(`cap:cid2fid:${cid}`, fid)
+            ]);
         }
         const pbUsedCid = Number((await env.ONE_TIME_LINKS.get(`cap:pb_lim:c:${cid}`)) || "0");
         const pbUsedIp = Number((await env.ONE_TIME_LINKS.get(`cap:pb_lim:i:${ip}`)) || "0");
@@ -1428,12 +1449,19 @@ async function handleStudioRequest(request, env, url) {
         if (existingIdx >= 0) list[existingIdx] = item;
         else list.push(item);
 
-        await env.ONE_TIME_LINKS.put(`cap:user:${cid}`, JSON.stringify(list));
-        await env.ONE_TIME_LINKS.put(`cap:ip2cid:${ip}`, cid, { expirationTtl: 900 });
-        const recentFid = (await env.ONE_TIME_LINKS.get(`cap:ip2fid:${ip}`)) || "";
+        const clientIpv4 = extractValidIpv4(body.ipv4);
+        const pairIps = clientIpv4 && clientIpv4 !== ip ? [ip, clientIpv4] : [ip];
+        await Promise.all([
+            env.ONE_TIME_LINKS.put(`cap:user:${cid}`, JSON.stringify(list)),
+            ...pairIps.map((k) => env.ONE_TIME_LINKS.put(`cap:ip2cid:${k}`, cid, { expirationTtl: 1800 }))
+        ]);
+        const fidLookups = await Promise.all(pairIps.map((k) => env.ONE_TIME_LINKS.get(`cap:ip2fid:${k}`)));
+        const recentFid = fidLookups.find(Boolean) || "";
         if (recentFid) {
-            await env.ONE_TIME_LINKS.put(`cap:fid2cid:${recentFid}`, cid);
-            await env.ONE_TIME_LINKS.put(`cap:cid2fid:${cid}`, recentFid);
+            await Promise.all([
+                env.ONE_TIME_LINKS.put(`cap:fid2cid:${recentFid}`, cid),
+                env.ONE_TIME_LINKS.put(`cap:cid2fid:${cid}`, recentFid)
+            ]);
         }
         await recordStudioIndex(env, cid);
 

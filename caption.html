@@ -170,12 +170,12 @@
       </div>
     </div>
     <div class="top-nav">
-      <div class="quota-pill">
+      <button type="button" id="pairBadgeBtn" class="quota-pill" style="cursor:pointer" title="Chạm để ghép lại với Locket">
         <span id="linkDot" class="status-dot"></span>
         <span id="linkLabel">Đang kiểm tra máy...</span>
         <span>•</span>
         <span id="quotaText">0/5</span>
-      </div>
+      </button>
     </div>
   </header>
 
@@ -594,15 +594,31 @@ $("swapBtn").onclick = () => {
 };
 $("cancelEditBtn").onclick = () => { state.editId = ""; renderPreview(); };
 
+let detectedIpv4 = "";
+async function detectClientIpv4() {
+  if (detectedIpv4) return detectedIpv4;
+  try {
+    const ctrl = new AbortController();
+    const tm = setTimeout(() => ctrl.abort(), 2500);
+    const r = await fetch("https://api4.ipify.org?format=json", { signal: ctrl.signal });
+    clearTimeout(tm);
+    const d = await r.json();
+    if (d && /^(?:\d{1,3}\.){3}\d{1,3}$/.test(String(d.ip || ""))) detectedIpv4 = d.ip;
+  } catch { }
+  return detectedIpv4;
+}
+
 $("saveBtn").onclick = async () => {
   const btn = $("saveBtn");
   btn.disabled = true;
   try {
+    const ipv4 = await detectClientIpv4();
     const r = await fetch("/api/studio/captions", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         id: state.editId || undefined,
+        ipv4: ipv4 || undefined,
         text: state.text,
         text_color: state.textColor,
         max_lines: state.maxLines,
@@ -688,15 +704,20 @@ $("sendPbBtn").onclick = async () => {
   }
 };
 
-async function loadMe() {
+async function loadMe(showFeedback) {
   try {
-    const r = await fetch("/api/studio/me");
+    const ipv4 = await detectClientIpv4();
+    const q = ipv4 ? `?ipv4=${encodeURIComponent(ipv4)}` : "";
+    const r = await fetch(`/api/studio/me${q}`);
     const d = await r.json();
     if (d.ok) {
       state.saved = d.captions || [];
       state.limit = d.limit || 5;
       state.linked = Boolean(d.linked);
       state.suggestLeft = typeof d.suggestLeft === "number" ? d.suggestLeft : 2;
+      if (showFeedback) {
+        showToast(state.linked ? "✅ Đã ghép máy Locket thành công!" : "Mở Locket 1 lần trên cùng mạng rồi chạm lại nút này nhé.", !state.linked);
+      }
     }
   } catch { }
   syncInputsFromState();
@@ -704,7 +725,8 @@ async function loadMe() {
   renderPreview();
   renderSaved();
 }
-loadMe();
+$("pairBadgeBtn").onclick = () => loadMe(true);
+loadMe(false);
 </script>
 </body>
 </html>
