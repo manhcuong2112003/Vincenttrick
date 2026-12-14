@@ -42,37 +42,39 @@
   .status-dot{width:7px;height:7px;border-radius:50%;background:var(--warn)}
   .status-dot.linked{background:var(--ok)}
 
-  /* Apple Segmented Control Tabs */
+  /* Apple Segmented Control Tabs (3 mục: Tạo mới / Đã lưu / Gửi mẫu) */
   .tabs{
-    display:inline-grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--surface);
-    padding:4px;border-radius:12px;margin-bottom:24px;width:100%;max-width:460px;
+    display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;background:var(--surface);
+    padding:4px;border-radius:12px;margin-bottom:20px;width:100%;max-width:520px;
   }
   .tab-btn{
-    border:0;background:transparent;color:var(--muted);padding:9px 14px;border-radius:9px;
-    font-weight:600;font-size:13.5px;cursor:pointer;transition:all .16s ease;
+    border:0;background:transparent;color:var(--muted);padding:9px 8px;border-radius:9px;
+    font-weight:600;font-size:13px;cursor:pointer;transition:all .16s ease;white-space:nowrap;
   }
   .tab-btn:hover{color:var(--text)}
   .tab-btn.active{background:#FFFFFF;color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,0.08),0 1px 2px rgba(0,0,0,0.04)}
 
-  .grid{display:grid;grid-template-columns:360px 1fr;gap:28px;align-items:start}
+  .grid{display:grid;grid-template-columns:340px 1fr;gap:24px;align-items:start}
   @media(max-width:820px){
-    .grid{grid-template-columns:1fr;gap:18px}
-    .preview-col{position:sticky;top:8px;z-index:20}
+    .grid{grid-template-columns:1fr;gap:14px}
+    .preview-col{position:sticky;top:6px;z-index:20}
+    .preview-col .card{padding:10px;border-radius:18px;box-shadow:0 6px 20px rgba(0,0,0,0.08)}
+    .preview-col .section-title{display:none}
   }
-  .card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:22px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:20px}
   .preview-col{position:sticky;top:20px}
   .preview-col .card{background:var(--surface);border-color:transparent}
 
-  /* Locket Mockup Preview — sole colorful hero on monochrome canvas */
+  /* Locket Mockup Preview — compact & clean on iPhone */
   .locket-stage{
-    position:relative; width:100%; aspect-ratio:1/1; max-height:300px; border-radius:28px; overflow:hidden;
+    position:relative; width:100%; aspect-ratio:1/1; max-height:280px; border-radius:24px; overflow:hidden;
     display:flex; align-items:flex-end; justify-content:center; padding:18px 14px;
-    background:#141416; box-shadow:0 12px 32px rgba(0,0,0,0.12);
+    background:#141416; box-shadow:0 10px 28px rgba(0,0,0,0.12);
   }
   .locket-stage.bg-light{background:#E5E5EA}
   .locket-stage.bg-sky{background:#DCEBFF}
   @media(max-width:820px){
-    .locket-stage{aspect-ratio:auto;height:136px;border-radius:20px;padding:14px}
+    .locket-stage{aspect-ratio:auto;height:108px;border-radius:16px;padding:12px}
   }
   .bg-switch{position:absolute;top:12px;right:12px;display:flex;gap:6px;background:rgba(255,255,255,0.16);backdrop-filter:blur(8px);padding:4px;border-radius:999px}
   .bg-dot{width:16px;height:16px;border-radius:50%;border:1.5px solid rgba(255,255,255,0.85);cursor:pointer}
@@ -179,23 +181,24 @@
     </div>
   </header>
 
-  <div class="tabs">
-    <button class="tab-btn active" id="tabCaption" type="button">✨ Tạo Caption Riêng</button>
-    <button class="tab-btn" id="tabPhotobooth" type="button">🖼️ Đề Xuất Khung Photobooth</button>
+  <div class="tabs" role="tablist">
+    <button class="tab-btn active" id="tabCaption" type="button" role="tab">Tạo Caption</button>
+    <button class="tab-btn" id="tabSaved" type="button" role="tab">Đã lưu (<span id="tabSavedCount">0</span>/5)</button>
+    <button class="tab-btn" id="tabPhotobooth" type="button" role="tab">Gửi mẫu khung</button>
   </div>
 
-  <!-- TAB 1: CAPTION STUDIO -->
+  <!-- TAB 1: CAPTION EDITOR (Sticky Preview siêu gọn, không nhét list hay hướng dẫn) -->
   <div id="panelCaption" class="grid">
-    <!-- Cột Trái: Preview -->
+    <!-- Cột Trái: Chỉ Preview -->
     <div class="preview-col">
       <div class="card">
         <div class="section-title">
-          <span>Xem trước trên Locket</span>
-          <span id="editBadge" class="hidden" style="color:#38bdf8">Đang sửa mẫu</span>
+          <span>Xem trước</span>
+          <span id="editBadge" class="hidden" style="color:var(--blue)">ĐANG SỬA</span>
         </div>
         <div id="stage" class="locket-stage">
           <div class="bg-switch">
-            <div class="bg-dot" style="background:#0c2444" data-bg="" title="Nền tối"></div>
+            <div class="bg-dot" style="background:#141416" data-bg="" title="Nền tối"></div>
             <div class="bg-dot" style="background:#f1f5f9" data-bg="bg-light" title="Nền sáng"></div>
             <div class="bg-dot" style="background:#38bdf8" data-bg="bg-sky" title="Nền xanh trời"></div>
           </div>
@@ -204,16 +207,7 @@
             <span id="capText">Caption của bạn</span>
           </div>
         </div>
-        <div id="contrastWarn" class="contrast-warn hidden">⚠️ Màu chữ đang khá gần màu nền — nên đổi sang Chữ Trắng hoặc Chữ Đen để dễ đọc hơn trên Locket.</div>
-        <div class="hint" id="syncHint">
-          💡 Mở Locket trên cùng mạng Wi-Fi/4G để tự ghép máy. Sau khi lưu, vuốt tắt Locket rồi mở lại 2 lần để thấy trong mục <b>Caption Custom (Tối đa 5)</b>.
-        </div>
-
-        <div class="section-title" style="margin-top:14px">
-          <span>Caption riêng của máy bạn</span>
-          <span id="savedCount">0/5</span>
-        </div>
-        <div id="savedList" class="saved-list"></div>
+        <div id="contrastWarn" class="contrast-warn hidden">Màu chữ gần trùng nền — nên đổi Trắng/Đen cho dễ đọc.</div>
       </div>
     </div>
 
@@ -285,7 +279,16 @@
     </div>
   </div>
 
-  <!-- TAB 2: PHOTOBOOTH SAMPLE UPLOAD -->
+  <!-- TAB 2: CAPTION ĐÃ LƯU CỦA MÁY -->
+  <div id="panelSaved" class="card hidden" style="max-width:640px;margin:0 auto">
+    <div class="section-title">
+      <span>Caption riêng của máy bạn</span>
+      <span id="savedCount">0/5</span>
+    </div>
+    <div id="savedList" class="saved-list"></div>
+  </div>
+
+  <!-- TAB 3: PHOTOBOOTH SAMPLE UPLOAD -->
   <div id="panelPhotobooth" class="card hidden" style="max-width:640px;margin:0 auto">
     <div class="section-title">
       <span>🖼️ Gửi ảnh mẫu khung Photobooth cho Admin</span>
@@ -400,7 +403,7 @@ function renderPreview() {
   const avgBgLum = colors.reduce((s, h) => s + hexLum(h), 0) / colors.length;
   const tLum = hexLum(state.textColor);
   const ratio = (Math.max(avgBgLum, tLum) + 0.05) / (Math.min(avgBgLum, tLum) + 0.05);
-  $("contrastWarn").classList.toggle("hidden", ratio >= 3.2);
+  $("contrastWarn").classList.toggle("hidden", ratio >= 2.2);
 }
 
 function renderStops() {
@@ -440,6 +443,7 @@ function renderStops() {
 function renderSaved() {
   $("quotaText").textContent = `${state.saved.length}/${state.limit}`;
   $("savedCount").textContent = `${state.saved.length}/${state.limit}`;
+  $("tabSavedCount").textContent = String(state.saved.length);
   $("linkDot").classList.toggle("linked", state.linked);
   $("linkLabel").textContent = state.linked ? "Đã ghép máy Locket" : "Chưa ghép Locket";
   $("suggestLeftText").textContent = `Còn ${state.suggestLeft}/2 lượt hôm nay`;
@@ -488,6 +492,7 @@ function renderSaved() {
       syncInputsFromState();
       renderStops();
       renderPreview();
+      switchMainTab("caption");
     };
     const delBtn = document.createElement("button");
     delBtn.className = "btn-danger";
@@ -549,15 +554,18 @@ PRESETS.forEach((cols) => {
   $("presets").append(c);
 });
 
-// Event listeners
-$("tabCaption").onclick = () => {
-  $("tabCaption").classList.add("active"); $("tabPhotobooth").classList.remove("active");
-  $("panelCaption").classList.remove("hidden"); $("panelPhotobooth").classList.add("hidden");
-};
-$("tabPhotobooth").onclick = () => {
-  $("tabPhotobooth").classList.add("active"); $("tabCaption").classList.remove("active");
-  $("panelPhotobooth").classList.remove("hidden"); $("panelCaption").classList.add("hidden");
-};
+// Tab switcher (3 tabs)
+function switchMainTab(name) {
+  $("tabCaption").classList.toggle("active", name === "caption");
+  $("tabSaved").classList.toggle("active", name === "saved");
+  $("tabPhotobooth").classList.toggle("active", name === "photobooth");
+  $("panelCaption").classList.toggle("hidden", name !== "caption");
+  $("panelSaved").classList.toggle("hidden", name !== "saved");
+  $("panelPhotobooth").classList.toggle("hidden", name !== "photobooth");
+}
+$("tabCaption").onclick = () => switchMainTab("caption");
+$("tabSaved").onclick = () => switchMainTab("saved");
+$("tabPhotobooth").onclick = () => switchMainTab("photobooth");
 document.querySelectorAll(".bg-dot").forEach((d) => {
   d.onclick = () => { $("stage").className = "locket-stage " + (d.dataset.bg || ""); };
 });
