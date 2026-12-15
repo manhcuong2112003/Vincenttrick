@@ -3,6 +3,44 @@
   "updatedAt": "2026-12-08",
   "filters": [
     {
+      "uid": "photobooth_cinnamoroll_1cut",
+      "name": "Cinnamoroll Mây Xanh ☁️",
+      "prompt": "Cute kawaii Cinnamoroll Mây Xanh ☁️ 1-cut photobooth frame",
+      "productUrl": null,
+      "colors": [
+        "#38BDF8",
+        "#BAE6FD"
+      ],
+      "icon": {
+        "url": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_cinnamoroll_1cut.png",
+        "sfSymbol": "sparkles"
+      },
+      "textColor": "#FFFFFF",
+      "style": "cutout",
+      "overlay": true,
+      "overlayImageUrl": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_cinnamoroll_1cut.png",
+      "referenceImages": []
+    },
+    {
+      "uid": "photobooth_kuromi_1cut",
+      "name": "Kuromi Tím Ren 🖤",
+      "prompt": "Cute kawaii Kuromi Tím Ren 🖤 1-cut photobooth frame",
+      "productUrl": null,
+      "colors": [
+        "#6B21A8",
+        "#18181B"
+      ],
+      "icon": {
+        "url": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_kuromi_1cut.png",
+        "sfSymbol": "sparkles"
+      },
+      "textColor": "#FFFFFF",
+      "style": "cutout",
+      "overlay": true,
+      "overlayImageUrl": "https://vincenttrick.pages.dev/assets/photobooth/icons/icon_photobooth_kuromi_1cut.png",
+      "referenceImages": []
+    },
+    {
       "uid": "photobooth_cute_cat_2x2",
       "name": "Mèo Hồng Đáng Yêu 🐱",
       "prompt": "Cute Y2K Mèo Hồng Đáng Yêu 🐱 4-cut photobooth frame",
@@ -1926,6 +1964,8 @@
         "vi": "Khung 1 Ô 📸"
       },
       "filterIds": [
+        "photobooth_cinnamoroll_1cut",
+        "photobooth_kuromi_1cut",
         "photobooth_hellokitty_pastel_car",
         "photobooth_pink_star_crown",
         "photobooth_kitty_star_burgundy",

@@ -2258,6 +2258,42 @@
           "radius": 24
         }
       ]
+    },
+    "photobooth_kuromi_1cut": {
+      "id": "photobooth_kuromi_1cut",
+      "title": "Kuromi Tím Ren 🖤",
+      "category": "trend",
+      "shots": 1,
+      "width": 2048,
+      "height": 2048,
+      "frame_file": "frames/photobooth_kuromi_1cut.png",
+      "slots": [
+        {
+          "x": 307,
+          "y": 308,
+          "w": 1435,
+          "h": 1436,
+          "radius": 24
+        }
+      ]
+    },
+    "photobooth_cinnamoroll_1cut": {
+      "id": "photobooth_cinnamoroll_1cut",
+      "title": "Cinnamoroll Mây Xanh ☁️",
+      "category": "trend",
+      "shots": 1,
+      "width": 2048,
+      "height": 2048,
+      "frame_file": "frames/photobooth_cinnamoroll_1cut.png",
+      "slots": [
+        {
+          "x": 250,
+          "y": 370,
+          "w": 1550,
+          "h": 1426,
+          "radius": 24
+        }
+      ]
     }
   }
 }
