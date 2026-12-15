@@ -71,8 +71,8 @@
 
   <div class="tabs" role="tablist">
     <button class="tab active" data-tab="sys" type="button">Hệ thống</button>
-    <button class="tab" data-tab="dns" type="button">Khách DNS</button>
-    <button class="tab" data-tab="cap" type="button">Caption</button>
+    <button class="tab" data-tab="cap" type="button">Khách hàng</button>
+    <button class="tab" data-tab="dns" type="button">Gói DNS</button>
     <button class="tab" data-tab="dbg" type="button">Debug</button>
   </div>
 
@@ -93,6 +93,12 @@
       </div>
       <div id="genLinkBox" class="hidden" style="margin-top:8px">
         <input id="genLinkOut" readonly>
+      </div>
+      <div class="row" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border)">
+        <span class="sub">Copy Module:</span>
+        <button class="btn sm" id="btnCopyCombo" type="button">🌟 Combo</button>
+        <button class="btn sm" id="btnCopyLocket" type="button">👑 Locket</button>
+        <button class="btn sm" id="btnCopyYt" type="button">🎬 YouTube</button>
       </div>
     </div>
 
@@ -141,10 +147,11 @@
     </div>
   </section>
 
-  <!-- TAB 3: CAPTION STUDIO -->
+  <!-- TAB 3: QUẢN LÝ KHÁCH HÀNG (MÃ MÁY CAPTION + LIMIT FILTER AI) -->
   <section id="tab-cap" class="hidden">
     <div class="card">
-      <div class="card-title"><span>Quản lý máy &amp; Custom Caption</span><span id="capCount">0</span></div>
+      <div class="card-title"><span>👥 Quản lý khách hàng (Mã máy)</span><span id="capCount">0</span></div>
+      <input id="capSearch" type="search" placeholder="Tìm theo tên khách hoặc mã máy..." style="margin-bottom:10px">
       <div id="capList"></div>
     </div>
   </section>
@@ -249,25 +256,59 @@ function renderDns() {
 }
 
 function renderCaps() {
-  const devs = state.studioDevices || [];
+  const q = ($("capSearch").value || "").trim().toLowerCase();
+  const globalLim = state?.aiLimit?.dailyLimit ?? 5;
+  const devs = (state.studioDevices || []).filter((d) => !q || String(d.name).toLowerCase().includes(q) || String(d.cid).toLowerCase().includes(q));
   $("capCount").textContent = `${devs.length} máy`;
-  $("capList").innerHTML = devs.length ? devs.map((d) => `
+  const presets = [2, 3, 5, 10, 20, 0, -1];
+  $("capList").innerHTML = devs.length ? devs.map((d) => {
+    const ov = d.aiLimitOverride;
+    const effLim = ov === null || ov === undefined ? globalLim : ov;
+    const limLbl = effLim === -1 ? "🔴 Khóa AI" : (effLim === 0 ? "♾️" : `${effLim}`);
+    const isCustomNum = ov !== null && ov !== undefined && !presets.includes(ov);
+    const selVal = ov === null || ov === undefined ? "" : String(ov);
+    return `
     <div class="list-item">
       <div class="item-head">
-        <div><b>${esc(d.name || d.cid.slice(0, 8))}</b> <span class="sub">${d.linked ? "🟢 Đã ghép" : "⚪ Chưa ghép"}</span></div>
-        ${d.banned ? '<span class="badge err">Đang chặn</span>' : `<span class="badge">${d.caps.length} mẫu</span>`}
+        <div>
+          <b>${esc(d.name || "(Chưa đặt tên)")}</b>
+          <span class="sub">• <code>${esc(d.cid.slice(0, 8))}</code> ${d.linked ? "🟢" : "⚪"}</span>
+        </div>
+        <div class="row" style="gap:4px">
+          <span class="badge ${effLim === -1 ? "err" : "ok"}">AI: ${d.aiUsedToday || 0}/${limLbl}</span>
+          ${d.banned ? '<span class="badge err">Chặn</span>' : ""}
+        </div>
+      </div>
+      <div class="row" style="flex-wrap:nowrap;margin-bottom:8px">
+        <input id="nm-${esc(d.cid)}" value="${esc(d.name)}" placeholder="Điền tên khách hàng..." maxlength="30">
+        <button class="btn sm pri" style="flex:none" onclick="saveDevName('${esc(d.cid)}')">💾 Lưu tên</button>
+      </div>
+      <div class="row" style="flex-wrap:nowrap;margin-bottom:8px">
+        <span class="sub" style="flex:none">Limit AI:</span>
+        <select onchange="setDevAiLim('${esc(d.cid)}',this.value)">
+          <option value="" ${selVal === "" ? "selected" : ""}>Mặc định (${globalLim === 0 ? "♾️" : globalLim + "/ngày"})</option>
+          <option value="2" ${selVal === "2" ? "selected" : ""}>2 lượt/ngày</option>
+          <option value="3" ${selVal === "3" ? "selected" : ""}>3 lượt/ngày</option>
+          <option value="5" ${selVal === "5" ? "selected" : ""}>5 lượt/ngày</option>
+          <option value="10" ${selVal === "10" ? "selected" : ""}>10 lượt/ngày</option>
+          <option value="20" ${selVal === "20" ? "selected" : ""}>20 lượt/ngày</option>
+          <option value="0" ${selVal === "0" ? "selected" : ""}>♾️ Không giới hạn</option>
+          <option value="-1" ${selVal === "-1" ? "selected" : ""}>🔴 Khóa AI riêng</option>
+          ${isCustomNum ? `<option value="${ov}" selected>Tùy chỉnh: ${ov} lượt/ngày</option>` : ""}
+        </select>
+        <button class="btn sm" style="flex:none" onclick="customDevAiLim('${esc(d.cid)}',${ov ?? globalLim})" title="Nhập số tùy chỉnh">✏️</button>
       </div>
       <div style="margin-bottom:8px">
         ${d.caps.map((c) => {
           const bg = (c.colors && c.colors.length > 1) ? `linear-gradient(90deg,${c.colors.join(",")})` : (c.colors?.[0] || "#3B0764");
           return `<span class="cap-chip" style="background:${bg};color:${esc(c.text_color || "#fff")}">${esc((c.icon?.data ? c.icon.data + " " : "") + c.text)} <button style="border:0;background:rgba(0,0,0,.25);color:#fff;border-radius:99px;width:18px;height:18px;cursor:pointer" onclick="delCap('${esc(d.cid)}','${esc(c.id)}')">×</button></span>`;
-        }).join("") || '<span class="sub">(Không có caption)</span>'}
+        }).join("") || '<span class="sub">(Chưa tạo caption)</span>'}
       </div>
       <div class="row">
-        <button class="btn sm" onclick="renameDev('${esc(d.cid)}','${esc(d.name)}')">✏️ Đổi tên</button>
         <button class="btn sm ${d.banned ? "ok" : "err"}" onclick="banDev('${esc(d.cid)}',${!d.banned})">${d.banned ? "🔓 Gỡ chặn" : "🚫 Chặn 7d"}</button>
       </div>
-    </div>`).join("") : '<div class="sub">Chưa có máy nào tạo caption.</div>';
+    </div>`;
+  }).join("") : '<div class="sub">Chưa có mã máy khách nào.</div>';
 }
 
 async function loadOverview() {
@@ -301,9 +342,21 @@ window.dnsAct = async (action, id, days) => {
 };
 window.delCap = (cid, capId) => doAction({ action: "studio_del_caption", cid, capId }, "✔ Đã xóa caption");
 window.banDev = (cid, ban) => doAction({ action: "studio_ban", cid, ban }, ban ? "🚫 Đã chặn 7 ngày" : "🔓 Đã gỡ chặn");
-window.renameDev = (cid, cur) => {
-  const name = prompt("Đặt tên cho máy:", cur || "");
-  if (name !== null) doAction({ action: "studio_rename", cid, name }, "✔ Đã lưu tên");
+window.saveDevName = (cid) => {
+  const el = document.getElementById("nm-" + cid);
+  if (el) doAction({ action: "studio_rename", cid, name: el.value.trim() }, "✔ Đã lưu tên khách");
+};
+window.setDevAiLim = (cid, val) => {
+  const limit = val === "" ? null : Number(val);
+  doAction({ action: "studio_ai_limit", cid, limit }, limit === null ? "✔ Đã đặt về mặc định" : (limit === 0 ? "✔ Đã mở không giới hạn AI" : (limit === -1 ? "🔴 Đã khóa AI khách này" : `✔ Đã đặt ${limit} lượt AI/ngày`)));
+};
+window.customDevAiLim = (cid, cur) => {
+  const raw = prompt("Nhập số lượt Filter AI/ngày (0 = không giới hạn, -1 = khóa AI, để trống = mặc định):", cur ?? "");
+  if (raw === null) return;
+  const trimmed = raw.trim();
+  if (trimmed === "") return window.setDevAiLim(cid, "");
+  if (!/^-?\d+$/.test(trimmed)) return toast("⚠️ Nhập số nguyên hợp lệ");
+  window.setDevAiLim(cid, trimmed);
 };
 
 document.querySelectorAll(".tab").forEach((b) => b.onclick = () => {
@@ -332,7 +385,11 @@ $("btnCreateDns").onclick = async () => {
   const res = await doAction({ action: "dns_create", name, days: Number($("dnsDaysIn").value) }, "✔ Đã tạo gói DNS");
   if (res && res.url) { $("dnsNameIn").value = ""; copyText(res.url); }
 };
+$("btnCopyCombo").onclick = () => copyText(`${state?.pagesBase || "https://vincenttrick.pages.dev"}/combo.module`);
+$("btnCopyLocket").onclick = () => copyText(`${state?.pagesBase || "https://vincenttrick.pages.dev"}/locket.module`);
+$("btnCopyYt").onclick = () => copyText(`${state?.pagesBase || "https://vincenttrick.pages.dev"}/youtube.module`);
 $("dnsSearch").oninput = renderDns;
+$("capSearch").oninput = renderCaps;
 
 if (tg) { tg.ready(); tg.expand(); }
 if (!initData) {

@@ -460,8 +460,8 @@ async function saveAiLimitConfig(env, cfg) {
     }));
 }
 
-function getAiActorKey(request, authHeader) {
-    // Ưu tiên UID từ Firebase JWT để nhiều máy chung Wi-Fi không bị tính chung lượt
+function extractUidAndIp(request, authHeader) {
+    let uid = "";
     try {
         const token = String(authHeader || "").replace(/^Bearer\s+/i, "").trim();
         const parts = token.split(".");
@@ -469,26 +469,71 @@ function getAiActorKey(request, authHeader) {
             const b64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
             const padded = b64 + "=".repeat((4 - (b64.length % 4)) % 4);
             const payload = JSON.parse(atob(padded));
-            const uid = String(payload.user_id || payload.sub || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 36);
-            if (uid && uid.length >= 6) return `u_${uid}`;
+            const rawUid = String(payload.user_id || payload.sub || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 36);
+            if (rawUid && rawUid.length >= 6) uid = rawUid;
         }
     } catch { }
     const ip = String(request.headers.get("cf-connecting-ip") || request.headers.get("x-forwarded-for") || "unknown")
-        .split(",")[0].trim().replace(/[^a-zA-Z0-9._:-]/g, "").slice(0, 40);
-    return `ip_${ip || "unknown"}`;
+        .split(",")[0].trim().replace(/[^a-zA-Z0-9._:-]/g, "").slice(0, 40) || "unknown";
+    return { uid, ip };
+}
+
+async function resolveCustomerCid(env, uid, ip) {
+    if (!env?.ONE_TIME_LINKS) return "";
+    if (uid) {
+        const mapped = await env.ONE_TIME_LINKS.get(`cap:uid2cid:${uid}`);
+        if (mapped) return mapped;
+    }
+    if (ip && ip !== "unknown") {
+        const byIp = await env.ONE_TIME_LINKS.get(`cap:ip2cid:${ip}`);
+        if (byIp) {
+            // Lưu liên kết lâu dài uid -> cid để đổi mạng 4G/Wi-Fi vẫn nhận đúng khách hàng
+            if (uid) {
+                await Promise.all([
+                    env.ONE_TIME_LINKS.put(`cap:uid2cid:${uid}`, byIp),
+                    env.ONE_TIME_LINKS.put(`cap:cid2uid:${byIp}`, uid)
+                ]).catch(() => { });
+            }
+            return byIp;
+        }
+    }
+    return "";
 }
 
 async function checkAiFluxQuota(env, request, authHeader) {
-    const actorKey = getAiActorKey(request, authHeader);
-    if (!env?.ONE_TIME_LINKS) return { allowed: true, actorKey, used: 0, limit: 0 };
+    const { uid, ip } = extractUidAndIp(request, authHeader);
+    const cid = await resolveCustomerCid(env, uid, ip);
+    const actorKey = cid ? `c_${cid}` : (uid ? `u_${uid}` : `ip_${ip}`);
+    if (!env?.ONE_TIME_LINKS) return { allowed: true, actorKey, cid, used: 0, limit: 0 };
+
     const cfg = await getAiLimitConfig(env);
     if (!cfg.enabled) {
         return {
             allowed: false,
             actorKey,
+            cid,
             reason: "Filter AI FLUX đang tạm bảo trì. Photobooth & Sticker vẫn hoạt động bình thường!"
         };
     }
+
+    // Kiểm tra limit riêng của từng khách hàng (nếu admin đã set trong Dashboard)
+    let effectiveLimit = cfg.dailyLimit;
+    if (cid) {
+        const rawOverride = await env.ONE_TIME_LINKS.get(`cap:ai_lim:${cid}`);
+        if (rawOverride !== null && rawOverride !== "") {
+            const ov = Number(rawOverride);
+            if (ov === -1) {
+                return {
+                    allowed: false,
+                    actorKey,
+                    cid,
+                    reason: "Tài khoản này đang bị tạm khóa Filter AI. Photobooth & Sticker vẫn dùng bình thường!"
+                };
+            }
+            if (Number.isFinite(ov) && ov >= 0) effectiveLimit = Math.floor(ov);
+        }
+    }
+
     if (cfg.cooldownSec > 0) {
         const cdKey = `ai:cd:${actorKey}`;
         const lastTs = Number(await env.ONE_TIME_LINKS.get(cdKey)) || 0;
@@ -497,6 +542,7 @@ async function checkAiFluxQuota(env, request, authHeader) {
             return {
                 allowed: false,
                 actorKey,
+                cid,
                 reason: `Vui lòng đợi ${remainSec} giây trước khi chụp Filter AI tiếp theo.`
             };
         }
@@ -505,16 +551,17 @@ async function checkAiFluxQuota(env, request, authHeader) {
     const dateKey = getVietnamDateKey();
     const useKey = `ai:use:${dateKey}:${actorKey}`;
     const used = Number(await env.ONE_TIME_LINKS.get(useKey)) || 0;
-    if (cfg.dailyLimit > 0 && used >= cfg.dailyLimit) {
+    if (effectiveLimit > 0 && used >= effectiveLimit) {
         return {
             allowed: false,
             actorKey,
+            cid,
             used,
-            limit: cfg.dailyLimit,
-            reason: `Bạn đã dùng hết ${cfg.dailyLimit} lượt Filter AI hôm nay. Photobooth & Sticker vẫn dùng không giới hạn!`
+            limit: effectiveLimit,
+            reason: `Bạn đã dùng hết ${effectiveLimit} lượt Filter AI hôm nay. Photobooth & Sticker vẫn dùng không giới hạn!`
         };
     }
-    return { allowed: true, actorKey, used, limit: cfg.dailyLimit };
+    return { allowed: true, actorKey, cid, used, limit: effectiveLimit };
 }
 
 async function recordAiFluxSuccess(env, actorKey) {
@@ -715,20 +762,35 @@ async function handleAdminApi(request, env, url) {
             loadDnsUsers(env),
             env.ONE_TIME_LINKS.get("cap:index")
         ]);
+        const dateKey = getVietnamDateKey();
         const cids = rawCapIdx ? JSON.parse(rawCapIdx) : [];
-        const studioDevices = (await Promise.all([...cids].reverse().slice(0, 30).map(async (cid) => {
-            const [caps, name, fid, banned] = await Promise.all([
+        const studioDevices = await Promise.all([...cids].reverse().slice(0, 60).map(async (cid) => {
+            const [caps, name, fid, uid, banned, rawAiLim, aiUsed] = await Promise.all([
                 loadStudioCaptions(env, cid),
                 env.ONE_TIME_LINKS.get(`cap:name:${cid}`),
                 env.ONE_TIME_LINKS.get(`cap:cid2fid:${cid}`),
-                env.ONE_TIME_LINKS.get(`cap:ban:c:${cid}`)
+                env.ONE_TIME_LINKS.get(`cap:cid2uid:${cid}`),
+                env.ONE_TIME_LINKS.get(`cap:ban:c:${cid}`),
+                env.ONE_TIME_LINKS.get(`cap:ai_lim:${cid}`),
+                env.ONE_TIME_LINKS.get(`ai:use:${dateKey}:c_${cid}`)
             ]);
-            return { cid, name: (name || "").trim(), linked: Boolean(fid), banned: Boolean(banned), caps };
-        }))).filter((d) => d.caps.length > 0 || d.name || d.banned);
+            const aiLimitOverride = (rawAiLim !== null && rawAiLim !== "") ? Number(rawAiLim) : null;
+            return {
+                cid,
+                name: (name || "").trim(),
+                linked: Boolean(fid || uid),
+                aiLinked: Boolean(uid),
+                banned: Boolean(banned),
+                aiLimitOverride,
+                aiUsedToday: Number(aiUsed) || 0,
+                caps
+            };
+        }));
 
         return adminJson({
             ok: true,
-            dateKey: getVietnamDateKey(),
+            dateKey,
+            pagesBase,
             monitor,
             gateState: gateState || "on",
             aiLimit,
@@ -815,6 +877,20 @@ async function handleAdminApi(request, env, url) {
             if (!cid) return adminJson({ ok: false, error: "Thiếu cid" }, 400);
             if (name) await env.ONE_TIME_LINKS.put(`cap:name:${cid}`, name);
             else await env.ONE_TIME_LINKS.delete(`cap:name:${cid}`);
+            return adminJson({ ok: true });
+        }
+        if (act === "studio_ai_limit") {
+            const cid = String(body.cid || "").trim();
+            if (!cid) return adminJson({ ok: false, error: "Thiếu cid" }, 400);
+            if (body.limit === null || body.limit === "" || body.limit === undefined) {
+                await env.ONE_TIME_LINKS.delete(`cap:ai_lim:${cid}`);
+            } else {
+                const n = Math.floor(Number(body.limit));
+                if (!Number.isFinite(n) || n < -1 || n > 500) {
+                    return adminJson({ ok: false, error: "Limit phải từ -1 đến 500" }, 400);
+                }
+                await env.ONE_TIME_LINKS.put(`cap:ai_lim:${cid}`, String(n));
+            }
             return adminJson({ ok: true });
         }
         if (act === "studio_del_caption") {
@@ -1688,7 +1764,7 @@ async function recordStudioIndex(env, cid) {
         const arr = raw ? JSON.parse(raw) : [];
         const list = Array.isArray(arr) ? arr.filter((x) => x !== cid) : [];
         list.push(cid);
-        await env.ONE_TIME_LINKS.put("cap:index", JSON.stringify(list.slice(-40)));
+        await env.ONE_TIME_LINKS.put("cap:index", JSON.stringify(list.slice(-100)));
     } catch { }
 }
 
