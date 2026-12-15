@@ -155,6 +155,18 @@
   .dropzone:hover{border-color:var(--ink);background:#EFEFF4}
   .dropzone img{max-width:100%;max-height:260px;border-radius:12px;margin-top:12px;object-fit:contain}
   .contrast-warn{margin-top:10px;padding:8px 11px;border-radius:10px;background:#FEF3C7;color:#92400E;font-size:12px;font-weight:600}
+  .tpl-btn{border:1px solid var(--border-strong);background:#fff;color:var(--text);font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:999px;cursor:pointer}
+  .tpl-btn:hover{background:var(--surface)}
+  .tpl-ov{position:fixed;inset:0;background:rgba(0,0,0,.42);z-index:100;display:flex;align-items:flex-end;justify-content:center;padding:12px}
+  @media(min-width:640px){.tpl-ov{align-items:center}}
+  .tpl-sheet{width:100%;max-width:520px;max-height:78vh;background:#fff;border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 20px 50px rgba(0,0,0,.22)}
+  .tpl-chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+  .tpl-chips::-webkit-scrollbar{display:none}
+  .tpl-chips button{flex:none;border:1px solid var(--border);background:var(--surface);color:var(--muted);font-size:12px;font-weight:600;padding:6px 12px;border-radius:999px;cursor:pointer}
+  .tpl-chips button.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .tpl-grid{display:flex;flex-wrap:wrap;gap:8px;overflow-y:auto;padding:2px 0 4px}
+  .tpl-item{border:0;padding:7px 12px;border-radius:999px;font-size:12.5px;font-weight:700;cursor:pointer;transition:transform .12s}
+  .tpl-item:active{transform:scale(.96)}
   button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
   @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 </style>
@@ -215,7 +227,10 @@
       <div class="field">
         <div class="section-title">
           <span>1. Nội dung &amp; Màu chữ</span>
-          <span id="charCount">0/45</span>
+          <span style="display:flex;align-items:center;gap:8px">
+            <button type="button" class="tpl-btn" id="openTplBtn">✨ Gợi ý</button>
+            <span id="charCount">0/45</span>
+          </span>
         </div>
         <input id="textInput" type="text" maxlength="45" placeholder="Nhập nội dung caption của bạn..." value="Caption của bạn">
         <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap">
@@ -256,6 +271,8 @@
             <button type="button" data-mode="grad3">3 màu</button>
           </div>
           <button type="button" class="icon-btn" id="swapBtn">⇅ Đảo chiều</button>
+          <button type="button" class="icon-btn" id="randColorBtn" title="Phối màu ngẫu nhiên">🎲 Ngẫu nhiên</button>
+          <button type="button" class="icon-btn" id="autoContrastBtn" title="Tự chọn chữ Trắng/Đen dễ đọc">Aa Tự động</button>
         </div>
 
         <div class="stops-row" id="stopsRow"></div>
@@ -321,6 +338,17 @@
       <input id="pbNote" type="text" maxlength="120" placeholder="VD: Khung Hello Kitty viền hồng, bỏ chữ góc dưới...">
     </div>
     <button id="sendPbBtn" class="btn-primary" type="button">🚀 Gửi ảnh mẫu cho Admin</button>
+  </div>
+</div>
+
+<div id="tplModal" class="tpl-ov hidden" role="dialog" aria-modal="true" aria-label="Kho caption gợi ý">
+  <div class="tpl-sheet">
+    <div class="section-title" style="margin:0">
+      <span>✨ Kho Caption Gợi Ý (Chạm để dùng)</span>
+      <button type="button" class="tpl-btn" id="closeTplBtn">Đóng</button>
+    </div>
+    <div class="tpl-chips" id="tplCats"></div>
+    <div class="tpl-grid" id="tplGrid"></div>
   </div>
 </div>
 
@@ -593,6 +621,85 @@ $("swapBtn").onclick = () => {
   else if (state.mode === "grad3") [state.stops[0], state.stops[2]] = [state.stops[2], state.stops[0]];
   renderStops(); renderPreview();
 };
+function autoContrastText(colors) {
+  const avg = colors.reduce((s, h) => s + hexLum(h), 0) / colors.length;
+  return avg > 0.42 ? "#111827" : "#FFFFFF";
+}
+function randHex() {
+  const h = Math.random() * 360, s = 0.65 + Math.random() * 0.25, l = 0.46 + Math.random() * 0.16;
+  const a = s * Math.min(l, 1 - l);
+  const f = (n) => { const k = (n + h / 30) % 12; return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, "0"); };
+  return ("#" + f(0) + f(8) + f(4)).toUpperCase();
+}
+$("randColorBtn").onclick = () => {
+  state.stops = [randHex(), randHex(), randHex()];
+  if (state.mode === "solid") state.mode = "grad2";
+  state.textColor = autoContrastText(getEffectiveColors());
+  syncInputsFromState(); renderStops(); renderPreview();
+};
+$("autoContrastBtn").onclick = () => {
+  state.textColor = autoContrastText(getEffectiveColors());
+  syncInputsFromState(); renderPreview();
+};
+
+const CAP_TEMPLATES = [
+  ["chill","🌙","chill phết",["#0F172A","#1E3A8A"]],
+  ["chill","☁️","hôm nay nhẹ nhàng",["#0284C7","#38BDF8"]],
+  ["chill","🎵","nghe nhạc một mình",["#3B0764","#9333EA"]],
+  ["chill","✨","một ngày bình yên",["#065F46","#34D399"]],
+  ["cafe","☕","đi cà phê khum?",["#78350F","#D97706"]],
+  ["cafe","🧋","trà sữa cứu rỗi",["#9D174D","#F472B6"]],
+  ["cafe","🍰","nạp đường gấp",["#EA580C","#FDBA74"]],
+  ["cafe","🥐","sáng nay ăn gì",["#CA8A04","#FDE047"]],
+  ["love","💗","miss u so much",["#BE185D","#F472B6"]],
+  ["love","🎀","nhớ người ấy",["#9F1239","#FB7185"]],
+  ["love","💌","gửi chút thương",["#7C3AED","#EC4899"]],
+  ["love","🫶","chỉ muốn bên cậu",["#DB2777","#F9A8D4"]],
+  ["work","📚","chạy deadline sấp mặt",["#111827","#374151"]],
+  ["work","💻","cày tiếp thôi",["#1E293B","#0284C7"]],
+  ["work","😴","buồn ngủ quá trời",["#312E81","#6366F1"]],
+  ["work","🔋","hết pin 1% rồi",["#991B1B","#EF4444"]],
+  ["meme","🔥","quá là điện ảnh",["#B91C1C","#F97316"]],
+  ["meme","🤡","ổn nhưng không ổn",["#4C1D95","#A855F7"]],
+  ["meme","💸","đầu tháng giàu sang",["#065F46","#10B981"]],
+  ["meme","🫠","tan chảy luôn rồi",["#0E7490","#22D3EE"]]
+];
+const TPL_CATS = [["all","Tất cả"],["chill","Chill"],["cafe","Cà phê"],["love","Thả thính"],["work","Học/Làm"],["meme","Meme"]];
+let tplCat = "all";
+function renderTplModal() {
+  $("tplCats").innerHTML = TPL_CATS.map(([k, lb]) => `<button type="button" class="${tplCat === k ? "active" : ""}" data-tcat="${k}">${lb}</button>`).join("");
+  const items = CAP_TEMPLATES.filter((t) => tplCat === "all" || t[0] === tplCat);
+  $("tplGrid").innerHTML = "";
+  for (const [, em, txt, cols] of items) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "tpl-item";
+    const tc = autoContrastText(cols);
+    b.style.background = bgCss(cols);
+    b.style.color = tc;
+    b.textContent = `${em} ${txt}`;
+    b.onclick = () => {
+      state.emoji = em;
+      state.text = txt;
+      state.mode = "grad2";
+      state.stops = [cols[0], cols[1], state.stops[2]];
+      state.bias = "mid";
+      state.textColor = tc;
+      syncInputsFromState(); renderStops(); renderPreview();
+      $("tplModal").classList.add("hidden");
+    };
+    $("tplGrid").append(b);
+  }
+}
+$("tplCats").onclick = (e) => {
+  const b = e.target.closest("[data-tcat]");
+  if (!b) return;
+  tplCat = b.dataset.tcat;
+  renderTplModal();
+};
+$("openTplBtn").onclick = () => { renderTplModal(); $("tplModal").classList.remove("hidden"); };
+$("closeTplBtn").onclick = () => $("tplModal").classList.add("hidden");
+$("tplModal").onclick = (e) => { if (e.target === $("tplModal")) $("tplModal").classList.add("hidden"); };
 $("cancelEditBtn").onclick = () => { state.editId = ""; renderPreview(); };
 
 let detectedIpv4 = "";

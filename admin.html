@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Vincent Admin — Telegram Mini App</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root{
+    --bg:var(--tg-theme-bg-color,#F5F5F7);
+    --card:var(--tg-theme-secondary-bg-color,#FFFFFF);
+    --text:var(--tg-theme-text-color,#111111);
+    --sub:var(--tg-theme-hint-color,#6E6E73);
+    --accent:var(--tg-theme-button-color,#0071E3);
+    --accent-text:var(--tg-theme-button-text-color,#FFFFFF);
+    --border:rgba(128,128,128,.16);
+    --ok:#16A34A; --warn:#D97706; --err:#DC2626;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;
+    background:var(--bg);color:var(--text);padding:14px 14px 48px;max-width:760px;margin:0 auto;font-size:14px;
+  }
+  .head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+  .head h1{font-size:18px;font-weight:700;letter-spacing:-.02em}
+  .sub{font-size:12px;color:var(--sub)}
+  .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:var(--card);padding:4px;border-radius:14px;border:1px solid var(--border);margin-bottom:14px}
+  .tab{border:0;background:transparent;color:var(--sub);font:inherit;font-size:12.5px;font-weight:600;padding:8px 4px;border-radius:10px;cursor:pointer}
+  .tab.active{background:var(--accent);color:var(--accent-text)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px;margin-bottom:12px}
+  .card-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--sub);margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .stat{padding:10px;border-radius:12px;background:var(--bg);border:1px solid var(--border)}
+  .stat b{display:block;font-size:18px;margin-top:2px}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .btn{border:1px solid var(--border);background:var(--bg);color:var(--text);font:inherit;font-size:13px;font-weight:600;padding:8px 12px;border-radius:10px;cursor:pointer}
+  .btn.pri{background:var(--accent);color:var(--accent-text);border-color:transparent}
+  .btn.ok{background:var(--ok);color:#fff;border-color:transparent}
+  .btn.err{background:var(--err);color:#fff;border-color:transparent}
+  .btn.sm{padding:5px 9px;font-size:12px;border-radius:8px}
+  .btn:disabled{opacity:.5;cursor:wait}
+  input,select{width:100%;padding:9px 11px;border-radius:10px;border:1px solid var(--border);background:var(--bg);color:var(--text);font:inherit;font-size:13.5px}
+  .list-item{padding:10px;border-radius:12px;background:var(--bg);border:1px solid var(--border);margin-bottom:8px}
+  .item-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+  .badge{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:rgba(128,128,128,.15)}
+  .badge.ok{background:rgba(22,163,74,.16);color:var(--ok)}
+  .badge.err{background:rgba(220,38,38,.16);color:var(--err)}
+  .cap-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;font-size:12px;font-weight:600;margin:3px 4px 3px 0}
+  .hidden{display:none!important}
+  .lock{text-align:center;padding:48px 20px}
+  .lock h2{font-size:18px;margin:10px 0 6px}
+  pre{font-size:11.5px;overflow:auto;background:var(--bg);padding:10px;border-radius:10px;border:1px solid var(--border);white-space:pre-wrap;word-break:break-word}
+  .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#111;color:#fff;padding:9px 16px;border-radius:99px;font-size:12.5px;font-weight:600;display:none;z-index:99;max-width:90vw;text-align:center}
+</style>
+</head>
+<body>
+<div id="lockView" class="card lock hidden">
+  <div style="font-size:40px">🔒</div>
+  <h2>Chỉ mở từ Bot Telegram</h2>
+  <p class="sub" id="lockMsg">Gõ lệnh <b>/admin</b> trong Bot Telegram của bạn để mở Admin Panel (không cần mật khẩu).</p>
+</div>
+
+<div id="appView" class="hidden">
+  <div class="head">
+    <div>
+      <h1>Vincent Admin</h1>
+      <div class="sub" id="headSub">Đang tải dữ liệu...</div>
+    </div>
+    <button class="btn sm" id="refreshBtn" type="button">🔄 Tải lại</button>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button class="tab active" data-tab="sys" type="button">Hệ thống</button>
+    <button class="tab" data-tab="dns" type="button">Khách DNS</button>
+    <button class="tab" data-tab="cap" type="button">Caption</button>
+    <button class="tab" data-tab="dbg" type="button">Debug</button>
+  </div>
+
+  <!-- TAB 1: HỆ THỐNG & AI LIMIT -->
+  <section id="tab-sys">
+    <div class="card">
+      <div class="card-title"><span>Tổng quan hôm nay</span><span id="dateLbl"></span></div>
+      <div class="grid2">
+        <div class="stat"><span class="sub">VPS Photobooth</span><b id="stVps">—</b></div>
+        <div class="stat"><span class="sub">FLUX AI hôm nay</span><b id="stAiToday">0 lượt</b></div>
+        <div class="stat"><span class="sub">Khách DNS active</span><b id="stDns">0</b></div>
+        <div class="stat"><span class="sub">Cổng Token Portal</span><b id="stGate">—</b></div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn sm" id="btnPing" type="button">📡 Ping VPS</button>
+        <button class="btn sm" id="btnToggleGate" type="button">🔓 Đổi Cổng Token</button>
+        <button class="btn sm pri" id="btnGenLink" type="button">🔗 Tạo Link 1-lần</button>
+      </div>
+      <div id="genLinkBox" class="hidden" style="margin-top:8px">
+        <input id="genLinkOut" readonly>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>🤖 Limit Filter AI (FLUX)</span><span id="aiBadge" class="badge">—</span></div>
+      <div class="row" style="margin-bottom:8px">
+        <button class="btn sm ai-preset" data-v="2" type="button">2/ngày</button>
+        <button class="btn sm ai-preset" data-v="3" type="button">3/ngày</button>
+        <button class="btn sm ai-preset" data-v="5" type="button">5/ngày</button>
+        <button class="btn sm ai-preset" data-v="10" type="button">10/ngày</button>
+        <button class="btn sm ai-preset" data-v="20" type="button">20/ngày</button>
+        <button class="btn sm ai-preset" data-v="0" type="button">♾️ Không GH</button>
+      </div>
+      <div class="grid2" style="margin-bottom:8px">
+        <div><label class="sub">Lượt/ngày (0=∞)</label><input id="aiLimitIn" type="number" min="0" max="500"></div>
+        <div><label class="sub">Cooldown (giây)</label><input id="aiCdIn" type="number" min="0" max="300"></div>
+      </div>
+      <div class="row">
+        <button class="btn sm pri" id="btnSaveAi" type="button">💾 Lưu cấu hình AI</button>
+        <button class="btn sm" id="btnToggleAi" type="button">🔴 Tắt FLUX AI</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: KHÁCH DNS -->
+  <section id="tab-dns" class="hidden">
+    <div class="card">
+      <div class="card-title"><span>➕ Cấp gói DNS mới</span></div>
+      <div class="row" style="flex-wrap:nowrap;margin-bottom:8px">
+        <input id="dnsNameIn" placeholder="Tên khách (VD: Minh)">
+        <select id="dnsDaysIn" style="max-width:130px">
+          <option value="1">Thử 24h</option>
+          <option value="30" selected>30 ngày</option>
+          <option value="180">180 ngày</option>
+          <option value="365">1 năm</option>
+          <option value="0">Vĩnh viễn</option>
+        </select>
+      </div>
+      <button class="btn sm pri" id="btnCreateDns" type="button">➕ Cấp &amp; Copy Link</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>Danh sách khách DNS</span><span id="dnsCount">0</span></div>
+      <input id="dnsSearch" type="search" placeholder="Tìm theo tên hoặc ID..." style="margin-bottom:10px">
+      <div id="dnsList"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: CAPTION STUDIO -->
+  <section id="tab-cap" class="hidden">
+    <div class="card">
+      <div class="card-title"><span>Quản lý máy &amp; Custom Caption</span><span id="capCount">0</span></div>
+      <div id="capList"></div>
+    </div>
+  </section>
+
+  <!-- TAB 4: DEBUG -->
+  <section id="tab-dbg" class="hidden">
+    <div class="card">
+      <div class="card-title"><span>Lần chụp Filter / Photobooth gần nhất</span></div>
+      <pre id="dbgPre">Chưa có dữ liệu</pre>
+    </div>
+  </section>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const WORKER_API = "https://vincenttrick.manhcuong2112003.workers.dev";
+const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+const initData = tg ? (tg.initData || "") : "";
+const $ = (id) => document.getElementById(id);
+let state = null;
+
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.style.display = "block";
+  clearTimeout(toast._tm);
+  toast._tm = setTimeout(() => { t.style.display = "none"; }, 2600);
+}
+
+async function copyText(str) {
+  try { await navigator.clipboard.writeText(str); toast("✔ Đã sao chép link!"); }
+  catch { prompt("Sao chép link:", str); }
+}
+
+async function api(path, opts = {}) {
+  const r = await fetch(WORKER_API + path, {
+    ...opts,
+    headers: { "Content-Type": "application/json", "X-Telegram-Init-Data": initData, ...(opts.headers || {}) }
+  });
+  const d = await r.json().catch(() => ({ ok: false, error: "HTTP " + r.status }));
+  if (!r.ok || !d.ok) throw new Error(d.error || ("HTTP " + r.status));
+  return d;
+}
+
+function fmtExp(u) {
+  if (u.status === "revoked") return '<span class="badge err">Đã thu hồi</span>';
+  if (!u.expiresAt) return '<span class="badge ok">Vĩnh viễn</span>';
+  const left = Math.ceil((u.expiresAt - Date.now()) / 86400000);
+  return left <= 0
+    ? '<span class="badge err">Hết hạn</span>'
+    : `<span class="badge ok">Còn ${left} ngày</span>`;
+}
+
+function esc(s) {
+  return String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function renderAll() {
+  if (!state) return;
+  $("dateLbl").textContent = state.dateKey || "";
+  const vpsOk = state.monitor && state.monitor.lastStatus === "up";
+  $("stVps").textContent = vpsOk ? `🟢 Online (${state.monitor.lastLatencyMs || 0}ms)` : "⚪ Chưa rõ";
+  $("stAiToday").textContent = `${state.aiTodayTotal || 0} lượt`;
+  const activeDns = (state.dnsUsers || []).filter((u) => u.status === "active" && (!u.expiresAt || u.expiresAt > Date.now())).length;
+  $("stDns").textContent = `${activeDns}/${(state.dnsUsers || []).length}`;
+  const gateOn = state.gateState !== "off";
+  $("stGate").textContent = gateOn ? "🔒 Bật" : "🔓 Tắt";
+  $("btnToggleGate").textContent = gateOn ? "🔓 Tắt Cổng Token" : "🔒 Bật Cổng Token";
+
+  const ai = state.aiLimit || { enabled: true, dailyLimit: 5, cooldownSec: 20 };
+  $("aiBadge").textContent = !ai.enabled ? "ĐANG TẮT" : (ai.dailyLimit > 0 ? `${ai.dailyLimit} lượt/ngày` : "Không giới hạn");
+  $("aiBadge").className = "badge " + (ai.enabled ? "ok" : "err");
+  $("aiLimitIn").value = ai.dailyLimit;
+  $("aiCdIn").value = ai.cooldownSec;
+  $("btnToggleAi").textContent = ai.enabled ? "🔴 Tắt FLUX AI" : "🟢 Bật FLUX AI";
+  $("headSub").textContent = `Cập nhật lúc ${new Date().toLocaleTimeString("vi-VN")}`;
+
+  renderDns();
+  renderCaps();
+  $("dbgPre").textContent = JSON.stringify(state.lastDebug || {}, null, 2);
+}
+
+function renderDns() {
+  const q = ($("dnsSearch").value || "").trim().toLowerCase();
+  const list = (state.dnsUsers || []).filter((u) => !q || String(u.name).toLowerCase().includes(q) || String(u.id).toLowerCase().includes(q));
+  $("dnsCount").textContent = `${list.length} khách`;
+  $("dnsList").innerHTML = list.length ? list.map((u) => `
+    <div class="list-item">
+      <div class="item-head">
+        <div><b>${esc(u.name)}</b> <span class="sub">(${esc(u.id)})</span></div>
+        ${fmtExp(u)}
+      </div>
+      <div class="row">
+        <button class="btn sm" onclick="dnsAct('dns_renew','${esc(u.id)}',30)">+30d</button>
+        <button class="btn sm" onclick="dnsAct('dns_renew','${esc(u.id)}',180)">+180d</button>
+        <button class="btn sm" onclick="dnsAct('dns_renew','${esc(u.id)}',0)">♾️</button>
+        <button class="btn sm" onclick="dnsAct('dns_relink','${esc(u.id)}')">🔗 Link</button>
+        <button class="btn sm err" onclick="dnsAct('dns_revoke','${esc(u.id)}')">Thu hồi</button>
+      </div>
+    </div>`).join("") : '<div class="sub">Chưa có khách nào.</div>';
+}
+
+function renderCaps() {
+  const devs = state.studioDevices || [];
+  $("capCount").textContent = `${devs.length} máy`;
+  $("capList").innerHTML = devs.length ? devs.map((d) => `
+    <div class="list-item">
+      <div class="item-head">
+        <div><b>${esc(d.name || d.cid.slice(0, 8))}</b> <span class="sub">${d.linked ? "🟢 Đã ghép" : "⚪ Chưa ghép"}</span></div>
+        ${d.banned ? '<span class="badge err">Đang chặn</span>' : `<span class="badge">${d.caps.length} mẫu</span>`}
+      </div>
+      <div style="margin-bottom:8px">
+        ${d.caps.map((c) => {
+          const bg = (c.colors && c.colors.length > 1) ? `linear-gradient(90deg,${c.colors.join(",")})` : (c.colors?.[0] || "#3B0764");
+          return `<span class="cap-chip" style="background:${bg};color:${esc(c.text_color || "#fff")}">${esc((c.icon?.data ? c.icon.data + " " : "") + c.text)} <button style="border:0;background:rgba(0,0,0,.25);color:#fff;border-radius:99px;width:18px;height:18px;cursor:pointer" onclick="delCap('${esc(d.cid)}','${esc(c.id)}')">×</button></span>`;
+        }).join("") || '<span class="sub">(Không có caption)</span>'}
+      </div>
+      <div class="row">
+        <button class="btn sm" onclick="renameDev('${esc(d.cid)}','${esc(d.name)}')">✏️ Đổi tên</button>
+        <button class="btn sm ${d.banned ? "ok" : "err"}" onclick="banDev('${esc(d.cid)}',${!d.banned})">${d.banned ? "🔓 Gỡ chặn" : "🚫 Chặn 7d"}</button>
+      </div>
+    </div>`).join("") : '<div class="sub">Chưa có máy nào tạo caption.</div>';
+}
+
+async function loadOverview() {
+  try {
+    state = await api("/api/admin/overview");
+    $("lockView").classList.add("hidden");
+    $("appView").classList.remove("hidden");
+    renderAll();
+  } catch (e) {
+    $("appView").classList.add("hidden");
+    $("lockView").classList.remove("hidden");
+    $("lockMsg").textContent = e.message || "Không xác thực được phiên Telegram Mini App.";
+  }
+}
+
+async function doAction(payload, okMsg) {
+  try {
+    const res = await api("/api/admin/action", { method: "POST", body: JSON.stringify(payload) });
+    if (okMsg) toast(okMsg);
+    await loadOverview();
+    return res;
+  } catch (e) {
+    toast("❌ " + e.message);
+    return null;
+  }
+}
+
+window.dnsAct = async (action, id, days) => {
+  const res = await doAction({ action, id, days }, action === "dns_relink" ? "" : "✔ Đã cập nhật");
+  if (res && res.url) copyText(res.url);
+};
+window.delCap = (cid, capId) => doAction({ action: "studio_del_caption", cid, capId }, "✔ Đã xóa caption");
+window.banDev = (cid, ban) => doAction({ action: "studio_ban", cid, ban }, ban ? "🚫 Đã chặn 7 ngày" : "🔓 Đã gỡ chặn");
+window.renameDev = (cid, cur) => {
+  const name = prompt("Đặt tên cho máy:", cur || "");
+  if (name !== null) doAction({ action: "studio_rename", cid, name }, "✔ Đã lưu tên");
+};
+
+document.querySelectorAll(".tab").forEach((b) => b.onclick = () => {
+  document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("active", x === b));
+  ["sys", "dns", "cap", "dbg"].forEach((t) => $("tab-" + t).classList.toggle("hidden", t !== b.dataset.tab));
+});
+document.querySelectorAll(".ai-preset").forEach((b) => b.onclick = () => {
+  doAction({ action: "ai_limit", enabled: true, dailyLimit: Number(b.dataset.v) }, "✔ Đã đổi limit AI");
+});
+$("refreshBtn").onclick = loadOverview;
+$("btnPing").onclick = () => doAction({ action: "ping" }, "✔ Đã ping VPS");
+$("btnToggleGate").onclick = () => doAction({ action: "toggle_gate" }, "✔ Đã đổi Cổng Token");
+$("btnGenLink").onclick = async () => {
+  const res = await doAction({ action: "gen_link" });
+  if (res && res.url) {
+    $("genLinkBox").classList.remove("hidden");
+    $("genLinkOut").value = res.url;
+    copyText(res.url);
+  }
+};
+$("btnSaveAi").onclick = () => doAction({ action: "ai_limit", dailyLimit: Number($("aiLimitIn").value), cooldownSec: Number($("aiCdIn").value) }, "✔ Đã lưu cấu hình AI");
+$("btnToggleAi").onclick = () => doAction({ action: "ai_limit", enabled: !(state?.aiLimit?.enabled) }, "✔ Đã đổi trạng thái FLUX AI");
+$("btnCreateDns").onclick = async () => {
+  const name = $("dnsNameIn").value.trim();
+  if (!name) return toast("Nhập tên khách trước!");
+  const res = await doAction({ action: "dns_create", name, days: Number($("dnsDaysIn").value) }, "✔ Đã tạo gói DNS");
+  if (res && res.url) { $("dnsNameIn").value = ""; copyText(res.url); }
+};
+$("dnsSearch").oninput = renderDns;
+
+if (tg) { tg.ready(); tg.expand(); }
+if (!initData) {
+  $("lockView").classList.remove("hidden");
+} else {
+  loadOverview();
+}
+</script>
+</body>
+</html>

@@ -282,25 +282,34 @@ function findDnsUser(users, query) {
         || users.find((u) => u.name.toLowerCase().includes(q));
 }
 
-async function sendDnsDashboard(env) {
+async function sendDnsDashboard(env, pagesBase = "https://vincenttrick.pages.dev") {
+    const cleanBase = (pagesBase || env?.PAGES_BASE_URL || "https://vincenttrick.pages.dev").trim().replace(/\/+$/, "");
     const users = await loadDnsUsers(env);
     const now = Date.now();
     const activeCount = users.filter((u) => u.status === "active" && (!u.expiresAt || u.expiresAt > now)).length;
     const gateState = (await env.ONE_TIME_LINKS.get("cfg:one_time_gate")) || "on";
     const gateBadge = gateState === "off" ? "🔓 TẮT (Công khai)" : "🔒 BẬT (Link 1 lần)";
+    const aiCfg = await getAiLimitConfig(env);
+    const aiTodayTotal = Number(await env.ONE_TIME_LINKS.get(`ai:total:${getVietnamDateKey()}`)) || 0;
+    const aiBadge = !aiCfg.enabled
+        ? "🔴 ĐANG TẮT"
+        : (aiCfg.dailyLimit > 0 ? `🟢 ${aiCfg.dailyLimit} lượt/ngày` : "♾️ Không giới hạn");
     const msg = [
         `🎛️ <b>DASHBOARD QUẢN TRỊ LOCKET DNS</b>`,
         `• Khách đang hoạt động: <b>${activeCount}</b> / Tổng: <b>${users.length}</b>`,
         `• Cổng Token Portal: <b>${gateBadge}</b>`,
+        `• Filter AI FLUX: <b>${aiBadge}</b> (Hôm nay: <b>${aiTodayTotal}</b> lượt)`,
         ``,
-        `👇 <i>Chọn nhanh thao tác bên dưới (không cần gõ lệnh):</i>`
+        `👇 <i>Mở <b>Admin Mini App</b> để quản lý thoáng hơn, hoặc chọn nhanh bên dưới:</i>`
     ].join("\n");
     const markup = {
         inline_keyboard: [
+            [{ text: "📱 Mở Admin Mini App", web_app: { url: `${cleanBase}/admin.html` } }],
             [{ text: "➕ Cấp gói mới", callback_data: "dns:new" }, { text: "⏱️ Dùng thử 24h", callback_data: "dns:trial" }],
             [{ text: "📋 Danh sách khách", callback_data: "dns:list" }, { text: "🔄 Gia hạn", callback_data: "dns:pick:renew" }],
             [{ text: "🚫 Thu hồi", callback_data: "dns:pick:revoke" }, { text: "🔗 Cấp lại link", callback_data: "dns:pick:relink" }],
-            [{ text: "💬 Quản Lý Caption", callback_data: "studio:list" }, { text: gateState === "off" ? "🔒 Bật Cổng Token" : "🔓 Tắt Cổng Token", callback_data: "dns:togglegate" }]
+            [{ text: "💬 Quản Lý Caption", callback_data: "studio:list" }, { text: "🤖 Limit Filter AI", callback_data: "ai:menu" }],
+            [{ text: gateState === "off" ? "🔒 Bật Cổng Token" : "🔓 Tắt Cổng Token", callback_data: "dns:togglegate" }]
         ]
     };
     await sendTelegram(env, msg, markup);
@@ -414,6 +423,425 @@ async function handleDnsDashboardCallback(env, cb, pagesBase) {
         return;
     }
     await answerTelegramCallback(env, cb.id, "OK");
+}
+
+// ============================================================
+// QUẢN LÝ LIMIT FILTER AI (FLUX) QUA TELEGRAM BOT + KV
+// ============================================================
+const DEFAULT_AI_LIMIT_CONFIG = { enabled: true, dailyLimit: 5, cooldownSec: 20 };
+
+function getVietnamDateKey() {
+    const vn = new Date(Date.now() + 7 * 3600 * 1000);
+    return vn.toISOString().slice(0, 10);
+}
+
+async function getAiLimitConfig(env) {
+    if (!env?.ONE_TIME_LINKS) return { ...DEFAULT_AI_LIMIT_CONFIG };
+    try {
+        const raw = await env.ONE_TIME_LINKS.get("cfg:ai_limit_config");
+        if (!raw) return { ...DEFAULT_AI_LIMIT_CONFIG };
+        const parsed = JSON.parse(raw);
+        return {
+            enabled: parsed.enabled !== false,
+            dailyLimit: Number.isFinite(Number(parsed.dailyLimit)) && Number(parsed.dailyLimit) >= 0 ? Math.floor(Number(parsed.dailyLimit)) : DEFAULT_AI_LIMIT_CONFIG.dailyLimit,
+            cooldownSec: Number.isFinite(Number(parsed.cooldownSec)) && Number(parsed.cooldownSec) >= 0 ? Math.floor(Number(parsed.cooldownSec)) : DEFAULT_AI_LIMIT_CONFIG.cooldownSec
+        };
+    } catch {
+        return { ...DEFAULT_AI_LIMIT_CONFIG };
+    }
+}
+
+async function saveAiLimitConfig(env, cfg) {
+    if (!env?.ONE_TIME_LINKS) return;
+    await env.ONE_TIME_LINKS.put("cfg:ai_limit_config", JSON.stringify({
+        enabled: cfg.enabled !== false,
+        dailyLimit: Math.max(0, Math.min(500, Math.floor(Number(cfg.dailyLimit) || 0))),
+        cooldownSec: Math.max(0, Math.min(300, Math.floor(Number(cfg.cooldownSec ?? 20))))
+    }));
+}
+
+function getAiActorKey(request, authHeader) {
+    // Ưu tiên UID từ Firebase JWT để nhiều máy chung Wi-Fi không bị tính chung lượt
+    try {
+        const token = String(authHeader || "").replace(/^Bearer\s+/i, "").trim();
+        const parts = token.split(".");
+        if (parts.length === 3 && parts[1]) {
+            const b64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+            const padded = b64 + "=".repeat((4 - (b64.length % 4)) % 4);
+            const payload = JSON.parse(atob(padded));
+            const uid = String(payload.user_id || payload.sub || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 36);
+            if (uid && uid.length >= 6) return `u_${uid}`;
+        }
+    } catch { }
+    const ip = String(request.headers.get("cf-connecting-ip") || request.headers.get("x-forwarded-for") || "unknown")
+        .split(",")[0].trim().replace(/[^a-zA-Z0-9._:-]/g, "").slice(0, 40);
+    return `ip_${ip || "unknown"}`;
+}
+
+async function checkAiFluxQuota(env, request, authHeader) {
+    const actorKey = getAiActorKey(request, authHeader);
+    if (!env?.ONE_TIME_LINKS) return { allowed: true, actorKey, used: 0, limit: 0 };
+    const cfg = await getAiLimitConfig(env);
+    if (!cfg.enabled) {
+        return {
+            allowed: false,
+            actorKey,
+            reason: "Filter AI FLUX đang tạm bảo trì. Photobooth & Sticker vẫn hoạt động bình thường!"
+        };
+    }
+    if (cfg.cooldownSec > 0) {
+        const cdKey = `ai:cd:${actorKey}`;
+        const lastTs = Number(await env.ONE_TIME_LINKS.get(cdKey)) || 0;
+        const remainSec = Math.ceil((cfg.cooldownSec * 1000 - (Date.now() - lastTs)) / 1000);
+        if (lastTs > 0 && remainSec > 0) {
+            return {
+                allowed: false,
+                actorKey,
+                reason: `Vui lòng đợi ${remainSec} giây trước khi chụp Filter AI tiếp theo.`
+            };
+        }
+        await env.ONE_TIME_LINKS.put(cdKey, String(Date.now()), { expirationTtl: Math.max(60, cfg.cooldownSec) }).catch(() => { });
+    }
+    const dateKey = getVietnamDateKey();
+    const useKey = `ai:use:${dateKey}:${actorKey}`;
+    const used = Number(await env.ONE_TIME_LINKS.get(useKey)) || 0;
+    if (cfg.dailyLimit > 0 && used >= cfg.dailyLimit) {
+        return {
+            allowed: false,
+            actorKey,
+            used,
+            limit: cfg.dailyLimit,
+            reason: `Bạn đã dùng hết ${cfg.dailyLimit} lượt Filter AI hôm nay. Photobooth & Sticker vẫn dùng không giới hạn!`
+        };
+    }
+    return { allowed: true, actorKey, used, limit: cfg.dailyLimit };
+}
+
+async function recordAiFluxSuccess(env, actorKey) {
+    if (!env?.ONE_TIME_LINKS || !actorKey) return;
+    const dateKey = getVietnamDateKey();
+    const useKey = `ai:use:${dateKey}:${actorKey}`;
+    const totalKey = `ai:total:${dateKey}`;
+    try {
+        const [curUser, curTotal] = await Promise.all([
+            env.ONE_TIME_LINKS.get(useKey),
+            env.ONE_TIME_LINKS.get(totalKey)
+        ]);
+        await Promise.all([
+            env.ONE_TIME_LINKS.put(useKey, String((Number(curUser) || 0) + 1), { expirationTtl: 90000 }),
+            env.ONE_TIME_LINKS.put(totalKey, String((Number(curTotal) || 0) + 1), { expirationTtl: 90000 })
+        ]);
+    } catch { }
+}
+
+async function sendAiLimitMenu(env) {
+    const cfg = await getAiLimitConfig(env);
+    const dateKey = getVietnamDateKey();
+    const todayTotal = env?.ONE_TIME_LINKS ? (Number(await env.ONE_TIME_LINKS.get(`ai:total:${dateKey}`)) || 0) : 0;
+    const statusText = cfg.enabled ? "🟢 ĐANG BẬT" : "🔴 ĐANG TẮT";
+    const limitText = cfg.dailyLimit > 0 ? `<b>${cfg.dailyLimit} lượt / ngày / tài khoản</b>` : "<b>♾️ Không giới hạn</b>";
+    const msg = [
+        `🤖 <b>QUẢN LÝ LIMIT FILTER AI (FLUX)</b>`,
+        `• Trạng thái FLUX AI: <b>${statusText}</b>`,
+        `• Giới hạn hiện tại: ${limitText}`,
+        `• Cooldown chống spam: <b>${cfg.cooldownSec}s</b>`,
+        `• Tổng lượt FLUX hôm nay (${dateKey}): <b>${todayTotal}</b>`,
+        ``,
+        `<i>Lưu ý: Chỉ giới hạn Filter AI đốt Cloudflare Neurons. Photobooth, Sticker & Selfie Idol (VPS) luôn miễn phí không giới hạn.</i>`
+    ].join("\n");
+    const markup = {
+        inline_keyboard: [
+            [{ text: "2 lượt/ngày", callback_data: "ai:set:2" }, { text: "3 lượt/ngày", callback_data: "ai:set:3" }, { text: "5 lượt/ngày", callback_data: "ai:set:5" }],
+            [{ text: "10 lượt/ngày", callback_data: "ai:set:10" }, { text: "20 lượt/ngày", callback_data: "ai:set:20" }, { text: "♾️ Không giới hạn", callback_data: "ai:set:0" }],
+            [{ text: "✏️ Nhập số tùy chỉnh", callback_data: "ai:custom" }, { text: cfg.enabled ? "🔴 Tắt AI FLUX" : "🟢 Bật AI FLUX", callback_data: "ai:toggle" }],
+            [{ text: "🔄 Tải lại", callback_data: "ai:menu" }, { text: "⬅️ Về Dashboard", callback_data: "dns:home" }]
+        ]
+    };
+    await sendTelegram(env, msg, markup);
+}
+
+async function handleAiLimitCallback(env, cb) {
+    const data = String(cb?.data || "");
+    const chatId = cb?.message?.chat?.id ? String(cb.message.chat.id) : "";
+    if (!env?.ONE_TIME_LINKS) {
+        await answerTelegramCallback(env, cb.id, "Thiếu KV ONE_TIME_LINKS");
+        return;
+    }
+    if (data === "ai:menu") {
+        await answerTelegramCallback(env, cb.id, "Mở quản lý Limit AI");
+        await sendAiLimitMenu(env);
+        return;
+    }
+    if (data === "ai:toggle") {
+        const cfg = await getAiLimitConfig(env);
+        cfg.enabled = !cfg.enabled;
+        await saveAiLimitConfig(env, cfg);
+        await answerTelegramCallback(env, cb.id, cfg.enabled ? "Đã BẬT Filter AI FLUX" : "Đã TẮT Filter AI FLUX");
+        await sendAiLimitMenu(env);
+        return;
+    }
+    if (data.startsWith("ai:set:")) {
+        const val = Math.max(0, Math.min(500, parseInt(data.slice("ai:set:".length), 10) || 0));
+        const cfg = await getAiLimitConfig(env);
+        cfg.dailyLimit = val;
+        cfg.enabled = true;
+        await saveAiLimitConfig(env, cfg);
+        await answerTelegramCallback(env, cb.id, val === 0 ? "Đã tắt giới hạn AI" : `Đã đặt ${val} lượt/ngày`);
+        await sendAiLimitMenu(env);
+        return;
+    }
+    if (data === "ai:custom") {
+        if (chatId) {
+            await env.ONE_TIME_LINKS.put(`tg_pending:${chatId}`, JSON.stringify({ action: "ai_limit_custom" }), { expirationTtl: 300 });
+        }
+        await answerTelegramCallback(env, cb.id, "Nhập số lượt/ngày");
+        await sendTelegram(env, "✏️ <b>Nhập số lượt Filter AI tối đa mỗi ngày:</b>\nGửi 1 con số từ <code>0</code> đến <code>500</code> (<code>0</code> = không giới hạn). Gõ <code>/huy</code> để hủy.", MAIN_REPLY_KEYBOARD);
+        return;
+    }
+    await answerTelegramCallback(env, cb.id, "OK");
+}
+
+async function handleAiLimitCommand(env, text) {
+    if (!env?.ONE_TIME_LINKS) {
+        await sendTelegram(env, "❌ Chưa gắn KV Namespace <code>ONE_TIME_LINKS</code>.", MAIN_REPLY_KEYBOARD);
+        return;
+    }
+    const arg = text.replace(/^\/ailimit\s*/i, "").trim().toLowerCase();
+    if (!arg || text === "🤖 Limit AI") {
+        await sendAiLimitMenu(env);
+        return;
+    }
+    const cfg = await getAiLimitConfig(env);
+    if (arg === "off" || arg === "tat") {
+        cfg.enabled = false;
+        await saveAiLimitConfig(env, cfg);
+        await sendAiLimitMenu(env);
+        return;
+    }
+    if (arg === "on" || arg === "bat") {
+        cfg.enabled = true;
+        await saveAiLimitConfig(env, cfg);
+        await sendAiLimitMenu(env);
+        return;
+    }
+    if (/^\d+$/.test(arg)) {
+        cfg.dailyLimit = Math.max(0, Math.min(500, Number(arg)));
+        cfg.enabled = true;
+        await saveAiLimitConfig(env, cfg);
+        await sendAiLimitMenu(env);
+        return;
+    }
+    await sendTelegram(env, "⚠️ Cú pháp: <code>/ailimit</code>, <code>/ailimit 5</code>, <code>/ailimit 0</code> (không giới hạn), <code>/ailimit off</code>.", MAIN_REPLY_KEYBOARD);
+}
+
+// ============================================================
+// ADMIN MINI APP API (/api/admin/*) — CHỈ XÁC THỰC BẰNG TELEGRAM INITDATA (0 MẬT KHẨU)
+// ============================================================
+async function hmacSha256(keyBytes, dataStr) {
+    const key = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    return new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(dataStr)));
+}
+
+function timingSafeEqualStr(a, b) {
+    if (a.length !== b.length) return false;
+    let diff = 0;
+    for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+    return diff === 0;
+}
+
+async function verifyTelegramMiniApp(env, initDataRaw) {
+    const botToken = (env?.TELEGRAM_BOT_TOKEN || "").trim();
+    const adminId = (env?.TELEGRAM_CHAT_ID || "").trim();
+    if (!botToken || !adminId || !initDataRaw) return { ok: false, error: "Chỉ mở được từ lệnh /admin trên Bot Telegram" };
+
+    const params = new URLSearchParams(initDataRaw);
+    const hash = (params.get("hash") || "").trim().toLowerCase();
+    if (!hash || !/^[0-9a-f]{64}$/.test(hash)) return { ok: false, error: "Thiếu chữ ký Telegram hợp lệ" };
+
+    const authDate = Number(params.get("auth_date") || 0);
+    const nowSec = Math.floor(Date.now() / 1000);
+    if (!authDate || Math.abs(nowSec - authDate) > 3600) {
+        return { ok: false, error: "Phiên Mini App đã hết hạn, vui lòng mở lại bằng lệnh /admin" };
+    }
+
+    const pairs = [];
+    for (const [k, v] of params.entries()) {
+        if (k !== "hash") pairs.push(`${k}=${v}`);
+    }
+    pairs.sort();
+    const secretKey = await hmacSha256(new TextEncoder().encode("WebAppData"), botToken);
+    const sigBytes = await hmacSha256(secretKey, pairs.join("\n"));
+    const expectedHash = Array.from(sigBytes, (b) => b.toString(16).padStart(2, "0")).join("");
+    if (!timingSafeEqualStr(expectedHash, hash)) return { ok: false, error: "Chữ ký Telegram không hợp lệ" };
+
+    try {
+        const user = JSON.parse(params.get("user") || "{}");
+        if (String(user.id || "") !== adminId) return { ok: false, error: "Tài khoản không có quyền Admin" };
+        return { ok: true, user };
+    } catch {
+        return { ok: false, error: "Dữ liệu tài khoản Telegram không hợp lệ" };
+    }
+}
+
+function adminJson(data, status = 200) {
+    return new Response(JSON.stringify(data), {
+        status,
+        headers: {
+            "Content-Type": "application/json; charset=utf-8",
+            "Access-Control-Allow-Origin": "*",
+            "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+            "Access-Control-Allow-Headers": "Content-Type, X-Telegram-Init-Data",
+            "Cache-Control": "no-store"
+        }
+    });
+}
+
+async function handleAdminApi(request, env, url) {
+    if (request.method === "OPTIONS") return adminJson({ ok: true }, 204);
+
+    const initData = (request.headers.get("x-telegram-init-data") || "").trim();
+    const auth = await verifyTelegramMiniApp(env, initData);
+    if (!auth.ok) return adminJson({ ok: false, error: auth.error }, 401);
+    if (!env?.ONE_TIME_LINKS) return adminJson({ ok: false, error: "Thiếu KV ONE_TIME_LINKS" }, 500);
+
+    const pagesBase = (env?.PAGES_BASE_URL || "https://vincenttrick.pages.dev").trim().replace(/\/+$/, "");
+
+    if (url.pathname === "/api/admin/overview" && request.method === "GET") {
+        const [monitor, gateState, aiLimit, aiTodayTotal, dnsUsers, rawCapIdx] = await Promise.all([
+            loadMonitorState(),
+            env.ONE_TIME_LINKS.get("cfg:one_time_gate"),
+            getAiLimitConfig(env),
+            env.ONE_TIME_LINKS.get(`ai:total:${getVietnamDateKey()}`),
+            loadDnsUsers(env),
+            env.ONE_TIME_LINKS.get("cap:index")
+        ]);
+        const cids = rawCapIdx ? JSON.parse(rawCapIdx) : [];
+        const studioDevices = (await Promise.all([...cids].reverse().slice(0, 30).map(async (cid) => {
+            const [caps, name, fid, banned] = await Promise.all([
+                loadStudioCaptions(env, cid),
+                env.ONE_TIME_LINKS.get(`cap:name:${cid}`),
+                env.ONE_TIME_LINKS.get(`cap:cid2fid:${cid}`),
+                env.ONE_TIME_LINKS.get(`cap:ban:c:${cid}`)
+            ]);
+            return { cid, name: (name || "").trim(), linked: Boolean(fid), banned: Boolean(banned), caps };
+        }))).filter((d) => d.caps.length > 0 || d.name || d.banned);
+
+        return adminJson({
+            ok: true,
+            dateKey: getVietnamDateKey(),
+            monitor,
+            gateState: gateState || "on",
+            aiLimit,
+            aiTodayTotal: Number(aiTodayTotal) || 0,
+            dnsUsers: dnsUsers.slice().reverse(),
+            studioDevices,
+            lastDebug: lastDebugInfo
+        });
+    }
+
+    if (url.pathname === "/api/admin/action" && request.method === "POST") {
+        let body = {};
+        try { body = await request.json(); } catch { return adminJson({ ok: false, error: "JSON không hợp lệ" }, 400); }
+        const act = String(body.action || "");
+
+        if (act === "ping") {
+            const st = await pingPhotoboothServer(env, "dashboard");
+            return adminJson({ ok: true, monitor: st });
+        }
+        if (act === "toggle_gate") {
+            const cur = (await env.ONE_TIME_LINKS.get("cfg:one_time_gate")) || "on";
+            const next = cur === "off" ? "on" : "off";
+            await env.ONE_TIME_LINKS.put("cfg:one_time_gate", next);
+            return adminJson({ ok: true, gateState: next });
+        }
+        if (act === "gen_link") {
+            const tok = randomHex(20);
+            await env.ONE_TIME_LINKS.put(`tok:${tok}`, JSON.stringify({ scope: "all" }), { expirationTtl: 3600 });
+            return adminJson({ ok: true, url: `${pagesBase}/?token=${tok}` });
+        }
+        if (act === "ai_limit") {
+            const cur = await getAiLimitConfig(env);
+            const next = {
+                enabled: body.enabled !== undefined ? Boolean(body.enabled) : cur.enabled,
+                dailyLimit: body.dailyLimit !== undefined ? Math.max(0, Math.min(500, Math.floor(Number(body.dailyLimit) || 0))) : cur.dailyLimit,
+                cooldownSec: body.cooldownSec !== undefined ? Math.max(0, Math.min(300, Math.floor(Number(body.cooldownSec) || 0))) : cur.cooldownSec
+            };
+            await saveAiLimitConfig(env, next);
+            return adminJson({ ok: true, aiLimit: next });
+        }
+        if (act === "dns_create") {
+            const name = String(body.name || "").trim().slice(0, 40);
+            const days = Math.max(0, Math.floor(Number(body.days) || 0));
+            if (!name) return adminJson({ ok: false, error: "Thiếu tên khách" }, 400);
+            const token = randomHex(16);
+            const now = Date.now();
+            const user = {
+                id: token.slice(0, 8),
+                token,
+                name,
+                plan: days === 0 ? "lifetime" : `${days}d`,
+                status: "active",
+                createdAt: now,
+                expiresAt: days === 0 ? 0 : now + days * 86400 * 1000
+            };
+            await saveDnsUser(env, user);
+            return adminJson({ ok: true, user, url: `${url.origin}/locket-dns?token=${token}` });
+        }
+        if (act === "dns_renew" || act === "dns_revoke" || act === "dns_relink") {
+            const users = await loadDnsUsers(env);
+            const user = findDnsUser(users, String(body.id || ""));
+            if (!user) return adminJson({ ok: false, error: "Không tìm thấy khách" }, 404);
+            if (act === "dns_revoke") {
+                user.status = "revoked";
+                await saveDnsUser(env, user);
+                return adminJson({ ok: true, user });
+            }
+            if (act === "dns_renew") {
+                const days = Math.max(0, Math.floor(Number(body.days) || 0));
+                const base = Math.max(Date.now(), user.expiresAt || 0);
+                user.status = "active";
+                user.expiresAt = days === 0 ? 0 : base + days * 86400 * 1000;
+                user.plan = days === 0 ? "lifetime" : `${days}d`;
+                await saveDnsUser(env, user);
+                return adminJson({ ok: true, user });
+            }
+            if (act === "dns_relink") {
+                return adminJson({ ok: true, url: `${url.origin}/locket-dns?token=${user.token}` });
+            }
+        }
+        if (act === "studio_rename") {
+            const cid = String(body.cid || "").trim();
+            const name = String(body.name || "").replace(/[\u0000-\u001F\u007F]/g, "").trim().slice(0, 30);
+            if (!cid) return adminJson({ ok: false, error: "Thiếu cid" }, 400);
+            if (name) await env.ONE_TIME_LINKS.put(`cap:name:${cid}`, name);
+            else await env.ONE_TIME_LINKS.delete(`cap:name:${cid}`);
+            return adminJson({ ok: true });
+        }
+        if (act === "studio_del_caption") {
+            const cid = String(body.cid || "").trim();
+            const capId = String(body.capId || "").trim();
+            const list = await loadStudioCaptions(env, cid);
+            await env.ONE_TIME_LINKS.put(`cap:user:${cid}`, JSON.stringify(list.filter((x) => x.id !== capId)));
+            return adminJson({ ok: true });
+        }
+        if (act === "studio_ban") {
+            const cid = String(body.cid || "").trim();
+            const ban = Boolean(body.ban);
+            const banIp = (await env.ONE_TIME_LINKS.get(`cap:cid2ip:${cid}`)) || "";
+            if (ban) {
+                await env.ONE_TIME_LINKS.put(`cap:ban:c:${cid}`, "1", { expirationTtl: 86400 * 7 });
+                await env.ONE_TIME_LINKS.delete(`cap:user:${cid}`);
+                if (banIp && STUDIO_IP_RE.test(banIp)) await env.ONE_TIME_LINKS.put(`cap:ban:i:${banIp}`, "1", { expirationTtl: 86400 * 7 });
+            } else {
+                await env.ONE_TIME_LINKS.delete(`cap:ban:c:${cid}`);
+                if (banIp && STUDIO_IP_RE.test(banIp)) await env.ONE_TIME_LINKS.delete(`cap:ban:i:${banIp}`);
+            }
+            return adminJson({ ok: true });
+        }
+        return adminJson({ ok: false, error: "Action không hỗ trợ" }, 400);
+    }
+
+    return adminJson({ ok: false, error: "Not found" }, 404);
 }
 
 async function handleDnsAdminCommand(env, text, pagesBase) {
@@ -1793,6 +2221,9 @@ export default {
         }
 
         // 2.2 Web Dashboard tối giản (/dashboard) + Ping thủ công (/api/ping)
+        if (url.pathname.startsWith("/api/admin/")) {
+            return handleAdminApi(request, env, url);
+        }
         if (url.pathname === "/dashboard" || url.pathname === "/api/ping") {
             const dashPass = (env?.DASHBOARD_PASS || "").trim();
             const keyParam = url.searchParams.get("key") || "";
@@ -1865,6 +2296,8 @@ async function deriveTelegramWebhookSecret(dashPass) {
                         await handleDnsDashboardCallback(env, cb, pagesBase);
                     } else if (cbChatId && allowedChatId && cbChatId === allowedChatId && data.startsWith("studio:")) {
                         await handleStudioTelegramCallback(env, cb);
+                    } else if (cbChatId && allowedChatId && cbChatId === allowedChatId && data.startsWith("ai:")) {
+                        await handleAiLimitCallback(env, cb);
                     } else if (cbChatId && allowedChatId && cbChatId === allowedChatId && data.startsWith("gen:")) {
                         const scope = data.slice(4);
                         try {
@@ -1894,6 +2327,12 @@ async function deriveTelegramWebhookSecret(dashPass) {
                     if (text === "/huy" && env?.ONE_TIME_LINKS) {
                         await env.ONE_TIME_LINKS.delete(`tg_pending:${chatId}`);
                         await sendTelegram(env, "✅ Đã hủy thao tác đang chờ.", MAIN_REPLY_KEYBOARD);
+                    } else if (text === "/admin" || text === "📱 Admin Panel") {
+                        await sendTelegram(env, "📱 <b>VINCENT ADMIN MINI APP</b>\n<i>Chỉ tài khoản Admin Telegram mới xác thực mở được dữ liệu (không cần mật khẩu).</i>", {
+                            inline_keyboard: [[{ text: "🎛️ Mở Admin Mini App", web_app: { url: `${pagesBase}/admin.html` } }]]
+                        });
+                    } else if (text.startsWith("/ailimit") || text === "🤖 Limit AI") {
+                        await handleAiLimitCommand(env, text);
                     } else if (
                         text === "🔗 Tạo Link Cài Đặt (All-in-One)" ||
                         text === "📱 Link Shadowrocket" ||
@@ -1970,6 +2409,16 @@ async function deriveTelegramWebhookSecret(dashPass) {
                                         await env.ONE_TIME_LINKS.put(`cap:name:${pend.cid}`, cleanName);
                                     }
                                     await sendStudioDeviceDetail(env, pend.cid);
+                                } else if (pend.action === "ai_limit_custom") {
+                                    if (/^\d+$/.test(text.trim())) {
+                                        const cfg = await getAiLimitConfig(env);
+                                        cfg.dailyLimit = Math.max(0, Math.min(500, Number(text.trim())));
+                                        cfg.enabled = true;
+                                        await saveAiLimitConfig(env, cfg);
+                                        await sendAiLimitMenu(env);
+                                    } else {
+                                        await sendTelegram(env, "⚠️ Vui lòng nhập một số nguyên hợp lệ (VD: <code>5</code> hoặc <code>0</code>).", MAIN_REPLY_KEYBOARD);
+                                    }
                                 }
                             } catch { }
                         }
@@ -2393,6 +2842,12 @@ async function deriveTelegramWebhookSecret(dashPass) {
                     throw new Error("AI binding is missing");
                 }
 
+                // Kiểm tra giới hạn lượt Filter AI (FLUX) theo ngày/cooldown cấu hình từ Telegram Bot
+                const aiQuota = await checkAiFluxQuota(env, request, authHeader);
+                if (!aiQuota.allowed) {
+                    throw new Error(aiQuota.reason || "Daily AI filter limit reached");
+                }
+
                 if (referenceImageBase64) {
                     refPhotoBytes = new Uint8Array(base64ToArrayBuffer(referenceImageBase64));
                 } else if (referenceImageUrl && !refPhotoBytes) {
@@ -2499,6 +2954,7 @@ async function deriveTelegramWebhookSecret(dashPass) {
                     finalPhotoBytes = await runFluxWithPrompt(safeFallbackPrompt, true);
                 }
                 aiMs = Date.now() - aiStartedAt;
+                ctx.waitUntil(recordAiFluxSuccess(env, aiQuota.actorKey));
 
                 const imageFormat = getImageFormat(finalPhotoBytes);
                 const uploadStartedAt = Date.now();

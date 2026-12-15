@@ -90,8 +90,35 @@
     position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
     background: var(--ink); color: #FFFFFF;
     padding: 10px 18px; border-radius: 999px; font-size: 13px; font-weight: 600;
-    display: none; z-index: 99; box-shadow: 0 10px 28px rgba(0,0,0,0.2);
+    display: none; z-index: 120; box-shadow: 0 10px 28px rgba(0,0,0,0.2);
   }
+  .pv-ov {
+    position: fixed; inset: 0; background: rgba(0,0,0,.48); z-index: 100;
+    display: flex; align-items: flex-end; justify-content: center; padding: 12px;
+  }
+  @media (min-width: 640px) { .pv-ov { align-items: center; } }
+  .pv-sheet {
+    width: 100%; max-width: 420px; background: #fff; border-radius: 22px; padding: 16px;
+    box-shadow: 0 20px 50px rgba(0,0,0,.25); display: flex; flex-direction: column; gap: 12px;
+  }
+  .pv-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .pv-head b { font-size: 15px; line-height: 1.3; }
+  .pv-stage {
+    position: relative; width: 100%; max-height: 52vh; aspect-ratio: 1 / 1;
+    border-radius: 14px; overflow: hidden; background: var(--surface); margin: 0 auto;
+  }
+  .pv-stage img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .pv-user { object-fit: cover; z-index: 1; }
+  .pv-frame { object-fit: contain; z-index: 2; pointer-events: none; }
+  .pv-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .pv-btn {
+    min-height: 42px; border-radius: 12px; border: 1px solid var(--border-strong);
+    background: var(--surface); color: var(--text); font: inherit; font-size: 13px; font-weight: 700;
+    cursor: pointer; padding: 8px 12px;
+  }
+  .pv-btn.pri { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .pv-note { font-size: 11.5px; color: var(--sub); text-align: center; line-height: 1.4; }
+  .hidden { display: none !important; }
   button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
 </style>
@@ -131,6 +158,29 @@
   </div>
 
   <div class="grid" id="framesGrid"></div>
+
+  <div class="pv-ov hidden" id="pvModal" role="dialog" aria-modal="true" aria-label="Xem thử khung Photobooth">
+    <div class="pv-sheet">
+      <div class="pv-head">
+        <div>
+          <b id="pvTitle">Xem thử khung</b>
+          <div class="frame-meta" id="pvMeta"></div>
+        </div>
+        <button class="nav-pill" id="pvClose" type="button">Đóng</button>
+      </div>
+      <div class="pv-stage">
+        <img id="pvUserImg" class="pv-user hidden" alt="Ảnh thử của bạn">
+        <img id="pvFrameImg" class="pv-frame" alt="Khung Photobooth">
+      </div>
+      <input id="pvFile" type="file" accept="image/*" class="hidden">
+      <div class="pv-acts">
+        <button class="pv-btn" id="pvPickBtn" type="button">📸 Thử với ảnh của bạn</button>
+        <button class="pv-btn pri" id="pvLocketBtn" type="button">🚀 Trải nghiệm trên Locket</button>
+      </div>
+      <div class="pv-note">Ảnh thử chỉ hiển thị trên máy bạn (không tải lên server). Nút mở Locket sẽ bật app trực tiếp để bạn chọn filter Photobooth.</div>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
 <script>
@@ -174,7 +224,7 @@
       card.type = "button";
       card.className = "frame-card" + (selectedId === f.id ? " selected" : "");
       card.setAttribute("aria-label", f.title || f.id);
-      card.onclick = () => selectFrame(f.id, f.title);
+      card.onclick = () => { selectFrame(f.id, f.title); openPreview(f); };
 
       const box = document.createElement("div");
       box.className = "img-box";
@@ -216,6 +266,48 @@
       showToast("⚠ Đã lưu cục bộ, lỗi kết nối server: " + e.message);
     }
   }
+
+  let previewFrame = null;
+  let userPhotoUrl = "";
+  function openPreview(f) {
+    previewFrame = f;
+    document.getElementById("pvTitle").textContent = f.title || f.id;
+    document.getElementById("pvMeta").textContent = `${f.shots} ảnh • ${f.category}`;
+    document.getElementById("pvFrameImg").src = `./assets/photobooth/${f.frame_file}`;
+    document.getElementById("pvModal").classList.remove("hidden");
+  }
+  function closePreview() {
+    document.getElementById("pvModal").classList.add("hidden");
+  }
+  document.getElementById("pvClose").onclick = closePreview;
+  document.getElementById("pvModal").onclick = (e) => { if (e.target.id === "pvModal") closePreview(); };
+  document.getElementById("pvPickBtn").onclick = () => {
+    if (userPhotoUrl) {
+      URL.revokeObjectURL(userPhotoUrl);
+      userPhotoUrl = "";
+      document.getElementById("pvFile").value = "";
+      document.getElementById("pvUserImg").classList.add("hidden");
+      document.getElementById("pvPickBtn").textContent = "📸 Thử với ảnh của bạn";
+      return;
+    }
+    document.getElementById("pvFile").click();
+  };
+  document.getElementById("pvFile").onchange = (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file || !/^image\//.test(file.type)) return;
+    if (userPhotoUrl) URL.revokeObjectURL(userPhotoUrl);
+    userPhotoUrl = URL.createObjectURL(file);
+    const uImg = document.getElementById("pvUserImg");
+    uImg.src = userPhotoUrl;
+    uImg.classList.remove("hidden");
+    document.getElementById("pvPickBtn").textContent = "🗑️ Bỏ ảnh thử";
+  };
+  document.getElementById("pvLocketBtn").onclick = () => {
+    const name = previewFrame ? (previewFrame.title || previewFrame.id) : "";
+    showToast(`🚀 Đang mở Locket — chọn Photobooth: ${name}`);
+    // Locket iOS CFBundleURLSchemes = com.locket.Locket (không hỗ trợ deep-link thẳng vào từng filter)
+    setTimeout(() => { window.location.href = "com.locket.Locket://"; }, 180);
+  };
 
   document.getElementById("catTabs").addEventListener("click", (e) => {
     const btn = e.target.closest(".tab");
