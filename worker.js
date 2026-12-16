@@ -255,6 +255,14 @@ async function saveDnsIndex(env, tokens) {
     await env.ONE_TIME_LINKS.put("dns_index", JSON.stringify(Array.from(new Set(tokens))));
 }
 
+async function saveDnsUser(env, user, isNew = false) {
+    await env.ONE_TIME_LINKS.put(`dns_user:${user.token}`, JSON.stringify(user));
+    if (isNew) {
+        const existing = await loadDnsUsers(env);
+        await saveDnsIndex(env, [...existing.map((u) => u.token), user.token]);
+    }
+}
+
 async function createDnsDownloadLink(env, user, pagesBase) {
     const code = randomHex(16);
     const expAt = Date.now() + 30 * 60 * 1000;
@@ -731,20 +739,27 @@ async function verifyTelegramMiniApp(env, initDataRaw) {
 }
 
 function adminJson(data, status = 200) {
-    return new Response(JSON.stringify(data), {
-        status,
-        headers: {
-            "Content-Type": "application/json; charset=utf-8",
-            "Access-Control-Allow-Origin": "*",
-            "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-            "Access-Control-Allow-Headers": "Content-Type, X-Telegram-Init-Data",
-            "Cache-Control": "no-store"
-        }
-    });
+    const headers = {
+        "Content-Type": "application/json; charset=utf-8",
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+        "Access-Control-Allow-Headers": "Content-Type, X-Telegram-Init-Data",
+        "Cache-Control": "no-store"
+    };
+    if (status === 204) return new Response(null, { status: 204, headers });
+    return new Response(JSON.stringify(data), { status, headers });
 }
 
 async function handleAdminApi(request, env, url) {
-    if (request.method === "OPTIONS") return adminJson({ ok: true }, 204);
+    if (request.method === "OPTIONS") return adminJson(null, 204);
+    try {
+        return await handleAdminApiInner(request, env, url);
+    } catch (err) {
+        return adminJson({ ok: false, error: err?.message || "Lỗi máy chủ nội bộ" }, 500);
+    }
+}
+
+async function handleAdminApiInner(request, env, url) {
 
     const initData = (request.headers.get("x-telegram-init-data") || "").trim();
     const auth = await verifyTelegramMiniApp(env, initData);
@@ -838,16 +853,17 @@ async function handleAdminApi(request, env, url) {
             const token = randomHex(16);
             const now = Date.now();
             const user = {
-                id: token.slice(0, 8),
+                id: token.slice(0, 6),
                 token,
                 name,
-                plan: days === 0 ? "lifetime" : `${days}d`,
+                plan: days === 1 ? "trial_24h" : (days === 0 ? "lifetime" : `${days}d`),
                 status: "active",
                 createdAt: now,
                 expiresAt: days === 0 ? 0 : now + days * 86400 * 1000
             };
-            await saveDnsUser(env, user);
-            return adminJson({ ok: true, user, url: `${url.origin}/locket-dns?token=${token}` });
+            await saveDnsUser(env, user, true);
+            const dlUrl = await createDnsDownloadLink(env, user, pagesBase);
+            return adminJson({ ok: true, user, url: dlUrl });
         }
         if (act === "dns_renew" || act === "dns_revoke" || act === "dns_relink") {
             const users = await loadDnsUsers(env);
@@ -868,7 +884,8 @@ async function handleAdminApi(request, env, url) {
                 return adminJson({ ok: true, user });
             }
             if (act === "dns_relink") {
-                return adminJson({ ok: true, url: `${url.origin}/locket-dns?token=${user.token}` });
+                const dlUrl = await createDnsDownloadLink(env, user, pagesBase);
+                return adminJson({ ok: true, url: dlUrl });
             }
         }
         if (act === "studio_rename") {
