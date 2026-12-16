@@ -3484,28 +3484,63 @@ async function deriveTelegramWebhookSecret(dashPass) {
         targetUrl.protocol = "https:";
         targetUrl.port = "443";
 
-        const proxyHeaders = new Headers(request.headers);
-        proxyHeaders.set("host", "api.locketcamera.com");
-        for (const h of ["cf-ray", "cf-connecting-ip", "cf-ipcountry", "cf-visitor", "cf-ew-via", "cdn-loop", "x-forwarded-proto"]) {
-            proxyHeaders.delete(h);
+        // Chỉ giữ header sạch của client Locket, loại bỏ hoàn toàn header nội bộ Cloudflare/hop-by-hop gây 502 CF-to-CF
+        const proxyHeaders = new Headers();
+        for (const [k, v] of request.headers.entries()) {
+            const lk = k.toLowerCase();
+            if (
+                lk === "host" ||
+                lk === "connection" ||
+                lk === "content-length" ||
+                lk === "transfer-encoding" ||
+                lk === "cdn-loop" ||
+                lk === "x-real-ip" ||
+                lk.startsWith("cf-") ||
+                lk.startsWith("x-forwarded-")
+            ) continue;
+            proxyHeaders.set(k, v);
         }
 
-        const proxyReqInit = {
-            method: request.method,
-            headers: proxyHeaders,
-            redirect: "follow"
+        let proxyBytes = null;
+        if (request.method !== "GET" && request.method !== "HEAD") {
+            proxyBytes = forwardedRawBody !== null
+                ? new TextEncoder().encode(forwardedRawBody)
+                : new Uint8Array(await request.arrayBuffer());
+        }
+
+        const doUpstreamFetch = async () => {
+            let lastResp = null;
+            let lastErr = null;
+            for (let attempt = 0; attempt < 3; attempt++) {
+                try {
+                    const init = {
+                        method: request.method,
+                        headers: new Headers(proxyHeaders),
+                        redirect: "follow",
+                        ...(proxyBytes !== null ? { body: proxyBytes.slice() } : {})
+                    };
+                    const resp = await fetch(targetUrl.toString(), init);
+                    if (resp.status !== 502 && resp.status !== 503 && resp.status !== 520 && resp.status !== 522) {
+                        return resp;
+                    }
+                    lastResp = resp;
+                    if (attempt < 2) {
+                        try { await resp.body?.cancel(); } catch { }
+                        await new Promise((r) => setTimeout(r, 150 * (attempt + 1)));
+                    }
+                } catch (e) {
+                    lastErr = e;
+                    if (attempt < 2) await new Promise((r) => setTimeout(r, 150 * (attempt + 1)));
+                }
+            }
+            if (lastResp) return lastResp;
+            return new Response(JSON.stringify({ error: { status: "UNAVAILABLE", message: String(lastErr?.message || lastErr || "Upstream error") } }), {
+                status: 502,
+                headers: { "Content-Type": "application/json; charset=utf-8" }
+            });
         };
 
-        if (request.method !== "GET" && request.method !== "HEAD") {
-            proxyReqInit.body = forwardedRawBody !== null ? forwardedRawBody : request.body;
-        }
-
-        const upstreamPromise = fetch(targetUrl.toString(), proxyReqInit);
-        // Giữ kết nối gửi tin nhắn/đăng bài hoàn tất tới Locket kể cả khi iPhone thoát app ngay sau khi bấm gửi
-        if (ctx && typeof ctx.waitUntil === "function" && /sendchatmessage|postmoment|unsendmessage|reaction/i.test(pLower)) {
-            ctx.waitUntil(upstreamPromise.catch(() => { }));
-        }
-        return upstreamPromise;
+        return doUpstreamFetch();
     },
 
     // Cron Trigger chống ngủ tự động (cài lịch */10 * * * * trên Cloudflare Dashboard)
