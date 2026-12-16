@@ -16,27 +16,28 @@ if (!raw) {
                 upsells: [],
                 plan_name: "SoundCloud Go+"
             });
-            obj.features = Array.isArray(obj.features)
+            const ENABLE_FEATURES = ["no_audio_ads", "hq_audio", "offline_sync", "high_tier"];
+            const DISABLE_FEATURES = new Set(["ads", "audio_ads", "display_ads", "ads_krux", "spotlight"]);
+            const seen = new Set();
+            const list = Array.isArray(obj.features)
                 ? obj.features.map((f) => {
                       if (!f || typeof f !== "object") return f;
                       const n = String(f.name || "");
-                      if (n === "no_audio_ads" || n === "hq_audio" || n === "offline_sync" || n === "high_tier") {
+                      seen.add(n);
+                      if (ENABLE_FEATURES.includes(n)) {
                           return Object.assign({}, f, { enabled: true, plans: ["high_tier", "mid_tier"] });
                       }
-                      if (n === "ads" || n === "audio_ads" || n === "display_ads") {
+                      if (DISABLE_FEATURES.has(n)) {
                           return Object.assign({}, f, { enabled: false });
                       }
                       return f;
                   })
-                : [
-                      { name: "offline_sync", enabled: true, plans: ["high_tier", "mid_tier"] },
-                      { name: "no_audio_ads", enabled: true, plans: ["high_tier", "mid_tier"] },
-                      { name: "hq_audio", enabled: true, plans: ["high_tier"] },
-                      { name: "system_playlist_in_library", enabled: true, plans: [] },
-                      { name: "ads_krux", enabled: false, plans: [] },
-                      { name: "new_home", enabled: true, plans: [] },
-                      { name: "spotlight", enabled: false, plans: [] }
-                  ];
+                : [];
+            // Bổ sung các cờ Go+ nếu server không trả sẵn cho tài khoản Free
+            for (const name of ENABLE_FEATURES) {
+                if (!seen.has(name)) list.push({ name, enabled: true, plans: ["high_tier", "mid_tier"] });
+            }
+            obj.features = list;
         }
         $done({ body: JSON.stringify(obj) });
     } catch {

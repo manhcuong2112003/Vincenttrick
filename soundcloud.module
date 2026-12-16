@@ -5,18 +5,20 @@
 
 [Rule]
 DOMAIN-SUFFIX,vincenttrick.pages.dev,DIRECT
+DOMAIN,promoted.soundcloud.com,REJECT
+DOMAIN-SUFFIX,adswizz.com,REJECT
 AND,((DOMAIN-SUFFIX,soundcloud.com),(PROTOCOL,UDP)),REJECT
 
 [URL Rewrite]
-# Chặn quảng cáo audio/display SoundCloud
-^https?:\/\/api-mobile\.soundcloud\.com\/ads\/ _ reject-200
+# Chặn quảng cáo audio/display/sponsored SoundCloud
+^https?:\/\/api-mobile\.soundcloud\.com\/(ads|sponsored|promoted)\/ _ reject-200
 
 [Script]
 # 1. Xóa If-None-Match để luôn nhận JSON mới nhất
-soundcloud_deleteHeader = type=http-request,pattern=^https?:\/\/api-mobile\.soundcloud\.com\/configuration\/ios,script-path=https://vincenttrick.pages.dev/deleteHeader.js?v=20261214a,timeout=30
+soundcloud_deleteHeader = type=http-request,pattern=^https?:\/\/api-mobile\.soundcloud\.com\/configuration\/ios,script-path=https://vincenttrick.pages.dev/deleteHeader.js?v=20261216a,timeout=30
 
 # 2. Vá cấu hình SoundCloud Go+ (giữ nguyên session gốc)
-soundcloud_go = type=http-response,pattern=^https?:\/\/api-mobile\.soundcloud\.com\/configuration\/ios,requires-body=1,max-size=-1,script-path=https://vincenttrick.pages.dev/soundcloud_go.js?v=20261214a,timeout=30
+soundcloud_go = type=http-response,pattern=^https?:\/\/api-mobile\.soundcloud\.com\/configuration\/ios,requires-body=1,max-size=-1,script-path=https://vincenttrick.pages.dev/soundcloud_go.js?v=20261216a,timeout=30
 
 [MITM]
 hostname = %APPEND% api-mobile.soundcloud.com

@@ -24,9 +24,9 @@ const MONITOR_CACHE_URL = "https://monitor.cache.local/v1/photobooth-state";
 const DEFAULT_PHOTOBOOTH_SERVER_URL = "https://vincent-dns.duckdns.org:9999";
 
 // Phiên bản Module đồng bộ cứng mỗi lần update locket.module / combo.module (kiểm tra bởi sync_locket_captions.js)
-const MODULE_VERSION = "20261214c";
-const MODULE_UPDATED_AT = "14/12/2026";
-const MODULE_CHANGELOG = "Thêm Vincent Locket Studio (/caption) cho phép tự tạo tối đa 3 Caption riêng tư mỗi máy + đề xuất ảnh mẫu Photobooth gửi thẳng Admin Telegram.";
+const MODULE_VERSION = "20261216a";
+const MODULE_UPDATED_AT = "16/12/2026";
+const MODULE_CHANGELOG = "Nâng cấp Combo 3-in-1 (Locket Gold + YouTube Premium + SoundCloud Go+) & vá bổ sung cờ chặn quảng cáo SoundCloud.";
 
 async function syncDebugToRender(env, payload) {
     const pbServerUrl = getPhotoboothServerUrl(env);

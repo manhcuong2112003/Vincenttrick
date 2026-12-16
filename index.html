@@ -872,16 +872,19 @@
   <!-- ==================== TAB 2: VIP MODULES ==================== -->
   <div id="tab-content-locket" style="display:none;">
 
-    <!-- 3 Options Switcher -->
+    <!-- 4 Options Switcher -->
     <div class="sub-tabs">
       <button class="sub-tab active" id="sub-btn-combo" onclick="selectModule('combo')">
-        🌟 <span>Combo 2-in-1</span>
+        🌟 <span>Combo 3-in-1</span>
       </button>
       <button class="sub-tab" id="sub-btn-locket" onclick="selectModule('locket')">
         👑 <span>Locket Gold</span>
       </button>
       <button class="sub-tab" id="sub-btn-youtube" onclick="selectModule('youtube')">
         ▶️ <span>YouTube</span>
+      </button>
+      <button class="sub-tab" id="sub-btn-soundcloud" onclick="selectModule('soundcloud')">
+        ☁️ <span>SoundCloud</span>
       </button>
     </div>
 
@@ -894,13 +897,13 @@
 
     <!-- Badge -->
     <div class="badge badge-gold" id="module-badge-box">
-      <span id="module-badge-text">✨ KHUYÊN DÙNG • COMBO 2-IN-1</span>
+      <span id="module-badge-text">✨ KHUYÊN DÙNG • COMBO 3-IN-1</span>
     </div>
 
-    <div class="app-name" id="module-title">Combo Locket &amp; YouTube</div>
+    <div class="app-name" id="module-title">Combo Locket, YouTube &amp; SoundCloud</div>
     <div class="app-sub" id="module-subtitle">
-      <span class="vi" id="module-sub-vi">Mở khóa cùng lúc Locket Gold VIP 30s và YouTube Premium</span>
-      <span class="en" id="module-sub-en" style="display:none;">Unlock Locket Gold VIP 30s and YouTube Premium together</span>
+      <span class="vi" id="module-sub-vi">Mở khóa cùng lúc Locket Gold VIP 30s, YouTube Premium &amp; SoundCloud Go+</span>
+      <span class="en" id="module-sub-en" style="display:none;">Unlock Locket Gold VIP 30s, YouTube Premium &amp; SoundCloud Go+ together</span>
     </div>
 
     <div class="divider"></div>
@@ -933,14 +936,14 @@
     <div class="guide-box">
       <div class="vi">
         <strong>💡 Quy trình 3 bước kích hoạt:</strong><br>
-        1. Cài đặt <strong>Shadowrocket</strong> (Tab 1) và tải app <strong>Locket</strong> / <strong>YouTube</strong> gốc từ App Store.<br>
-        2. Chọn 1 trong 3 mô-đun (khuyên dùng <strong>Combo 2-in-1</strong>) rồi bấm <strong>"Mở Trực Tiếp Trong Shadowrocket"</strong> (hoặc sao chép URL dán vào mục <em>Mô-đun</em>).<br>
+        1. Cài đặt <strong>Shadowrocket</strong> (Tab 1) và tải app <strong>Locket</strong> / <strong>YouTube</strong> / <strong>SoundCloud</strong> gốc từ App Store.<br>
+        2. Chọn 1 trong 4 mô-đun (khuyên dùng <strong>Combo 3-in-1</strong>) rồi bấm <strong>"Mở Trực Tiếp Trong Shadowrocket"</strong> (hoặc sao chép URL dán vào mục <em>Mô-đun</em>).<br>
         3. Trong Shadowrocket: Bật <strong>HTTPS Decryption (Giải mã HTTPS)</strong>, cài chứng chỉ CA và vào <strong>Cài đặt iPhone → Giới thiệu → Cài đặt tin cậy chứng chỉ</strong> để gạt xanh tin cậy. Sau đó bật VPN và thưởng thức!
       </div>
       <div class="en" style="display:none;">
         <strong>💡 3-Step Setup Guide:</strong><br>
-        1. Install <strong>Shadowrocket</strong> (Tab 1) &amp; download official <strong>Locket</strong> / <strong>YouTube</strong> from App Store.<br>
-        2. Choose 1 of 3 modules (recommend <strong>Combo 2-in-1</strong>) and tap <strong>"Open in Shadowrocket"</strong>.<br>
+        1. Install <strong>Shadowrocket</strong> (Tab 1) &amp; download official <strong>Locket</strong> / <strong>YouTube</strong> / <strong>SoundCloud</strong> from App Store.<br>
+        2. Choose 1 of 4 modules (recommend <strong>Combo 3-in-1</strong>) and tap <strong>"Open in Shadowrocket"</strong>.<br>
         3. In Shadowrocket: Enable <strong>HTTPS Decryption</strong>, install CA cert and enable full trust in <strong>iPhone Settings → About → Certificate Trust Settings</strong>. Turn on VPN and enjoy!
       </div>
     </div>
@@ -982,11 +985,11 @@
       icon: "🌟",
       iconBg: "linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%)",
       btnBg: "linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%)",
-      badgeVi: "✨ KHUYÊN DÙNG • COMBO 2-IN-1",
-      badgeEn: "✨ RECOMMENDED • COMBO 2-IN-1",
-      title: "Combo Locket & YouTube",
-      subVi: "Mở khóa cùng lúc Locket Gold VIP 30s và YouTube Premium",
-      subEn: "Unlock Locket Gold VIP 30s & YouTube Premium together"
+      badgeVi: "✨ KHUYÊN DÙNG • COMBO 3-IN-1",
+      badgeEn: "✨ RECOMMENDED • COMBO 3-IN-1",
+      title: "Combo Locket, YouTube & SoundCloud",
+      subVi: "Mở khóa cùng lúc Locket Gold VIP 30s, YouTube Premium & SoundCloud Go+",
+      subEn: "Unlock Locket Gold VIP 30s, YouTube Premium & SoundCloud Go+ together"
     },
     locket: {
       url: "https://vincenttrick.pages.dev/locket.module",
@@ -1011,6 +1014,18 @@
       title: "YouTube Premium & Chặn QC",
       subVi: "Chặn sạch quảng cáo video & Shorts, mở khóa PiP & nghe nhạc nền",
       subEn: "Block all video & Shorts ads, enable PiP and background audio"
+    },
+    soundcloud: {
+      url: "https://vincenttrick.pages.dev/soundcloud.module",
+      confUrl: "",
+      icon: "☁️",
+      iconBg: "linear-gradient(135deg, #ff5500 0%, #ea580c 100%)",
+      btnBg: "linear-gradient(135deg, #ff5500 0%, #ea580c 100%)",
+      badgeVi: "✨ SOUNDCLOUD GO+ • KHÔNG QC",
+      badgeEn: "✨ SOUNDCLOUD GO+ • AD-FREE",
+      title: "SoundCloud Go+ & Chặn QC",
+      subVi: "Chặn quảng cáo audio/banner & bài tài trợ, mở cờ SoundCloud Go+",
+      subEn: "Block audio/banner & promoted ads, enable SoundCloud Go+ flags"
     }
   };
 
@@ -1065,7 +1080,7 @@
     const data = MODULES_DATA[selectedModuleKey];
     if (!data) return;
 
-    ['combo', 'locket', 'youtube'].forEach(function(k) {
+    ['combo', 'locket', 'youtube', 'soundcloud'].forEach(function(k) {
       const btn = document.getElementById('sub-btn-' + k);
       if (btn) btn.classList.toggle('active', k === selectedModuleKey);
     });
@@ -1095,8 +1110,13 @@
     }
 
     const confBtn = document.getElementById('conf-install-btn');
-    if (confBtn && data.confUrl) {
-      confBtn.href = 'shadowrocket://config/add/' + data.confUrl;
+    if (confBtn) {
+      if (data.confUrl) {
+        confBtn.style.display = '';
+        confBtn.href = 'shadowrocket://config/add/' + data.confUrl;
+      } else {
+        confBtn.style.display = 'none';
+      }
     }
   }
 
