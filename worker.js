@@ -24,9 +24,9 @@ const MONITOR_CACHE_URL = "https://monitor.cache.local/v1/photobooth-state";
 const DEFAULT_PHOTOBOOTH_SERVER_URL = "https://vincent-dns.duckdns.org:9999";
 
 // Phiên bản Module đồng bộ cứng mỗi lần update locket.module / combo.module (kiểm tra bởi sync_locket_captions.js)
-const MODULE_VERSION = "20261216a";
+const MODULE_VERSION = "20261216b";
 const MODULE_UPDATED_AT = "16/12/2026";
-const MODULE_CHANGELOG = "Nâng cấp Combo 3-in-1 (Locket Gold + YouTube Premium + SoundCloud Go+) & vá bổ sung cờ chặn quảng cáo SoundCloud.";
+const MODULE_CHANGELOG = "Sửa lỗi mất tin nhắn/rep khi bấm gửi rồi thoát app ngay (tắt undo_send delay + stream thẳng sendChatMessageV2 với waitUntil).";
 
 async function syncDebugToRender(env, payload) {
     const pbServerUrl = getPhotoboothServerUrl(env);
@@ -3140,7 +3140,7 @@ async function deriveTelegramWebhookSecret(dashPass) {
         // 4. TẤT CẢ các Cloud Function khác của Locket (fetchUsers, getMomentViews, ImageCaptionGenerator, ...):
         // Bỏ qua đọc body với các API đăng bài / tải dữ liệu chuẩn để stream trực tiếp 0ms sang api.locketcamera.com
         const pLower = url.pathname.toLowerCase();
-        const isFastStreamPath = /postmoment|fetchuser|getmoment|deletemoment|reaction|notification|dynamiclink|latestmoment|friend|profile|account|streak|rollcall|checkuser/i.test(pLower);
+        const isFastStreamPath = /postmoment|fetchuser|getmoment|deletemoment|reaction|notification|dynamiclink|latestmoment|friend|profile|account|streak|rollcall|checkuser|sendchatmessage|chatmessage|conversation|unsendmessage|markconversation|replymoment/i.test(pLower);
         let forwardedRawBody = null;
         if (!isFastStreamPath && request.method === "POST" && (request.headers.get("content-type") || "").includes("application/json")) {
             try {
@@ -3483,6 +3483,9 @@ async function deriveTelegramWebhookSecret(dashPass) {
 
         const proxyHeaders = new Headers(request.headers);
         proxyHeaders.set("host", "api.locketcamera.com");
+        for (const h of ["cf-ray", "cf-connecting-ip", "cf-ipcountry", "cf-visitor", "cf-ew-via", "cdn-loop", "x-forwarded-proto"]) {
+            proxyHeaders.delete(h);
+        }
 
         const proxyReqInit = {
             method: request.method,
@@ -3494,7 +3497,12 @@ async function deriveTelegramWebhookSecret(dashPass) {
             proxyReqInit.body = forwardedRawBody !== null ? forwardedRawBody : request.body;
         }
 
-        return fetch(targetUrl.toString(), proxyReqInit);
+        const upstreamPromise = fetch(targetUrl.toString(), proxyReqInit);
+        // Giữ kết nối gửi tin nhắn/đăng bài hoàn tất tới Locket kể cả khi iPhone thoát app ngay sau khi bấm gửi
+        if (ctx && typeof ctx.waitUntil === "function" && /sendchatmessage|postmoment|unsendmessage|reaction/i.test(pLower)) {
+            ctx.waitUntil(upstreamPromise.catch(() => { }));
+        }
+        return upstreamPromise;
     },
 
     // Cron Trigger chống ngủ tự động (cài lịch */10 * * * * trên Cloudflare Dashboard)
