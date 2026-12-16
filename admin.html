@@ -21,12 +21,18 @@
     font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;
     background:var(--bg);color:var(--text);padding:14px 14px 48px;max-width:760px;margin:0 auto;font-size:14px;
   }
-  .head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+  .head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
   .head h1{font-size:18px;font-weight:700;letter-spacing:-.02em}
   .sub{font-size:12px;color:var(--sub)}
-  .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:var(--card);padding:4px;border-radius:14px;border:1px solid var(--border);margin-bottom:14px}
+  .sticky-nav{position:sticky;top:0;z-index:40;background:var(--bg);padding:8px 0 10px;margin:0 -2px 4px}
+  .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:var(--card);padding:4px;border-radius:14px;border:1px solid var(--border);box-shadow:0 4px 14px rgba(0,0,0,.06)}
   .tab{border:0;background:transparent;color:var(--sub);font:inherit;font-size:12.5px;font-weight:600;padding:8px 4px;border-radius:10px;cursor:pointer}
   .tab.active{background:var(--accent);color:var(--accent-text)}
+  details.ai-box>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--sub)}
+  details.ai-box>summary::-webkit-details-marker{display:none}
+  details.ai-box[open]>summary{margin-bottom:10px}
+  .chk-row{display:flex;align-items:center;gap:8px;font-size:12.5px;margin:8px 0;cursor:pointer;user-select:none}
+  .chk-row input{width:16px;height:16px;flex:none;accent-color:var(--accent)}
   .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px;margin-bottom:12px}
   .card-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--sub);margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -69,11 +75,13 @@
     <button class="btn sm" id="refreshBtn" type="button">🔄 Tải lại</button>
   </div>
 
-  <div class="tabs" role="tablist">
-    <button class="tab active" data-tab="sys" type="button">Hệ thống</button>
-    <button class="tab" data-tab="cap" type="button">Khách hàng</button>
-    <button class="tab" data-tab="dns" type="button">Gói DNS</button>
-    <button class="tab" data-tab="dbg" type="button">Debug</button>
+  <div class="sticky-nav">
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-tab="sys" type="button">Hệ thống</button>
+      <button class="tab" data-tab="cap" type="button">Khách hàng</button>
+      <button class="tab" data-tab="dns" type="button">Gói DNS</button>
+      <button class="tab" data-tab="dbg" type="button">Debug</button>
+    </div>
   </div>
 
   <!-- TAB 1: HỆ THỐNG & AI LIMIT -->
@@ -99,26 +107,6 @@
         <button class="btn sm" id="btnCopyCombo" type="button">🌟 Combo</button>
         <button class="btn sm" id="btnCopyLocket" type="button">👑 Locket</button>
         <button class="btn sm" id="btnCopyYt" type="button">🎬 YouTube</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-title"><span>🤖 Limit Filter AI (FLUX)</span><span id="aiBadge" class="badge">—</span></div>
-      <div class="row" style="margin-bottom:8px">
-        <button class="btn sm ai-preset" data-v="2" type="button">2/ngày</button>
-        <button class="btn sm ai-preset" data-v="3" type="button">3/ngày</button>
-        <button class="btn sm ai-preset" data-v="5" type="button">5/ngày</button>
-        <button class="btn sm ai-preset" data-v="10" type="button">10/ngày</button>
-        <button class="btn sm ai-preset" data-v="20" type="button">20/ngày</button>
-        <button class="btn sm ai-preset" data-v="0" type="button">♾️ Không GH</button>
-      </div>
-      <div class="grid2" style="margin-bottom:8px">
-        <div><label class="sub">Lượt/ngày (0=∞)</label><input id="aiLimitIn" type="number" min="0" max="500"></div>
-        <div><label class="sub">Cooldown (giây)</label><input id="aiCdIn" type="number" min="0" max="300"></div>
-      </div>
-      <div class="row">
-        <button class="btn sm pri" id="btnSaveAi" type="button">💾 Lưu cấu hình AI</button>
-        <button class="btn sm" id="btnToggleAi" type="button">🔴 Tắt FLUX AI</button>
       </div>
     </div>
   </section>
@@ -149,6 +137,33 @@
 
   <!-- TAB 3: QUẢN LÝ KHÁCH HÀNG (MÃ MÁY CAPTION + LIMIT FILTER AI) -->
   <section id="tab-cap" class="hidden">
+    <details class="card ai-box" open>
+      <summary>
+        <span>🤖 Limit Filter AI (FLUX) ▾</span>
+        <span id="aiBadge" class="badge">—</span>
+      </summary>
+      <div class="row" style="margin-bottom:8px">
+        <button class="btn sm ai-preset" data-v="2" type="button">2/ngày</button>
+        <button class="btn sm ai-preset" data-v="3" type="button">3/ngày</button>
+        <button class="btn sm ai-preset" data-v="5" type="button">5/ngày</button>
+        <button class="btn sm ai-preset" data-v="10" type="button">10/ngày</button>
+        <button class="btn sm ai-preset" data-v="20" type="button">20/ngày</button>
+        <button class="btn sm ai-preset" data-v="0" type="button">♾️ Không GH</button>
+      </div>
+      <div class="grid2" style="margin-bottom:6px">
+        <div><label class="sub">Lượt/ngày (0=∞)</label><input id="aiLimitIn" type="number" min="0" max="500"></div>
+        <div><label class="sub">Cooldown (giây)</label><input id="aiCdIn" type="number" min="0" max="300"></div>
+      </div>
+      <label class="chk-row">
+        <input id="aiApplyAll" type="checkbox" checked>
+        <span>Chọn tất cả khách (đồng bộ cùng 1 mức limit, xóa mức riêng)</span>
+      </label>
+      <div class="row">
+        <button class="btn sm pri" id="btnSaveAi" type="button">💾 Lưu cấu hình AI</button>
+        <button class="btn sm" id="btnToggleAi" type="button">🔴 Tắt FLUX AI</button>
+      </div>
+    </details>
+
     <div class="card">
       <div class="card-title"><span>👥 Quản lý khách hàng (Mã máy)</span><span id="capCount">0</span></div>
       <input id="capSearch" type="search" placeholder="Tìm theo tên khách hoặc mã máy..." style="margin-bottom:10px">
@@ -364,7 +379,8 @@ document.querySelectorAll(".tab").forEach((b) => b.onclick = () => {
   ["sys", "dns", "cap", "dbg"].forEach((t) => $("tab-" + t).classList.toggle("hidden", t !== b.dataset.tab));
 });
 document.querySelectorAll(".ai-preset").forEach((b) => b.onclick = () => {
-  doAction({ action: "ai_limit", enabled: true, dailyLimit: Number(b.dataset.v) }, "✔ Đã đổi limit AI");
+  const applyAll = $("aiApplyAll").checked;
+  doAction({ action: "ai_limit", enabled: true, dailyLimit: Number(b.dataset.v), applyAll }, applyAll ? "✔ Đã đồng bộ limit AI cho TẤT CẢ khách" : "✔ Đã đổi limit AI mặc định");
 });
 $("refreshBtn").onclick = loadOverview;
 $("btnPing").onclick = () => doAction({ action: "ping" }, "✔ Đã ping VPS");
@@ -377,7 +393,10 @@ $("btnGenLink").onclick = async () => {
     copyText(res.url);
   }
 };
-$("btnSaveAi").onclick = () => doAction({ action: "ai_limit", dailyLimit: Number($("aiLimitIn").value), cooldownSec: Number($("aiCdIn").value) }, "✔ Đã lưu cấu hình AI");
+$("btnSaveAi").onclick = () => {
+  const applyAll = $("aiApplyAll").checked;
+  doAction({ action: "ai_limit", dailyLimit: Number($("aiLimitIn").value), cooldownSec: Number($("aiCdIn").value), applyAll }, applyAll ? "✔ Đã lưu & áp dụng cho TẤT CẢ khách" : "✔ Đã lưu cấu hình AI mặc định");
+};
 $("btnToggleAi").onclick = () => doAction({ action: "ai_limit", enabled: !(state?.aiLimit?.enabled) }, "✔ Đã đổi trạng thái FLUX AI");
 $("btnCreateDns").onclick = async () => {
   const name = $("dnsNameIn").value.trim();

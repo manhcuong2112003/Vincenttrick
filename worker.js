@@ -844,7 +844,12 @@ async function handleAdminApiInner(request, env, url) {
                 cooldownSec: body.cooldownSec !== undefined ? Math.max(0, Math.min(300, Math.floor(Number(body.cooldownSec) || 0))) : cur.cooldownSec
             };
             await saveAiLimitConfig(env, next);
-            return adminJson({ ok: true, aiLimit: next });
+            if (body.applyAll) {
+                const rawIdx = await env.ONE_TIME_LINKS.get("cap:index");
+                const cids = rawIdx ? JSON.parse(rawIdx) : [];
+                await Promise.all(cids.map((cid) => env.ONE_TIME_LINKS.delete(`cap:ai_lim:${cid}`)));
+            }
+            return adminJson({ ok: true, aiLimit: next, appliedAll: Boolean(body.applyAll) });
         }
         if (act === "dns_create") {
             const name = String(body.name || "").trim().slice(0, 40);
