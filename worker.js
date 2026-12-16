@@ -24,9 +24,9 @@ const MONITOR_CACHE_URL = "https://monitor.cache.local/v1/photobooth-state";
 const DEFAULT_PHOTOBOOTH_SERVER_URL = "https://vincent-dns.duckdns.org:9999";
 
 // Phiên bản Module đồng bộ cứng mỗi lần update locket.module / combo.module (kiểm tra bởi sync_locket_captions.js)
-const MODULE_VERSION = "20261216b";
+const MODULE_VERSION = "20261216c";
 const MODULE_UPDATED_AT = "16/12/2026";
-const MODULE_CHANGELOG = "Sửa lỗi mất tin nhắn/rep khi bấm gửi rồi thoát app ngay (tắt undo_send delay + stream thẳng sendChatMessageV2 với waitUntil).";
+const MODULE_CHANGELOG = "Tối ưu tốc độ up ảnh/video 30s (mở QUIC DIRECT cho Firebase Storage, bỏ MITM thừa) + tăng tốc kiểm tra quota AI.";
 
 async function syncDebugToRender(env, payload) {
     const pbServerUrl = getPhotoboothServerUrl(env);
@@ -514,7 +514,16 @@ async function checkAiFluxQuota(env, request, authHeader) {
     const actorKey = cid ? `c_${cid}` : (uid ? `u_${uid}` : `ip_${ip}`);
     if (!env?.ONE_TIME_LINKS) return { allowed: true, actorKey, cid, used: 0, limit: 0 };
 
-    const cfg = await getAiLimitConfig(env);
+    const dateKey = getVietnamDateKey();
+    const cdKey = `ai:cd:${actorKey}`;
+    const useKey = `ai:use:${dateKey}:${actorKey}`;
+    const [cfg, rawOverride, rawLastTs, rawUsed] = await Promise.all([
+        getAiLimitConfig(env),
+        cid ? env.ONE_TIME_LINKS.get(`cap:ai_lim:${cid}`) : Promise.resolve(null),
+        env.ONE_TIME_LINKS.get(cdKey),
+        env.ONE_TIME_LINKS.get(useKey)
+    ]);
+
     if (!cfg.enabled) {
         return {
             allowed: false,
@@ -524,27 +533,22 @@ async function checkAiFluxQuota(env, request, authHeader) {
         };
     }
 
-    // Kiểm tra limit riêng của từng khách hàng (nếu admin đã set trong Dashboard)
     let effectiveLimit = cfg.dailyLimit;
-    if (cid) {
-        const rawOverride = await env.ONE_TIME_LINKS.get(`cap:ai_lim:${cid}`);
-        if (rawOverride !== null && rawOverride !== "") {
-            const ov = Number(rawOverride);
-            if (ov === -1) {
-                return {
-                    allowed: false,
-                    actorKey,
-                    cid,
-                    reason: "Tài khoản này đang bị tạm khóa Filter AI. Photobooth & Sticker vẫn dùng bình thường!"
-                };
-            }
-            if (Number.isFinite(ov) && ov >= 0) effectiveLimit = Math.floor(ov);
+    if (rawOverride !== null && rawOverride !== "") {
+        const ov = Number(rawOverride);
+        if (ov === -1) {
+            return {
+                allowed: false,
+                actorKey,
+                cid,
+                reason: "Tài khoản này đang bị tạm khóa Filter AI. Photobooth & Sticker vẫn dùng bình thường!"
+            };
         }
+        if (Number.isFinite(ov) && ov >= 0) effectiveLimit = Math.floor(ov);
     }
 
     if (cfg.cooldownSec > 0) {
-        const cdKey = `ai:cd:${actorKey}`;
-        const lastTs = Number(await env.ONE_TIME_LINKS.get(cdKey)) || 0;
+        const lastTs = Number(rawLastTs) || 0;
         const remainSec = Math.ceil((cfg.cooldownSec * 1000 - (Date.now() - lastTs)) / 1000);
         if (lastTs > 0 && remainSec > 0) {
             return {
@@ -556,9 +560,8 @@ async function checkAiFluxQuota(env, request, authHeader) {
         }
         await env.ONE_TIME_LINKS.put(cdKey, String(Date.now()), { expirationTtl: Math.max(60, cfg.cooldownSec) }).catch(() => { });
     }
-    const dateKey = getVietnamDateKey();
-    const useKey = `ai:use:${dateKey}:${actorKey}`;
-    const used = Number(await env.ONE_TIME_LINKS.get(useKey)) || 0;
+
+    const used = Number(rawUsed) || 0;
     if (effectiveLimit > 0 && used >= effectiveLimit) {
         return {
             allowed: false,

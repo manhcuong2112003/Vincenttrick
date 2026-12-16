@@ -715,6 +715,7 @@ async function detectClientIpv4() {
   } catch { }
   return detectedIpv4;
 }
+detectClientIpv4();
 
 $("saveBtn").onclick = async () => {
   const btn = $("saveBtn");

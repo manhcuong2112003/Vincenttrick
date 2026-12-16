@@ -232,6 +232,7 @@
       img.src = `./assets/photobooth/${f.frame_file}`;
       img.alt = f.title || f.id;
       img.loading = "lazy";
+      img.decoding = "async";
       box.append(img);
 
       const title = document.createElement("div");
