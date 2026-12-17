@@ -1,3 +1,16 @@
+import {
+    randomHex,
+    loadDnsUsers,
+    saveDnsIndex,
+    saveDnsUser,
+    createDnsDownloadLink,
+    formatDnsExpiry,
+    findDnsUser,
+    createDnsUserRecord,
+    renewDnsUserRecord,
+    revokeDnsUserRecord
+} from "./src/dns_store.js";
+
 /**
  * Cloudflare Worker: Locket Filter Backend (AI-Powered + Transparent Reverse Proxy)
  * Domain: https://vincenttrick.manhcuong2112003.workers.dev/
@@ -219,108 +232,43 @@ async function createOneTimeToken(env, scope) {
 
 const MAIN_REPLY_KEYBOARD = {
     keyboard: [
-        [{ text: "🎛️ Dashboard" }, { text: "🔗 Tạo Link Cài Đặt (All-in-One)" }],
-        [{ text: "🔐 Cổng Token (Bật/Tắt)" }, { text: "📦 Link Module Gốc" }],
-        [{ text: "📊 Status" }, { text: "⚡ Ping Server" }, { text: "🧾 Last Log" }]
+        [{ text: "📱 Admin Panel" }, { text: "🔗 Tạo Link 1-Lần" }],
+        [{ text: "📦 Link Module" }, { text: "⚡ Ping Server" }]
     ],
     resize_keyboard: true,
     is_persistent: true,
-    input_field_placeholder: "Chọn nút bên dưới hoặc gõ lệnh..."
+    input_field_placeholder: "Chọn nút nhanh hoặc gõ /admin..."
 };
-
-function randomHex(byteLen) {
-    const b = new Uint8Array(byteLen);
-    crypto.getRandomValues(b);
-    return Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
-}
 
 function escapeHtml(str) {
     return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
-async function loadDnsUsers(env) {
-    const raw = await env.ONE_TIME_LINKS.get("dns_index");
-    if (!raw) return [];
-    let tokens = [];
-    try { tokens = JSON.parse(raw); } catch { return []; }
-    const rows = await Promise.all(tokens.map(async (tok) => {
-        const uRaw = await env.ONE_TIME_LINKS.get(`dns_user:${tok}`);
-        if (!uRaw) return null;
-        try { return JSON.parse(uRaw); } catch { return null; }
-    }));
-    return rows.filter(Boolean);
-}
-
-async function saveDnsIndex(env, tokens) {
-    await env.ONE_TIME_LINKS.put("dns_index", JSON.stringify(Array.from(new Set(tokens))));
-}
-
-async function saveDnsUser(env, user, isNew = false) {
-    await env.ONE_TIME_LINKS.put(`dns_user:${user.token}`, JSON.stringify(user));
-    if (isNew) {
-        const existing = await loadDnsUsers(env);
-        await saveDnsIndex(env, [...existing.map((u) => u.token), user.token]);
-    }
-}
-
-async function createDnsDownloadLink(env, user, pagesBase) {
-    const code = randomHex(16);
-    const expAt = Date.now() + 30 * 60 * 1000;
-    await env.ONE_TIME_LINKS.put(
-        `dns_dl:${code}`,
-        JSON.stringify({ token: user.token, name: user.name, left: 3, expAt }),
-        { expirationTtl: 1800 }
-    );
-    return `${pagesBase}/dl-dns/${code}`;
-}
-
-function formatDnsExpiry(user) {
-    if (user.status !== "active") return "🚫 Đã thu hồi";
-    if (!user.expiresAt) return "♾️ Vĩnh viễn";
-    const diffMs = Number(user.expiresAt) - Date.now();
-    if (diffMs <= 0) return "⏳ Hết hạn";
-    const hrs = Math.ceil(diffMs / 3600000);
-    return hrs <= 48 ? `✅ Còn ${hrs}h` : `✅ Còn ${Math.ceil(hrs / 24)} ngày`;
-}
-
-function findDnsUser(users, query) {
-    const q = String(query || "").trim().toLowerCase();
-    if (!q) return null;
-    return users.find((u) => u.id.toLowerCase() === q || u.name.toLowerCase() === q)
-        || users.find((u) => u.name.toLowerCase().includes(q));
-}
-
 async function sendDnsDashboard(env, pagesBase = "https://vincenttrick.pages.dev") {
     const cleanBase = (pagesBase || env?.PAGES_BASE_URL || "https://vincenttrick.pages.dev").trim().replace(/\/+$/, "");
-    const users = await loadDnsUsers(env);
+    const [users, gateState, aiCfg, aiTodayRaw] = await Promise.all([
+        loadDnsUsers(env),
+        env.ONE_TIME_LINKS.get("cfg:one_time_gate"),
+        getAiLimitConfig(env),
+        env.ONE_TIME_LINKS.get(`ai:total:${getVietnamDateKey()}`)
+    ]);
     const now = Date.now();
     const activeCount = users.filter((u) => u.status === "active" && (!u.expiresAt || u.expiresAt > now)).length;
-    const gateState = (await env.ONE_TIME_LINKS.get("cfg:one_time_gate")) || "on";
-    const gateBadge = gateState === "off" ? "🔓 TẮT (Công khai)" : "🔒 BẬT (Link 1 lần)";
-    const aiCfg = await getAiLimitConfig(env);
-    const aiTodayTotal = Number(await env.ONE_TIME_LINKS.get(`ai:total:${getVietnamDateKey()}`)) || 0;
+    const gateBadge = (gateState || "on") === "off" ? "🔓 Công khai" : "🔒 Link 1-lần";
     const aiBadge = !aiCfg.enabled
-        ? "🔴 ĐANG TẮT"
-        : (aiCfg.dailyLimit > 0 ? `🟢 ${aiCfg.dailyLimit} lượt/ngày` : "♾️ Không giới hạn");
+        ? "🔴 Đang tắt"
+        : (aiCfg.dailyLimit > 0 ? `🟢 ${aiCfg.dailyLimit}/ngày` : "♾️ Không giới hạn");
     const msg = [
-        `🎛️ <b>DASHBOARD QUẢN TRỊ LOCKET DNS</b>`,
-        `• Khách đang hoạt động: <b>${activeCount}</b> / Tổng: <b>${users.length}</b>`,
-        `• Cổng Token Portal: <b>${gateBadge}</b>`,
-        `• Filter AI FLUX: <b>${aiBadge}</b> (Hôm nay: <b>${aiTodayTotal}</b> lượt)`,
+        `🎛️ <b>VINCENT ADMIN PANEL</b>`,
+        `• Khách DNS: <b>${activeCount}</b> hoạt động / <b>${users.length}</b> tổng`,
+        `• Cổng Portal: <b>${gateBadge}</b>`,
+        `• Filter AI FLUX: <b>${aiBadge}</b> (Hôm nay: <b>${Number(aiTodayRaw) || 0}</b> lượt)`,
         ``,
-        `👇 <i>Mở <b>Admin Mini App</b> để quản lý thoáng hơn, hoặc chọn nhanh bên dưới:</i>`
+        `👇 <i>Mở Mini App bên dưới để quản lý khách hàng, DNS, Caption &amp; Limit AI (không cần mật khẩu):</i>`
     ].join("\n");
-    const markup = {
-        inline_keyboard: [
-            [{ text: "📱 Mở Admin Mini App", web_app: { url: `${cleanBase}/admin.html` } }],
-            [{ text: "➕ Cấp gói mới", callback_data: "dns:new" }, { text: "⏱️ Dùng thử 24h", callback_data: "dns:trial" }],
-            [{ text: "📋 Danh sách khách", callback_data: "dns:list" }, { text: "🔄 Gia hạn", callback_data: "dns:pick:renew" }],
-            [{ text: "🚫 Thu hồi", callback_data: "dns:pick:revoke" }, { text: "🔗 Cấp lại link", callback_data: "dns:pick:relink" }],
-            [{ text: "💬 Quản Lý Caption", callback_data: "studio:list" }, { text: "🤖 Limit Filter AI", callback_data: "ai:menu" }],
-            [{ text: gateState === "off" ? "🔒 Bật Cổng Token" : "🔓 Tắt Cổng Token", callback_data: "dns:togglegate" }]
-        ]
-    };
-    await sendTelegram(env, msg, markup);
+    await sendTelegram(env, msg, {
+        inline_keyboard: [[{ text: "📱 Mở Admin Mini App", web_app: { url: `${cleanBase}/admin.html` } }]]
+    });
 }
 
 async function sendDnsUserPicker(env, mode) {
@@ -855,46 +803,34 @@ async function handleAdminApiInner(request, env, url) {
             return adminJson({ ok: true, aiLimit: next, appliedAll: Boolean(body.applyAll) });
         }
         if (act === "dns_create") {
-            const name = String(body.name || "").trim().slice(0, 40);
-            const days = Math.max(0, Math.floor(Number(body.days) || 0));
-            if (!name) return adminJson({ ok: false, error: "Thiếu tên khách" }, 400);
-            const token = randomHex(16);
-            const now = Date.now();
-            const user = {
-                id: token.slice(0, 6),
-                token,
-                name,
-                plan: days === 1 ? "trial_24h" : (days === 0 ? "lifetime" : `${days}d`),
-                status: "active",
-                createdAt: now,
-                expiresAt: days === 0 ? 0 : now + days * 86400 * 1000
-            };
-            await saveDnsUser(env, user, true);
-            const dlUrl = await createDnsDownloadLink(env, user, pagesBase);
-            return adminJson({ ok: true, user, url: dlUrl });
+            try {
+                const { user, url: dlUrl } = await createDnsUserRecord(env, {
+                    name: body.name,
+                    days: body.days,
+                    isTrial: Number(body.days) === 1,
+                    pagesBase
+                });
+                return adminJson({ ok: true, user, url: dlUrl });
+            } catch (e) {
+                return adminJson({ ok: false, error: e.message }, 400);
+            }
         }
-        if (act === "dns_renew" || act === "dns_revoke" || act === "dns_relink") {
+        if (act === "dns_revoke") {
+            const user = await revokeDnsUserRecord(env, String(body.id || ""));
+            if (!user) return adminJson({ ok: false, error: "Không tìm thấy khách" }, 404);
+            return adminJson({ ok: true, user });
+        }
+        if (act === "dns_renew") {
+            const user = await renewDnsUserRecord(env, String(body.id || ""), body.days);
+            if (!user) return adminJson({ ok: false, error: "Không tìm thấy khách" }, 404);
+            return adminJson({ ok: true, user });
+        }
+        if (act === "dns_relink") {
             const users = await loadDnsUsers(env);
             const user = findDnsUser(users, String(body.id || ""));
             if (!user) return adminJson({ ok: false, error: "Không tìm thấy khách" }, 404);
-            if (act === "dns_revoke") {
-                user.status = "revoked";
-                await saveDnsUser(env, user);
-                return adminJson({ ok: true, user });
-            }
-            if (act === "dns_renew") {
-                const days = Math.max(0, Math.floor(Number(body.days) || 0));
-                const base = Math.max(Date.now(), user.expiresAt || 0);
-                user.status = "active";
-                user.expiresAt = days === 0 ? 0 : base + days * 86400 * 1000;
-                user.plan = days === 0 ? "lifetime" : `${days}d`;
-                await saveDnsUser(env, user);
-                return adminJson({ ok: true, user });
-            }
-            if (act === "dns_relink") {
-                const dlUrl = await createDnsDownloadLink(env, user, pagesBase);
-                return adminJson({ ok: true, url: dlUrl });
-            }
+            const dlUrl = await createDnsDownloadLink(env, user, pagesBase);
+            return adminJson({ ok: true, url: dlUrl });
         }
         if (act === "studio_rename") {
             const cid = String(body.cid || "").trim();
@@ -986,21 +922,7 @@ async function handleDnsAdminCommand(env, text, pagesBase) {
             await sendTelegram(env, isTrial ? "⚠️ Cú pháp: <code>/trial TênKhách</code>" : "⚠️ Cú pháp: <code>/cap TênKhách 30</code> (<code>0</code> = vĩnh viễn)", MAIN_REPLY_KEYBOARD);
             return;
         }
-        const token = randomHex(16);
-        const now = Date.now();
-        const user = {
-            id: token.slice(0, 6),
-            name: name.slice(0, 40),
-            token,
-            status: "active",
-            plan: isTrial ? "trial_24h" : (days === 0 ? "lifetime" : `${days}d`),
-            createdAt: now,
-            expiresAt: days === 0 ? 0 : now + days * 86400000
-        };
-        await env.ONE_TIME_LINKS.put(`dns_user:${token}`, JSON.stringify(user));
-        const existing = await loadDnsUsers(env);
-        await saveDnsIndex(env, [...existing.map((u) => u.token), token]);
-        const dlUrl = await createDnsDownloadLink(env, user, pagesBase);
+        const { user, url: dlUrl } = await createDnsUserRecord(env, { name, days, isTrial, pagesBase });
         const label = isTrial ? "Dùng thử 24h" : (days === 0 ? "Vĩnh viễn" : `${days} ngày`);
         await sendTelegram(
             env,
@@ -1025,14 +947,11 @@ async function handleDnsAdminCommand(env, text, pagesBase) {
             await sendTelegram(env, "⚠️ Cú pháp: <code>/thuhoi Tên_hoặc_ID</code>", MAIN_REPLY_KEYBOARD);
             return;
         }
-        const users = await loadDnsUsers(env);
-        const user = findDnsUser(users, q);
+        const user = await revokeDnsUserRecord(env, q);
         if (!user) {
             await sendTelegram(env, `❌ Không tìm thấy khách <code>${escapeHtml(q)}</code>. Gõ <code>/ds</code> để xem danh sách.`, MAIN_REPLY_KEYBOARD);
             return;
         }
-        user.status = "revoked";
-        await env.ONE_TIME_LINKS.put(`dns_user:${user.token}`, JSON.stringify(user));
         await sendTelegram(env, `🚫 <b>ĐÃ THU HỒI QUYỀN:</b> <b>${escapeHtml(user.name)}</b> (<code>${user.id}</code>)\n• DNS của khách sẽ tự chuyển về mạng gốc trong ~30 giây (Locket vẫn vào bình thường, tự mất Gold).`, MAIN_REPLY_KEYBOARD);
         return;
     }
@@ -1045,16 +964,11 @@ async function handleDnsAdminCommand(env, text, pagesBase) {
         }
         const days = Number(parts.pop());
         const q = parts.join(" ").trim();
-        const users = await loadDnsUsers(env);
-        const user = findDnsUser(users, q);
+        const user = await renewDnsUserRecord(env, q, days);
         if (!user) {
             await sendTelegram(env, `❌ Không tìm thấy khách <code>${escapeHtml(q)}</code>.`, MAIN_REPLY_KEYBOARD);
             return;
         }
-        const baseTime = user.expiresAt && user.expiresAt > Date.now() ? user.expiresAt : Date.now();
-        user.status = "active";
-        user.expiresAt = days === 0 ? 0 : baseTime + days * 86400000;
-        await env.ONE_TIME_LINKS.put(`dns_user:${user.token}`, JSON.stringify(user));
         await sendTelegram(env, `✅ <b>ĐÃ GIA HẠN:</b> <b>${escapeHtml(user.name)}</b> (<code>${user.id}</code>) → ${formatDnsExpiry(user)}\n• Khách <b>không cần cài lại hồ sơ</b>.`, MAIN_REPLY_KEYBOARD);
         return;
     }
@@ -1222,59 +1136,6 @@ function buildStatusMessage(state, serverUrl) {
         `• Tổng ảnh 2K đã ghép: <code>${rendered}</code>`,
         state.lastError ? `• Lỗi gần nhất: <code>${state.lastError}</code>` : ""
     ].filter(Boolean).join("\n");
-}
-
-function renderDashboardHtml(state, serverUrl, keyParam) {
-    const isOnline = state.status === "online";
-    const badgeColor = isOnline ? "#16a34a" : state.status === "offline" ? "#dc2626" : "#64748b";
-    const badgeText = isOnline ? "ONLINE (Đang thức)" : state.status === "offline" ? "OFFLINE / ĐANG NGỦ" : "CHƯA CẤU HÌNH";
-    const hd = state.healthData || {};
-    const keyQuery = keyParam ? `?key=${encodeURIComponent(keyParam)}` : "";
-    return `<!DOCTYPE html>
-<html lang="vi">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Locket Photobooth Dashboard</title>
-<style>
-  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#0f172a;color:#e2e8f0;margin:0;padding:20px}
-  .card{max-width:560px;margin:0 auto 16px;background:#1e293b;border-radius:16px;padding:20px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
-  h1{font-size:20px;margin:0 0 12px;display:flex;align-items:center;justify-content:space-between}
-  .badge{font-size:12px;padding:4px 10px;border-radius:999px;background:${badgeColor};color:#fff;font-weight:700}
-  .row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #334155;font-size:14px}
-  .row:last-child{border-bottom:none}
-  .label{color:#94a3b8}
-  .val{font-weight:600;text-align:right;word-break:break-all}
-  button{width:100%;padding:12px;border:none;border-radius:12px;background:#3b82f6;color:#fff;font-size:15px;font-weight:700;cursor:pointer;margin-top:12px}
-  button:active{opacity:.85}
-  pre{background:#0f172a;padding:12px;border-radius:10px;overflow-x:auto;font-size:12px;color:#38bdf8;margin:8px 0 0}
-</style>
-</head>
-<body>
-  <div class="card">
-    <h1>📸 Photobooth 2K Monitor <span class="badge">${badgeText}</span></h1>
-    <div class="row"><span class="label">Server hiện tại</span><span class="val">${serverUrl || "Chưa cài PHOTOBOOTH_SERVER_URL"}</span></div>
-    <div class="row"><span class="label">Lệnh chống ngủ gần nhất</span><span class="val">${formatVnTime(state.lastPingAt)} (${state.lastPingSource || "—"})</span></div>
-    <div class="row"><span class="label">Độ trễ Ping</span><span class="val">${state.latencyMs != null ? state.latencyMs + " ms" : "—"}</span></div>
-    <div class="row"><span class="label">RAM đang dùng</span><span class="val">${hd.ram_mb != null ? hd.ram_mb + " MB" : "—"}</span></div>
-    <div class="row"><span class="label">Uptime</span><span class="val">${hd.uptime_sec != null ? Math.floor(hd.uptime_sec / 60) + " phút" : "—"}</span></div>
-    <div class="row"><span class="label">Tổng ảnh 2K đã ghép</span><span class="val">${hd.total_rendered != null ? hd.total_rendered : "—"}</span></div>
-    <div class="row"><span class="label">Tổng số lần chống ngủ</span><span class="val">${state.pingCount || 0}</span></div>
-    ${state.lastError ? `<div class="row"><span class="label">Lỗi gần nhất</span><span class="val" style="color:#f87171">${state.lastError}</span></div>` : ""}
-    <button onclick="doPing(this)">⚡ Gửi lệnh chống ngủ ngay (Ping Now)</button>
-  </div>
-  <div class="card">
-    <div style="font-weight:700;font-size:15px;margin-bottom:6px">🧾 Lần xử lý Filter / Photobooth gần nhất</div>
-    <pre>${JSON.stringify(lastDebugInfo.lastResult || { note: "Chưa có lượt chụp nào trong phiên này" }, null, 2)}</pre>
-  </div>
-  <script>
-    async function doPing(btn){
-      btn.disabled=true; btn.textContent="Đang gửi lệnh ping...";
-      try { await fetch("/api/ping${keyQuery}", { method:"POST" }); location.reload(); }
-      catch(e){ alert("Lỗi: "+e.message); btn.disabled=false; btn.textContent="⚡ Gửi lệnh chống ngủ ngay (Ping Now)"; }
-    }
-  </script>
-</body>
-</html>`;
 }
 
 // Bộ nhớ đệm ảnh đầu ra trên Edge Isolate (kết hợp cùng caches.default)
@@ -2300,47 +2161,15 @@ export default {
             });
         }
 
-        // 2.1 Endpoint chẩn đoán
-        if (url.pathname === "/last-payload") {
-            const dashPass = (env?.DASHBOARD_PASS || "").trim();
-            const keyParam = url.searchParams.get("key") || "";
-            if (!dashPass || keyParam !== dashPass) {
-                return new Response("Unauthorized", { status: 401 });
-            }
-            let dbg = lastDebugInfo;
-            if (!dbg.lastResult) {
-                const remote = await fetchDebugFromRender(env);
-                if (remote && remote.lastResult) dbg = remote;
-            }
-            return new Response(JSON.stringify({
-                lastRequestSchema: dbg.lastRequestSchema,
-                lastResult: dbg.lastResult,
-                timestamp: dbg.timestamp
-            }, null, 2), {
-                headers: { "Content-Type": "application/json" }
-            });
-        }
-
-        // 2.2 Web Dashboard tối giản (/dashboard) + Ping thủ công (/api/ping)
+        // 2.1 Admin Mini App API (/api/admin/* — chỉ xác thực HMAC Telegram initData, không dùng ?key=)
         if (url.pathname.startsWith("/api/admin/")) {
             return handleAdminApi(request, env, url);
         }
-        if (url.pathname === "/dashboard" || url.pathname === "/api/ping") {
-            const dashPass = (env?.DASHBOARD_PASS || "").trim();
-            const keyParam = url.searchParams.get("key") || "";
-            if (!dashPass || keyParam !== dashPass) {
-                return new Response("Unauthorized. Vui lòng cấu hình DASHBOARD_PASS và thêm ?key=MAT_KHAU vào cuối đường link.", { status: 401 });
-            }
-            if (url.pathname === "/api/ping") {
-                const st = await pingPhotoboothServer(env, "dashboard");
-                return new Response(JSON.stringify(st, null, 2), {
-                    headers: { "Content-Type": "application/json" }
-                });
-            }
-            const st = await loadMonitorState();
-            const serverUrl = getPhotoboothServerUrl(env);
-            return new Response(renderDashboardHtml(st, serverUrl, keyParam), {
-                headers: { "Content-Type": "text/html; charset=utf-8" }
+        // Đóng các route ?key= cũ để tránh lộ DASHBOARD_PASS qua URL/lịch sử trình duyệt
+        if (url.pathname === "/dashboard" || url.pathname === "/api/ping" || url.pathname === "/last-payload") {
+            return new Response("Route cũ đã đóng vì lý do bảo mật. Vui lòng gõ /admin trên Bot Telegram để mở Admin Mini App.", {
+                status: 410,
+                headers: { "Content-Type": "text/plain; charset=utf-8" }
             });
         }
 
@@ -2351,12 +2180,12 @@ async function deriveTelegramWebhookSecret(dashPass) {
     return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("").slice(0, 48);
 }
 
-        // 2.3 Đăng ký Webhook Telegram Bot chỉ với 1 lần mở link (/setup-telegram?key=...)
+        // 2.3 Đăng ký Webhook Telegram Bot (chỉ nhận header X-Admin-Key, cấm ?key= trên URL)
         if (url.pathname === "/setup-telegram") {
             const dashPass = (env?.DASHBOARD_PASS || "").trim();
-            const keyParam = url.searchParams.get("key") || "";
-            if (!dashPass || keyParam !== dashPass) {
-                return new Response("Unauthorized", { status: 401 });
+            const headerKey = (request.headers.get("x-admin-key") || "").trim();
+            if (!dashPass || !headerKey || !timingSafeEqualStr(headerKey, dashPass)) {
+                return new Response("Unauthorized (yêu cầu header X-Admin-Key)", { status: 401 });
             }
             const token = (env?.TELEGRAM_BOT_TOKEN || "").trim();
             if (!token) {
@@ -2428,15 +2257,13 @@ async function deriveTelegramWebhookSecret(dashPass) {
                     if (text === "/huy" && env?.ONE_TIME_LINKS) {
                         await env.ONE_TIME_LINKS.delete(`tg_pending:${chatId}`);
                         await sendTelegram(env, "✅ Đã hủy thao tác đang chờ.", MAIN_REPLY_KEYBOARD);
-                    } else if (text === "/admin" || text === "📱 Admin Panel") {
-                        await sendTelegram(env, "📱 <b>VINCENT ADMIN MINI APP</b>\n<i>Chỉ tài khoản Admin Telegram mới xác thực mở được dữ liệu (không cần mật khẩu).</i>", {
-                            inline_keyboard: [[{ text: "🎛️ Mở Admin Mini App", web_app: { url: `${pagesBase}/admin.html` } }]]
-                        });
-                    } else if (text.startsWith("/ailimit") || text === "🤖 Limit AI") {
+                    } else if (text === "/admin" || text === "📱 Admin Panel" || text === "/dashboard" || text === "🎛️ Dashboard") {
+                        await sendDnsDashboard(env, pagesBase);
+                    } else if (text.startsWith("/ailimit")) {
                         await handleAiLimitCommand(env, text);
                     } else if (
+                        text === "🔗 Tạo Link 1-Lần" ||
                         text === "🔗 Tạo Link Cài Đặt (All-in-One)" ||
-                        text === "📱 Link Shadowrocket" ||
                         text.startsWith("/gen") ||
                         text.startsWith("/link")
                     ) {
@@ -2445,20 +2272,11 @@ async function deriveTelegramWebhookSecret(dashPass) {
                         } catch (err) {
                             await sendTelegram(env, `❌ <b>Không tạo được link:</b> <code>${err.message}</code>`, MAIN_REPLY_KEYBOARD);
                         }
-                    } else if (
-                        text === "📦 Link Module Gốc" ||
-                        text === "👑 Module Locket" ||
-                        text === "🌟 Module Combo" ||
-                        text === "🎬 Module YouTube" ||
-                        text.startsWith("/module")
-                    ) {
+                    } else if (text === "📦 Link Module" || text === "📦 Link Module Gốc" || text.startsWith("/module")) {
                         await sendDirectModuleLinks(env, pagesBase);
-                    } else if (text === "🔐 Cổng Token (Bật/Tắt)" || text.startsWith("/gate")) {
+                    } else if (text.startsWith("/gate")) {
                         await handleOneTimeGateToggle(env, text);
                     } else if (
-                        text === "🎛️ Dashboard" ||
-                        text === "/dashboard" ||
-                        text === "👑 Quản Lý Locket DNS" ||
                         text === "/dns" ||
                         text.startsWith("/cap") ||
                         text.startsWith("/trial") ||
@@ -2469,22 +2287,15 @@ async function deriveTelegramWebhookSecret(dashPass) {
                         text.startsWith("/relink")
                     ) {
                         await handleDnsAdminCommand(env, text, pagesBase);
-                    } else if (text.startsWith("/menu")) {
-                        await sendTelegram(
-                            env,
-                            "🔐 <b>Bảng Điều Khiển Nhanh</b>\nBấm trực tiếp các nút trên bàn phím bên dưới:",
-                            MAIN_REPLY_KEYBOARD
-                        );
                     } else if (text.startsWith("/ping") || text === "⚡ Ping Server") {
                         const st = await pingPhotoboothServer(env, "telegram");
-                        await sendTelegram(env, `⚡ <b>Đã gửi lệnh chống ngủ thủ công!</b>\n\n${buildStatusMessage(st, serverUrl)}`, MAIN_REPLY_KEYBOARD);
-                    } else if (text.startsWith("/status") || text === "📊 Status" || text.startsWith("/start") || text.startsWith("/help")) {
-                        const st = await loadMonitorState();
-                        const helpNote = `\n\n📌 <b>Bàn phím nhanh đã mở bên dưới</b> — bấm <b>🎛️ Dashboard</b> để quản trị Locket DNS bằng nút bấm.`;
-                        await sendTelegram(env, buildStatusMessage(st, serverUrl) + helpNote, MAIN_REPLY_KEYBOARD);
-                    } else if (text.startsWith("/version") || text === "🏷️ Version Module" || text.startsWith("🏷️ Module v")) {
+                        await sendTelegram(env, `⚡ <b>Ping VPS thành công!</b>\n\n${buildStatusMessage(st, serverUrl)}`, MAIN_REPLY_KEYBOARD);
+                    } else if (text.startsWith("/status") || text.startsWith("/start") || text.startsWith("/help") || text.startsWith("/menu")) {
+                        await sendTelegram(env, "✨ <b>Vincent Admin Bot</b>\nBấm <b>📱 Admin Panel</b> để mở Mini App quản trị gọn gàng (hoặc dùng 4 nút nhanh bên dưới).", MAIN_REPLY_KEYBOARD);
+                        await sendDnsDashboard(env, pagesBase);
+                    } else if (text.startsWith("/version")) {
                         await sendModuleVersion(env);
-                    } else if (text.startsWith("/last") || text === "🧾 Last Log") {
+                    } else if (text.startsWith("/last")) {
                         let resData = lastDebugInfo.lastResult;
                         if (!resData) {
                             const remote = await fetchDebugFromRender(env);
@@ -3521,6 +3332,12 @@ async function deriveTelegramWebhookSecret(dashPass) {
                     };
                     const resp = await fetch(targetUrl.toString(), init);
                     if (resp.status !== 502 && resp.status !== 503 && resp.status !== 520 && resp.status !== 522) {
+                        if (resp.status >= 400) {
+                            const cloned = resp.clone();
+                            ctx?.waitUntil?.(cloned.text().then((t) => {
+                                lastDebugInfo.lastProxyError = { path: url.pathname, status: resp.status, body: t.slice(0, 300), at: new Date().toISOString() };
+                            }).catch(() => { }));
+                        }
                         return resp;
                     }
                     lastResp = resp;

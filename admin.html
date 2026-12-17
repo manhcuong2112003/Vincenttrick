@@ -261,11 +261,11 @@ function renderDns() {
         ${fmtExp(u)}
       </div>
       <div class="row">
-        <button class="btn sm" onclick="dnsAct('dns_renew','${esc(u.id)}',30)">+30d</button>
-        <button class="btn sm" onclick="dnsAct('dns_renew','${esc(u.id)}',180)">+180d</button>
-        <button class="btn sm" onclick="dnsAct('dns_renew','${esc(u.id)}',0)">♾️</button>
-        <button class="btn sm" onclick="dnsAct('dns_relink','${esc(u.id)}')">🔗 Link</button>
-        <button class="btn sm err" onclick="dnsAct('dns_revoke','${esc(u.id)}')">Thu hồi</button>
+        <button class="btn sm" data-dns-act="dns_renew" data-id="${esc(u.id)}" data-days="30">+30d</button>
+        <button class="btn sm" data-dns-act="dns_renew" data-id="${esc(u.id)}" data-days="180">+180d</button>
+        <button class="btn sm" data-dns-act="dns_renew" data-id="${esc(u.id)}" data-days="0">♾️</button>
+        <button class="btn sm" data-dns-act="dns_relink" data-id="${esc(u.id)}">🔗 Link</button>
+        <button class="btn sm err" data-dns-act="dns_revoke" data-id="${esc(u.id)}">Thu hồi</button>
       </div>
     </div>`).join("") : '<div class="sub">Chưa có khách nào.</div>';
 }
@@ -296,11 +296,11 @@ function renderCaps() {
       </div>
       <div class="row" style="flex-wrap:nowrap;margin-bottom:8px">
         <input id="nm-${esc(d.cid)}" value="${esc(d.name)}" placeholder="Điền tên khách hàng..." maxlength="30">
-        <button class="btn sm pri" style="flex:none" onclick="saveDevName('${esc(d.cid)}')">💾 Lưu tên</button>
+        <button class="btn sm pri" style="flex:none" data-cap-act="rename" data-cid="${esc(d.cid)}">💾 Lưu tên</button>
       </div>
       <div class="row" style="flex-wrap:nowrap;margin-bottom:8px">
         <span class="sub" style="flex:none">Limit AI:</span>
-        <select onchange="setDevAiLim('${esc(d.cid)}',this.value)">
+        <select data-cap-lim="${esc(d.cid)}">
           <option value="" ${selVal === "" ? "selected" : ""}>Mặc định (${globalLim === 0 ? "♾️" : globalLim + "/ngày"})</option>
           <option value="2" ${selVal === "2" ? "selected" : ""}>2 lượt/ngày</option>
           <option value="3" ${selVal === "3" ? "selected" : ""}>3 lượt/ngày</option>
@@ -311,16 +311,16 @@ function renderCaps() {
           <option value="-1" ${selVal === "-1" ? "selected" : ""}>🔴 Khóa AI riêng</option>
           ${isCustomNum ? `<option value="${ov}" selected>Tùy chỉnh: ${ov} lượt/ngày</option>` : ""}
         </select>
-        <button class="btn sm" style="flex:none" onclick="customDevAiLim('${esc(d.cid)}',${ov ?? globalLim})" title="Nhập số tùy chỉnh">✏️</button>
+        <button class="btn sm" style="flex:none" data-cap-act="custom_lim" data-cid="${esc(d.cid)}" data-cur="${ov ?? globalLim}" title="Nhập số tùy chỉnh">✏️</button>
       </div>
       <div style="margin-bottom:8px">
         ${d.caps.map((c) => {
           const bg = (c.colors && c.colors.length > 1) ? `linear-gradient(90deg,${c.colors.join(",")})` : (c.colors?.[0] || "#3B0764");
-          return `<span class="cap-chip" style="background:${bg};color:${esc(c.text_color || "#fff")}">${esc((c.icon?.data ? c.icon.data + " " : "") + c.text)} <button style="border:0;background:rgba(0,0,0,.25);color:#fff;border-radius:99px;width:18px;height:18px;cursor:pointer" onclick="delCap('${esc(d.cid)}','${esc(c.id)}')">×</button></span>`;
+          return `<span class="cap-chip" style="background:${bg};color:${esc(c.text_color || "#fff")}">${esc((c.icon?.data ? c.icon.data + " " : "") + c.text)} <button style="border:0;background:rgba(0,0,0,.25);color:#fff;border-radius:99px;width:18px;height:18px;cursor:pointer" data-cap-act="del" data-cid="${esc(d.cid)}" data-cap-id="${esc(c.id)}">×</button></span>`;
         }).join("") || '<span class="sub">(Chưa tạo caption)</span>'}
       </div>
       <div class="row">
-        <button class="btn sm ${d.banned ? "ok" : "err"}" onclick="banDev('${esc(d.cid)}',${!d.banned})">${d.banned ? "🔓 Gỡ chặn" : "🚫 Chặn 7d"}</button>
+        <button class="btn sm ${d.banned ? "ok" : "err"}" data-cap-act="ban" data-cid="${esc(d.cid)}" data-ban="${d.banned ? "0" : "1"}">${d.banned ? "🔓 Gỡ chặn" : "🚫 Chặn 7d"}</button>
       </div>
     </div>`;
   }).join("") : '<div class="sub">Chưa có mã máy khách nào.</div>';
@@ -351,28 +351,48 @@ async function doAction(payload, okMsg) {
   }
 }
 
-window.dnsAct = async (action, id, days) => {
-  const res = await doAction({ action, id, days }, action === "dns_relink" ? "" : "✔ Đã cập nhật");
-  if (res && res.url) copyText(res.url);
-};
-window.delCap = (cid, capId) => doAction({ action: "studio_del_caption", cid, capId }, "✔ Đã xóa caption");
-window.banDev = (cid, ban) => doAction({ action: "studio_ban", cid, ban }, ban ? "🚫 Đã chặn 7 ngày" : "🔓 Đã gỡ chặn");
-window.saveDevName = (cid) => {
-  const el = document.getElementById("nm-" + cid);
-  if (el) doAction({ action: "studio_rename", cid, name: el.value.trim() }, "✔ Đã lưu tên khách");
-};
-window.setDevAiLim = (cid, val) => {
+function setDevAiLim(cid, val) {
   const limit = val === "" ? null : Number(val);
   doAction({ action: "studio_ai_limit", cid, limit }, limit === null ? "✔ Đã đặt về mặc định" : (limit === 0 ? "✔ Đã mở không giới hạn AI" : (limit === -1 ? "🔴 Đã khóa AI khách này" : `✔ Đã đặt ${limit} lượt AI/ngày`)));
-};
-window.customDevAiLim = (cid, cur) => {
-  const raw = prompt("Nhập số lượt Filter AI/ngày (0 = không giới hạn, -1 = khóa AI, để trống = mặc định):", cur ?? "");
-  if (raw === null) return;
-  const trimmed = raw.trim();
-  if (trimmed === "") return window.setDevAiLim(cid, "");
-  if (!/^-?\d+$/.test(trimmed)) return toast("⚠️ Nhập số nguyên hợp lệ");
-  window.setDevAiLim(cid, trimmed);
-};
+}
+
+$("dnsList").addEventListener("click", async (e) => {
+  const btn = e.target.closest("[data-dns-act]");
+  if (!btn) return;
+  const action = btn.dataset.dnsAct;
+  const id = btn.dataset.id;
+  const days = btn.dataset.days !== undefined ? Number(btn.dataset.days) : undefined;
+  const res = await doAction({ action, id, days }, action === "dns_relink" ? "" : "✔ Đã cập nhật");
+  if (res && res.url) copyText(res.url);
+});
+
+$("capList").addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-cap-act]");
+  if (!btn) return;
+  const act = btn.dataset.capAct;
+  const cid = btn.dataset.cid;
+  if (act === "rename") {
+    const el = document.getElementById("nm-" + cid);
+    if (el) doAction({ action: "studio_rename", cid, name: el.value.trim() }, "✔ Đã lưu tên khách");
+  } else if (act === "del") {
+    doAction({ action: "studio_del_caption", cid, capId: btn.dataset.capId }, "✔ Đã xóa caption");
+  } else if (act === "ban") {
+    const ban = btn.dataset.ban === "1";
+    doAction({ action: "studio_ban", cid, ban }, ban ? "🚫 Đã chặn 7 ngày" : "🔓 Đã gỡ chặn");
+  } else if (act === "custom_lim") {
+    const raw = prompt("Nhập số lượt Filter AI/ngày (0 = không giới hạn, -1 = khóa AI, để trống = mặc định):", btn.dataset.cur || "");
+    if (raw === null) return;
+    const trimmed = raw.trim();
+    if (trimmed === "") return setDevAiLim(cid, "");
+    if (!/^-?\d+$/.test(trimmed)) return toast("⚠️ Nhập số nguyên hợp lệ");
+    setDevAiLim(cid, trimmed);
+  }
+});
+
+$("capList").addEventListener("change", (e) => {
+  const sel = e.target.closest("select[data-cap-lim]");
+  if (sel) setDevAiLim(sel.dataset.capLim, sel.value);
+});
 
 document.querySelectorAll(".tab").forEach((b) => b.onclick = () => {
   document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("active", x === b));
