@@ -257,12 +257,12 @@ async function sendDnsDashboard(env, pagesBase = "https://vincenttrick.pages.dev
     const gateBadge = (gateState || "on") === "off" ? "🔓 Công khai" : "🔒 Link 1-lần";
     const aiBadge = !aiCfg.enabled
         ? "🔴 Đang tắt"
-        : (aiCfg.dailyLimit > 0 ? `🟢 ${aiCfg.dailyLimit}/ngày` : "♾️ Không giới hạn");
+        : (aiCfg.dailyLimit > 0 ? `🟢 ${aiCfg.dailyLimit} lượt/ngày/TK` : "♾️ Không giới hạn");
     const msg = [
         `🎛️ <b>VINCENT ADMIN PANEL</b>`,
         `• Khách DNS: <b>${activeCount}</b> hoạt động / <b>${users.length}</b> tổng`,
         `• Cổng Portal: <b>${gateBadge}</b>`,
-        `• Filter AI FLUX: <b>${aiBadge}</b> (Hôm nay: <b>${Number(aiTodayRaw) || 0}</b> lượt)`,
+        `• Filter AI FLUX: <b>${aiBadge}</b> (Tổng server hôm nay: <b>${Number(aiTodayRaw) || 0}</b> lượt)`,
         ``,
         `👇 <i>Mở Mini App bên dưới để quản lý khách hàng, DNS, Caption &amp; Limit AI (không cần mật khẩu):</i>`
     ].join("\n");
@@ -443,8 +443,10 @@ async function resolveCustomerCid(env, uid, ip) {
     if (ip && ip !== "unknown") {
         const byIp = await env.ONE_TIME_LINKS.get(`cap:ip2cid:${ip}`);
         if (byIp) {
-            // Lưu liên kết lâu dài uid -> cid để đổi mạng 4G/Wi-Fi vẫn nhận đúng khách hàng
-            if (uid) {
+            // Chỉ gắn uid -> cid nếu cid đó chưa thuộc về tài khoản Locket (uid) khác (tránh 2 máy chung Wi-Fi dính chung quota)
+            const existingUid = await env.ONE_TIME_LINKS.get(`cap:cid2uid:${byIp}`);
+            if (existingUid && uid && existingUid !== uid) return "";
+            if (uid && !existingUid) {
                 await Promise.all([
                     env.ONE_TIME_LINKS.put(`cap:uid2cid:${uid}`, byIp),
                     env.ONE_TIME_LINKS.put(`cap:cid2uid:${byIp}`, uid)

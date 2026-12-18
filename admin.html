@@ -151,7 +151,7 @@
         <button class="btn sm ai-preset" data-v="0" type="button">♾️ Không GH</button>
       </div>
       <div class="grid2" style="margin-bottom:6px">
-        <div><label class="sub">Lượt/ngày (0=∞)</label><input id="aiLimitIn" type="number" min="0" max="500"></div>
+        <div><label class="sub">Lượt/ngày/tài khoản (0=∞)</label><input id="aiLimitIn" type="number" min="0" max="500"></div>
         <div><label class="sub">Cooldown (giây)</label><input id="aiCdIn" type="number" min="0" max="300"></div>
       </div>
       <label class="chk-row">
@@ -238,7 +238,7 @@ function renderAll() {
   $("btnToggleGate").textContent = gateOn ? "🔓 Tắt Cổng Token" : "🔒 Bật Cổng Token";
 
   const ai = state.aiLimit || { enabled: true, dailyLimit: 5, cooldownSec: 20 };
-  $("aiBadge").textContent = !ai.enabled ? "ĐANG TẮT" : (ai.dailyLimit > 0 ? `${ai.dailyLimit} lượt/ngày` : "Không giới hạn");
+  $("aiBadge").textContent = !ai.enabled ? "ĐANG TẮT" : (ai.dailyLimit > 0 ? `${ai.dailyLimit} lượt/ngày/TK` : "Không giới hạn");
   $("aiBadge").className = "badge " + (ai.enabled ? "ok" : "err");
   $("aiLimitIn").value = ai.dailyLimit;
   $("aiCdIn").value = ai.cooldownSec;
