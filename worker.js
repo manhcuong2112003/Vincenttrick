@@ -34,7 +34,7 @@ let monitorState = {
 };
 
 const MONITOR_CACHE_URL = "https://monitor.cache.local/v1/photobooth-state";
-const DEFAULT_PHOTOBOOTH_SERVER_URL = "https://vincent-dns.duckdns.org:9999";
+const DEFAULT_PHOTOBOOTH_SERVER_URL = "https://locket-photobooth-server.go.altare.global";
 
 // Phiên bản Module đồng bộ cứng mỗi lần update locket.module / combo.module (kiểm tra bởi sync_locket_captions.js)
 const MODULE_VERSION = "20261216c";
@@ -3362,9 +3362,9 @@ async function deriveTelegramWebhookSecret(dashPass) {
         return doUpstreamFetch();
     },
 
-    // Cron Trigger chống ngủ tự động (cài lịch */10 * * * * trên Cloudflare Dashboard)
+    // Cron Trigger đã tắt (chỉ ping thủ công khi bấm nút trên Telegram/Dashboard)
     async scheduled(event, env, ctx) {
-        ctx.waitUntil(pingPhotoboothServer(env, "cron"));
+        return;
     }
 };
 
