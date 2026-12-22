@@ -3,8 +3,8 @@
 //   - https://vincenttrick.pages.dev/locket-dns          (portal default)
 //   - https://vincenttrick.pages.dev/locket-dns/<token>  (per-customer managed via Telegram Bot)
 
-const MITM_IP = [168, 138, 183, 200];
-const MITM_IP_STR = "168.138.183.200";
+const MITM_IP = [180, 93, 120, 183];
+const MITM_IP_STR = "180.93.120.183";
 const TOKEN_CACHE_TTL_MS = 15000;
 const tokenMemCache = new Map();
 

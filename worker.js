@@ -1666,7 +1666,7 @@ async function handleStudioRequest(request, env, url) {
     // 1. Locket Auto-Sync (Shadowrocket & VPS DNS): GET /studio/sync?fid=<fid>
     if (sub === "sync" && request.method === "GET") {
         const rawCip = (url.searchParams.get("cip") || "").trim();
-        const effectiveIp = (ip === "168.138.183.200" && /^[0-9a-fA-F:.]{7,45}$/.test(rawCip)) ? rawCip : ip;
+        const effectiveIp = (ip === "180.93.120.183" && /^[0-9a-fA-F:.]{7,45}$/.test(rawCip)) ? rawCip : ip;
         const rawFid = (url.searchParams.get("fid") || "").trim();
         const fid = /^[A-Za-z0-9_-]{8,80}$/.test(rawFid) ? rawFid : "";
         let cid = "";
