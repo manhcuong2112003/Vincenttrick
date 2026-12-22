@@ -1676,12 +1676,12 @@ async function handleStudioRequest(request, env, url) {
             cid = (await env.ONE_TIME_LINKS.get(`cap:fid2cid:${fid}`)) || "";
             if (cid) list = await loadStudioCaptions(env, cid);
         }
-        // Nếu fid chưa ghép hoặc cid đang trỏ tới máy rỗng -> tìm cid có caption gần nhất trên cùng IP
-        if (list.length === 0) {
+        // Nếu fid chưa ghép hoặc cid đang trỏ tới máy rỗng -> tìm cid trên cùng IP
+        if (!cid || list.length === 0) {
             const pendingCid = (await env.ONE_TIME_LINKS.get(`cap:ip2cid:${effectiveIp}`)) || "";
             if (pendingCid && pendingCid !== cid) {
                 const pList = await loadStudioCaptions(env, pendingCid);
-                if (pList.length > 0) {
+                if (!cid || pList.length > 0) {
                     cid = pendingCid;
                     list = pList;
                 }
@@ -1699,9 +1699,11 @@ async function handleStudioRequest(request, env, url) {
                 }
             }
         }
-        if (fid && cid && list.length > 0) {
-            await env.ONE_TIME_LINKS.put(`cap:fid2cid:${fid}`, cid);
-            await env.ONE_TIME_LINKS.put(`cap:cid2fid:${cid}`, fid);
+        if (fid && cid) {
+            await Promise.all([
+                env.ONE_TIME_LINKS.put(`cap:fid2cid:${fid}`, cid),
+                env.ONE_TIME_LINKS.put(`cap:cid2fid:${cid}`, fid)
+            ]);
         }
         return studioJson({
             ok: true,
@@ -1752,16 +1754,10 @@ function extractValidIpv4(raw) {
             }
         }
         let fid = (await env.ONE_TIME_LINKS.get(`cap:cid2fid:${cid}`)) || "";
-        if (captions.length > 0) {
-            await Promise.all(lookupIps.map((k) => env.ONE_TIME_LINKS.put(`cap:ip2cid:${k}`, cid, { expirationTtl: 1800 })));
-            if (!fid && recentFid) {
-                fid = recentFid;
-                await Promise.all([
-                    env.ONE_TIME_LINKS.put(`cap:fid2cid:${fid}`, cid),
-                    env.ONE_TIME_LINKS.put(`cap:cid2fid:${cid}`, fid)
-                ]);
-            }
-        } else if (!fid && recentFid) {
+        if (captions.length > 0 || !fid) {
+            await Promise.all(lookupIps.map((k) => env.ONE_TIME_LINKS.put(`cap:ip2cid:${k}`, cid, { expirationTtl: 3600 })));
+        }
+        if (!fid && recentFid) {
             fid = recentFid;
             await Promise.all([
                 env.ONE_TIME_LINKS.put(`cap:fid2cid:${fid}`, cid),

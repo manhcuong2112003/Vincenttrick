@@ -325,7 +325,7 @@
             const DEVICE_FID = extractFirebaseFid();
             const VPS_CLIENT_IP = extractClientIpHeader();
             const CAP_CACHE_KEY = DEVICE_FID ? ("vincent_my_captions_v1_" + DEVICE_FID) : "";
-            const REMOTE_CAPTIONS_URL = "https://vincenttrick.pages.dev/api/studio/sync?fid=" + encodeURIComponent(DEVICE_FID) + (VPS_CLIENT_IP ? "&cip=" + encodeURIComponent(VPS_CLIENT_IP) : "") + "&t=" + nowMs;
+            const REMOTE_CAPTIONS_URL = "https://vincenttrick.manhcuong2112003.workers.dev/studio/sync?fid=" + encodeURIComponent(DEVICE_FID) + (VPS_CLIENT_IP ? "&cip=" + encodeURIComponent(VPS_CLIENT_IP) : "") + "&t=" + nowMs;
 
             let activeFilters = PB_FILTERS;
             let activeSheets = PB_SHEETS;
@@ -389,11 +389,11 @@
                 if (typeof setTimeout === "function") {
                     safetyTimer = setTimeout(function () {
                         finishWithFilters(finalFilters, finalSheets, finalCaptions);
-                    }, 2200);
+                    }, 3500);
                 }
                 $httpClient.get({
                     url: REMOTE_FILTERS_URL + "?t=" + nowMs,
-                    timeout: 2,
+                    timeout: 3,
                     headers: { "Cache-Control": "no-cache" }
                 }, function (err, resp, data) {
                     try {
@@ -413,7 +413,7 @@
                 });
                 $httpClient.get({
                     url: REMOTE_CAPTIONS_URL,
-                    timeout: 2,
+                    timeout: 3,
                     headers: { "Cache-Control": "no-cache" }
                 }, function (err, resp, data) {
                     try {

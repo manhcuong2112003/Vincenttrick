@@ -825,7 +825,7 @@ async function loadMe(showFeedback) {
       state.linked = Boolean(d.linked);
       state.suggestLeft = typeof d.suggestLeft === "number" ? d.suggestLeft : 2;
       if (showFeedback) {
-        showToast(state.linked ? "✅ Đã ghép máy Locket thành công!" : "Mở Locket 1 lần trên cùng mạng rồi chạm lại nút này nhé.", !state.linked);
+        showToast(state.linked ? "✅ Đã ghép máy! Hãy vuốt tắt hẳn Locket và mở lại để cập nhật caption mới." : "Mở Locket 1 lần trên cùng mạng rồi chạm lại nút này nhé.", !state.linked);
       }
     }
   } catch { }
