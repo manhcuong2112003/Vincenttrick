@@ -37,7 +37,7 @@ const MONITOR_CACHE_URL = "https://monitor.cache.local/v1/photobooth-state";
 const DEFAULT_PHOTOBOOTH_SERVER_URL = "https://locket-photobooth-server.go.altare.global";
 
 // Phiên bản Module đồng bộ cứng mỗi lần update locket.module / combo.module (kiểm tra bởi sync_locket_captions.js)
-const MODULE_VERSION = "20261216c";
+const MODULE_VERSION = "20261222a";
 const MODULE_UPDATED_AT = "16/12/2026";
 const MODULE_CHANGELOG = "Tối ưu tốc độ up ảnh/video 30s (mở QUIC DIRECT cho Firebase Storage, bỏ MITM thừa) + tăng tốc kiểm tra quota AI.";
 
@@ -3312,6 +3312,30 @@ async function deriveTelegramWebhookSecret(dashPass) {
                 lk.startsWith("x-forwarded-")
             ) continue;
             proxyHeaders.set(k, v);
+        }
+
+        // Fast-stream zero-copy cho chat, đăng bài, tải feed (không buffer arrayBuffer trong RAM)
+        if (isFastStreamPath && forwardedRawBody === null) {
+            try {
+                const resp = await fetch(targetUrl.toString(), {
+                    method: request.method,
+                    headers: proxyHeaders,
+                    redirect: "follow",
+                    ...(request.method !== "GET" && request.method !== "HEAD" && request.body ? { body: request.body } : {})
+                });
+                if (resp.status >= 400) {
+                    const cloned = resp.clone();
+                    ctx?.waitUntil?.(cloned.text().then((t) => {
+                        lastDebugInfo.lastProxyError = { path: url.pathname, status: resp.status, body: t.slice(0, 300), at: new Date().toISOString() };
+                    }).catch(() => { }));
+                }
+                return resp;
+            } catch (e) {
+                return new Response(JSON.stringify({ error: { status: "UNAVAILABLE", message: String(e?.message || e || "Upstream error") } }), {
+                    status: 502,
+                    headers: { "Content-Type": "application/json; charset=utf-8" }
+                });
+            }
         }
 
         let proxyBytes = null;
