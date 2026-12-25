@@ -3310,14 +3310,15 @@ async function deriveTelegramWebhookSecret(dashPass) {
             proxyHeaders.set(k, v);
         }
 
-        // Fast-stream zero-copy cho chat, đăng bài, tải feed (không buffer arrayBuffer trong RAM)
-        if (isFastStreamPath && forwardedRawBody === null) {
+        // Fast-stream zero-copy chỉ áp dụng cho payload lớn (> 64KB); các lệnh JSON nhỏ (postMomentV2, sendChatMessageV2) giữ retry chống rớt 502 trên 4G
+        const fastContentLen = Number(request.headers.get("content-length") || "0");
+        if (isFastStreamPath && forwardedRawBody === null && fastContentLen > 65536 && request.method !== "GET" && request.method !== "HEAD" && request.body) {
             try {
                 const resp = await fetch(targetUrl.toString(), {
                     method: request.method,
                     headers: proxyHeaders,
                     redirect: "follow",
-                    ...(request.method !== "GET" && request.method !== "HEAD" && request.body ? { body: request.body } : {})
+                    body: request.body
                 });
                 if (resp.status >= 400) {
                     const cloned = resp.clone();
