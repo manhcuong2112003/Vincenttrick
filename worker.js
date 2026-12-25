@@ -37,7 +37,7 @@ const MONITOR_CACHE_URL = "https://monitor.cache.local/v1/photobooth-state";
 const DEFAULT_PHOTOBOOTH_SERVER_URL = "https://locket-photobooth-server.go.altare.global";
 
 // Phiên bản Module đồng bộ cứng mỗi lần update locket.module / combo.module (kiểm tra bởi sync_locket_captions.js)
-const MODULE_VERSION = "20261222a";
+const MODULE_VERSION = "20261225a";
 const MODULE_UPDATED_AT = "16/12/2026";
 const MODULE_CHANGELOG = "Tối ưu tốc độ up ảnh/video 30s (mở QUIC DIRECT cho Firebase Storage, bỏ MITM thừa) + tăng tốc kiểm tra quota AI.";
 
